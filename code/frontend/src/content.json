@@ -564,7 +564,7 @@
       "newMeetup": "New meetup",
       "next": {
         "empty": "Nothing is planned. Start a meetup and send the invite link to your group.",
-        "google": "Create the Google Calendar event and invite everyone",
+        "google": "Create the Google Calendar event",
         "line": "{name} is on {date} at {time}, {venue}.",
         "noVenue": "venue not locked yet",
         "open": "Open meetup",
@@ -596,8 +596,8 @@
       "addToCalendar": "Add to my calendar",
       "all": "All meetups",
       "calendar": {
-        "google": "Create the Google Calendar event and invite everyone",
-        "line": "Everyone can add the meetup to their own calendar from the button above or from their invite page. The organizer's Google Calendar event is shown here for later.",
+        "google": "Create the Google Calendar event",
+        "line": "Everyone can add the meetup to their own calendar from the button above or from their invite page. Creating the event in your Google Calendar and inviting everyone by email comes after launch.",
         "title": "Calendar"
       },
       "details": {
