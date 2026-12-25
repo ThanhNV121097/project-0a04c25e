@@ -89,7 +89,7 @@ export default function Home() {
           <ChartCard title={<T k="pages.home.next.title" />} menu={next ? [{ label: w("menu.open"), to: `/meetups/${next.id}` }] : []}>
             {next ? (
               <>
-                <p className="max-w-[60ch] text-body">{fill(w("next.line"), { name: next.name, date: formatDate(when, "long"), time: formatTime(when), venue: venueOf(next) || w("next.noVenue") })}</p>
+                <p className="max-w-[60ch] text-body">{fill(w("next.line"), { name: next.name, date: formatDate(when, "medium"), time: formatTime(when), venue: venueOf(next) || w("next.noVenue") })}</p>
                 <Link to={`/meetups/${next.id}`} className="mt-3 inline-flex items-center gap-1.5 text-body font-semibold text-accent-text hover:underline">
                   <T k="pages.home.next.open" /><Icon name="arrow" size={16} />
                 </Link>
