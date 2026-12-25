@@ -30,7 +30,7 @@ export default function VariantPicker({ label, options, value, onChange, classNa
   if (list.length === 0) return null;
   return (
     <fieldset data-block="variants" className={`flex flex-col gap-2 ${className}`}>
-      <legend className="mb-2 text-xs uppercase tracking-wider text-ink-soft">{label}</legend>
+      <legend className="mb-2 text-fine font-bold uppercase tracking-wider text-ink-soft">{label}</legend>
       <div className="flex flex-wrap gap-2" role="radiogroup">
         {list.map((o) => {
           const on = o.value === value;
@@ -42,7 +42,7 @@ export default function VariantPicker({ label, options, value, onChange, classNa
               aria-checked={on}
               disabled={o.unavailable}
               onClick={() => onChange(o.value)}
-              className={`min-w-11 rounded border px-3 py-2 text-sm transition-colors disabled:cursor-not-allowed disabled:text-ink-soft disabled:line-through ${on ? "border-ink bg-ink text-ground" : "border-line text-ink hover:border-ink"}`}
+              className={`min-h-9 min-w-11 rounded-sm border px-3 py-1.5 text-body font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60 ${on ? "border-accent bg-accent text-accent-ink" : "border-field bg-surface text-ink hover:bg-ground"}`}
             >
               {o.label ?? o.value}
             </button>
