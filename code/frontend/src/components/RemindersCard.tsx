@@ -29,7 +29,7 @@ export default function RemindersCard({ meetup }: { meetup: Meetup }) {
             <li key={r.key} className="flex gap-3">
               <Icon name="notify" size={18} className="mt-0.5 text-accent-text" />
               <div className="min-w-0">
-                <p className="text-body font-semibold text-ink">{w(r.key)} <span className="font-normal text-ink-soft">· <span className="tabular-nums">{formatDateTime(r.at)}</span></span></p>
+                <p className="text-body font-semibold text-ink">{w(r.key)} <span className="font-normal text-ink-soft">· <span className="tabular-nums">{formatDateTime(r.at, "medium")}</span></span></p>
                 <p className="text-body text-ink-soft">{fill(w("line"), { email: r.email, zalo: r.zalo })}</p>
               </div>
             </li>
