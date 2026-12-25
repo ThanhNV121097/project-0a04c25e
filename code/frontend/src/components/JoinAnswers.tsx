@@ -53,6 +53,20 @@ export default function JoinAnswers({ meetup, response, onSaved }: { meetup: Mee
   const [favourites, setFavourites] = useState(response?.favourites ?? "");
   const [allergies, setAllergies] = useState(response?.allergies ?? "");
   const [savedId, setSavedId] = useState("");
+  // The id of the answer the fields currently show. A personal link whose answer arrives after the first
+  // draw fills the form once; saving sets it to the new id, so the form is never remounted or re-seeded
+  // and the "saved" note stays on screen.
+  const [seeded, setSeeded] = useState(response?.id ?? "");
+  if (response && response.id !== seeded) {
+    setSeeded(response.id);
+    setName(response.name);
+    setRsvp(response.rsvp);
+    setFree(response.free_slots);
+    setArea(response.area);
+    setBudget(String(response.budget || BUDGETS[1]));
+    setFavourites(response.favourites);
+    setAllergies(response.allergies);
+  }
   const hint = useContent<string>("app.join.areaHint");
   const toggle = (s: string) => setFree((f) => (f.includes(s) ? f.filter((x) => x !== s) : [...f, s]));
 
@@ -65,6 +79,7 @@ export default function JoinAnswers({ meetup, response, onSaved }: { meetup: Mee
     const base = response ?? { id: "", meetup: meetup.id, _source: "owner" };
     const saved = await saveRecord("responses", { ...base, name: name.trim(), rsvp, free_slots: rsvp === "going" ? free : [], area: area.trim(), budget: Number(budget), favourites: favourites.trim(), allergies: allergies.trim() });
     setSavedId(saved.id);
+    setSeeded(saved.id);
     onSaved(saved.id);
   };
 
