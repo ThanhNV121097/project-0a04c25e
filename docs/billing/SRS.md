@@ -93,7 +93,7 @@ Behaviour:
 
 Behaviour:
 
-1. "Save the split" (reads "Update the split" once saved) stores the bill, the mode and the payer on the meetup, moves it to Splitting, and stores one payment per person with the share in whole VND. The payer's own share is marked paid at once; the others are unpaid.
+1. "Save the split" (reads "Update the split" once saved) stores the bill, the mode and the payer on the meetup, moves it to Splitting, and stores one payment per person with the share in whole VND. The payer always has a payment row, even when they ordered nothing (share 0 ₫ plus any rounding), and it is marked paid at once; the others are unpaid.
 2. Saving again after payments were marked asks for confirmation and keeps the paid marks and their times; shares of paid people change only with that confirmation.
 3. Only the Organizer can save; others get 403.
 
