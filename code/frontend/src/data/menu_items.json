@@ -1,0 +1,23 @@
+[
+  {"id": "mi-hx-1", "venue": "v-hem-xanh", "name": "Cà phê sữa đá", "kind": "coffee", "price_m": 35000, "price_l": 42000, "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "mi-hx-2", "venue": "v-hem-xanh", "name": "Bạc xỉu", "kind": "coffee", "price_m": 39000, "price_l": 45000, "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "mi-hx-3", "venue": "v-hem-xanh", "name": "Cà phê muối", "kind": "coffee", "price_m": 42000, "price_l": 49000, "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "mi-hx-4", "venue": "v-hem-xanh", "name": "Trà đào cam sả", "kind": "tea", "price_m": 45000, "price_l": 52000, "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "mi-hx-5", "venue": "v-hem-xanh", "name": "Matcha latte", "kind": "tea", "price_m": 52000, "price_l": 59000, "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "mi-hx-6", "venue": "v-hem-xanh", "name": "Nước ép cam", "kind": "other", "price_m": 49000, "price_l": 55000, "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "mi-tc-1", "venue": "v-tra-chieu", "name": "Trà sen vàng", "kind": "tea", "price_m": 45000, "price_l": 52000, "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "mi-tc-2", "venue": "v-tra-chieu", "name": "Trà oolong sữa", "kind": "milk_tea", "price_m": 42000, "price_l": 49000, "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "mi-tc-3", "venue": "v-tra-chieu", "name": "Trà vải hoa hồng", "kind": "tea", "price_m": 47000, "price_l": 54000, "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "mi-tc-4", "venue": "v-tra-chieu", "name": "Hồng trà sữa trân châu", "kind": "milk_tea", "price_m": 39000, "price_l": 46000, "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "mi-tc-5", "venue": "v-tra-chieu", "name": "Cà phê cốt dừa", "kind": "coffee", "price_m": 49000, "price_l": 56000, "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "mi-nr-1", "venue": "v-nha-rang", "name": "Cà phê phin đen", "kind": "coffee", "price_m": 32000, "price_l": 38000, "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "mi-nr-2", "venue": "v-nha-rang", "name": "Cà phê phin sữa", "kind": "coffee", "price_m": 36000, "price_l": 42000, "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "mi-nr-3", "venue": "v-nha-rang", "name": "Latte rang xay", "kind": "coffee", "price_m": 48000, "price_l": 55000, "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "mi-nr-4", "venue": "v-nha-rang", "name": "Cold brew cam", "kind": "coffee", "price_m": 52000, "price_l": 59000, "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "mi-nr-5", "venue": "v-nha-rang", "name": "Trà gừng mật ong", "kind": "tea", "price_m": 40000, "price_l": 46000, "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "mi-st-1", "venue": "v-sen-tea", "name": "Trà sen thanh", "kind": "tea", "price_m": 46000, "price_l": 53000, "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "mi-st-2", "venue": "v-sen-tea", "name": "Trà sữa Thái xanh", "kind": "milk_tea", "price_m": 42000, "price_l": 49000, "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "mi-st-3", "venue": "v-sen-tea", "name": "Trà lài sữa", "kind": "milk_tea", "price_m": 40000, "price_l": 47000, "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "mi-st-4", "venue": "v-sen-tea", "name": "Sữa tươi trân châu đường đen", "kind": "milk_tea", "price_m": 48000, "price_l": 55000, "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "mi-st-5", "venue": "v-sen-tea", "name": "Chanh dây tuyết", "kind": "other", "price_m": 38000, "price_l": 44000, "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"}
+]

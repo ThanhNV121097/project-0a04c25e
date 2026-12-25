@@ -1,0 +1,12 @@
+[
+  {"id": "b-vcb", "name": "Vietcombank", "bin": "970436", "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "b-ctg", "name": "VietinBank", "bin": "970415", "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "b-bidv", "name": "BIDV", "bin": "970418", "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "b-agr", "name": "Agribank", "bin": "970405", "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "b-tcb", "name": "Techcombank", "bin": "970407", "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "b-mb", "name": "MB Bank", "bin": "970422", "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "b-acb", "name": "ACB", "bin": "970416", "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "b-vpb", "name": "VPBank", "bin": "970432", "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "b-tpb", "name": "TPBank", "bin": "970423", "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "b-stb", "name": "Sacombank", "bin": "970403", "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"}
+]
