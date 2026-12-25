@@ -29,7 +29,7 @@ export function JoinCalendar({ meetup, venue, response }: { meetup: Meetup; venu
     <ChartCard title={<T k="app.join.calendar" />} bodyClassName="space-y-5 p-5">
       <div>
         <button type="button" onClick={add} disabled={!slot} data-testid="join-add-to-calendar" className={BTN_OUTLINE}><Icon name="date" size={16} /><T k="app.join.addToCalendar" /></button>
-        {!slot && <p className="mt-2 text-fine text-ink-soft"><T k="app.join.calendarWait" /></p>}
+        {!slot && <p className="mt-2 text-caption text-ink-soft"><T k="app.join.calendarWait" /></p>}
       </div>
       <div className="space-y-3">
         <p className="text-body"><T k="app.join.remindLine" /></p>
@@ -37,7 +37,7 @@ export function JoinCalendar({ meetup, venue, response }: { meetup: Meetup; venu
         <div><label htmlFor="remind-contact" className={LABEL}>{channel === "zalo" ? w("zaloNumber") : w("emailAddress")}</label><input id="remind-contact" value={contact} onChange={(e) => setContact(e.target.value)} maxLength={120} className={FIELD} /></div>
         <button type="button" onClick={remind} disabled={!response || !contact.trim()} className={BTN_OUTLINE}><Icon name="notify" size={16} /><T k="app.join.remindSave" /></button>
         {saved && <p role="status" className="text-body font-semibold text-success-text"><T k="app.join.remindSaved" /></p>}
-        {!response && <p className="text-fine text-ink-soft"><T k="app.join.answerFirst" /></p>}
+        {!response && <p className="text-caption text-ink-soft"><T k="app.join.answerFirst" /></p>}
       </div>
     </ChartCard>
   );
