@@ -125,6 +125,9 @@
       ],
       "label": "Main"
     },
+    "public": {
+      "signIn": "Sign in"
+    },
     "role": {
       "admin": "Admin",
       "organizer": "Organizer"
@@ -246,6 +249,137 @@
         "title": "Spending overview"
       },
       "title": "Overview"
+    },
+    "signIn": {
+      "create": "Create one",
+      "demo": "This is a sample build: any email works and the password is not checked.",
+      "description": "Sign in to plan meetups, collect drink orders and split bills.",
+      "email": "Email",
+      "headline": "Welcome back",
+      "invited": "Joining a friend's meetup? Open the invite link you were sent. You do not need an account.",
+      "lede": "Pick up where your group left off: answers in, drinks ordered, who still owes.",
+      "noAccount": "No account yet?",
+      "password": "Password",
+      "promises": [
+        "Send one invite link. Friends join without an account.",
+        "See which time suits most people, then lock it in.",
+        "Split the bill and give each person a transfer QR."
+      ],
+      "role": "Sign in as",
+      "submit": "Sign in",
+      "title": "Sign in"
+    },
+    "signUp": {
+      "description": "Create an organizer account to start meetups, lock the time and split the bill.",
+      "email": "Email",
+      "have": "Already have an account?",
+      "headline": "Plan the next one in a minute",
+      "hint": "At least 8 characters.",
+      "lede": "An organizer account lets you start meetups, lock the time and split the bill.",
+      "name": "Your name",
+      "password": "Password",
+      "promises": [
+        "Send one invite link. Friends join without an account.",
+        "See which time suits most people, then lock it in.",
+        "Split the bill and give each person a transfer QR."
+      ],
+      "signIn": "Sign in",
+      "submit": "Create account",
+      "title": "Create your account"
+    }
+  },
+  "policies": {
+    "delivery": {
+      "description": "Who delivers the drinks, and how delivery fees are shared.",
+      "sections": [
+        {
+          "body": "The venue prepares the drinks and, if the group orders in, delivers them. Chốt Dashboard does not deliver anything.",
+          "heading": "Who delivers"
+        },
+        {
+          "body": "If the venue charges for delivery, the organizer enters it as Shipping on the bill. Shipping is shared equally between everyone who ordered.",
+          "heading": "Delivery fees"
+        },
+        {
+          "body": "Reminders are scheduled one day and one hour before the meetup. Delivery times come from the venue.",
+          "heading": "Timing"
+        }
+      ],
+      "title": "Delivery",
+      "updated": "Last updated 25 December 2026"
+    },
+    "privacy": {
+      "description": "What Chốt Dashboard keeps about you and who can see it.",
+      "sections": [
+        {
+          "body": "Your name, your survey answers (free hours, convenient area, budget, favourite drinks, allergies or diet), your drink orders and, if you add them, your bank details for transfers.",
+          "heading": "What we keep"
+        },
+        {
+          "body": "A guest who joins by invite link is recognised by a personal link kept in their browser, not by an account. Keep the link to edit your answers later.",
+          "heading": "Guests without an account"
+        },
+        {
+          "body": "Organizers see the answers of their own meetups. Everyone in a meetup sees who is going. Bank details are shown only to people who owe you money for a meetup you paid for.",
+          "heading": "Who sees what"
+        },
+        {
+          "body": "If you choose email or Zalo reminders, the address or number you give is used only to remind you about your meetups.",
+          "heading": "Reminders"
+        }
+      ],
+      "title": "Privacy",
+      "updated": "Last updated 25 December 2026"
+    },
+    "returns": {
+      "description": "What happens when a meetup is cancelled, an order changes or someone pays by mistake.",
+      "sections": [
+        {
+          "body": "Drinks and the bill are paid to the person who paid the venue, by bank transfer. Chốt Dashboard never holds that money, so there is nothing for us to refund.",
+          "heading": "Chốt Dashboard does not take payment"
+        },
+        {
+          "body": "An organizer can cancel a meetup at any stage. Answers and orders stay in the meetup history until the organizer deletes it.",
+          "heading": "Cancelling a meetup"
+        },
+        {
+          "body": "Anyone can change or remove their own drink until the organizer presses Lock orders. After that, ask the organizer to unlock orders.",
+          "heading": "Changing a drink order"
+        },
+        {
+          "body": "If you sent too much, ask the person you paid to send it back. The organizer can mark a share as unpaid again if it was marked paid by mistake.",
+          "heading": "Paid by mistake"
+        }
+      ],
+      "title": "Cancellations and refunds",
+      "updated": "Last updated 25 December 2026"
+    },
+    "terms": {
+      "description": "The rules for organizers and guests who use Chốt Dashboard.",
+      "sections": [
+        {
+          "body": "Chốt Dashboard helps a group agree a time and a place, collect drink orders and share a bill.",
+          "heading": "What the service is"
+        },
+        {
+          "body": "Organizers confirm that the bill total they enter matches the receipt and that the person who paid is the one named on the bill.",
+          "heading": "Organizers"
+        },
+        {
+          "body": "You can edit only your own answers and your own order. An organizer can lock orders, after which nobody can change them.",
+          "heading": "Your own answers only"
+        },
+        {
+          "body": "Amounts are in VND. The transfer QR points at the payer's own bank account; Chốt Dashboard never holds money.",
+          "heading": "Money"
+        },
+        {
+          "body": "Times are shown in Vietnam time (GMT+7).",
+          "heading": "Time"
+        }
+      ],
+      "title": "Terms",
+      "updated": "Last updated 25 December 2026"
     }
   },
   "site": {
