@@ -6,7 +6,8 @@ The owner chose **SB Admin 2** (design/template.jpg) by looking at it. There is 
 
 | Token | Template | Here | Why |
 |---|---|---|---|
-| ground / surface / ink / ink-soft / accent / line | #F8F9FC / #FFFFFF / #5A5C69 / #858796 / #4E73DF / #E3E6F0 | unchanged | The owner picked this blue by looking at it. A work tool read every day does not need a second opinion on its hue. |
+| ground / surface / ink / accent / line | #F8F9FC / #FFFFFF / #5A5C69 / #4E73DF / #E3E6F0 | unchanged | The owner picked this blue by looking at it. A work tool read every day does not need a second opinion on its hue. |
+| ink-soft | #858796 | #6E707E | The template's grey is 3.5:1 on white; small grey captions need 4.5:1. The grey #858796 stays as the grey status colour (`--secondary`) and the field edge. |
 | accent-soft | #EAECF4 | unchanged | The one tinted band (progress tracks, the survey best-fit row). |
 | status colours | green #1CC88A, teal #36B9CC, yellow #F6C23E, red #E74A3B, grey #858796 | unchanged as fills, edges and bars | They carry the meetup stage: surveying red, locked yellow, ordering blue, splitting teal, settled green. |
 | text variants (`--accent-text`, `--success-text`, `--info-text`, `--warning-text`, `--danger-text`) | — (the template prints coloured labels in the fill colours) | darker steps of the same hues | The fill colours fail 4.5:1 as small text on white. Edges, bars and swatches keep the exact template colours; only *words* use the deeper step. |
@@ -40,7 +41,7 @@ The owner chose **SB Admin 2** (design/template.jpg) by looking at it. There is 
 - *Payments:* nobody takes money online. People pay the payer by bank transfer; the organiser marks who paid. → `/bill`.
 
 ## Motion — lively (owner's choice)
-Load: the page title's words rise (`SplitHeading`), figure cards arrive one after another. Figures count up (`data-count`), figure cards tilt under the pointer (`data-tilt`), the title-row button leans to the pointer (`data-magnetic`). The one thing nothing else on the site does: **the spending line draws itself left to right, the ring sweeps round and the progress bars grow** when they enter view (CSS keyframes, `html[data-motion]` gated). Reduced motion and calm: every chart is drawn whole and still.
+Load: the page title's words rise (`SplitHeading`), figure cards arrive one after another. Figures count up (`data-count`), figure cards tilt under the pointer (`data-tilt`), the title-row button leans to the pointer (`data-magnetic`). The one thing nothing else on the site does: **the spending line draws itself left to right, the ring turns in and the progress bars grow** when they enter view (CSS keyframes, `html[data-motion]` gated). Reduced motion and calm: every chart is drawn whole and still.
 
 ## THE PAGES NOBODY DREW
 
@@ -132,6 +133,6 @@ The `/admin/data/*` tables are the management area: the scaffold's `DashboardLay
 4. The overview carries five stacked progress rows — one per meetup stage in red, yellow, blue, teal, green — with a percentage right-aligned, and six solid colour swatch cards below them that link to the filtered meetup list.
 5. The page title is 28px Nunito 700 at the left of a pale-grey screen with one small accent button at the right; body is 15px Nunito 400; all caps labels are 11px.
 6. Under a white top bar: a search field with an accent search button at the left, a notification bell and the user's name with a 32px round photo at the right.
-7. Lively motion: title words rise, the figure cards arrive one after another, tilt under the pointer and count up, the title button leans to the pointer; the spending line draws itself and the ring sweeps round once when seen.
+7. Lively motion: title words rise, the figure cards arrive one after another, tilt under the pointer and count up, the title button leans to the pointer; the spending line draws itself, the ring turns in and the bars grow once when seen.
 8. Invite page `/join/:code` is one column, 640px wide, with no sidebar, under a gradient banner in the sidebar's blue.
 9. Money is always written 282.000 ₫ and right-aligned in tables; times are Vietnam time (GMT+7) in 24-hour form.
