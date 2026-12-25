@@ -4,6 +4,7 @@ import { deleteRecord, saveRecord, useCollection } from "../data";
 import ChartCard from "./ChartCard";
 import VariantPicker from "./VariantPicker";
 import QuantityStepper from "./QuantityStepper";
+import Avatar from "./Avatar";
 import Icon from "./Icon";
 import { formatPrice } from "../lib/format";
 import { useWords } from "../lib/words";
@@ -13,15 +14,39 @@ import { BTN, FIELD, FOCUS, LABEL } from "../lib/tone";
 const SUGAR = ["0", "30", "50", "70", "100"];
 const ICE = ["none", "less", "regular"];
 
+type Who = { member?: string; name: string };
+const isMine = (o: Order, who: Who) => (who.member ? o.member === who.member : o.name === who.name);
+
+/** What the rest of the group ordered: read-only, because each person edits only their own lines. */
+function Others({ orders, menuBy, who }: { orders: readonly Order[]; menuBy: Record<string, MenuItem>; who: Who }) {
+  const w = useWords("app.drinks");
+  const rest = orders.filter((o) => !isMine(o, who));
+  if (rest.length === 0) return null;
+  return (
+    <div className="mt-6 border-t border-line pt-4">
+      <p className="mb-2 text-fine font-bold uppercase tracking-wider text-ink-soft"><T k="app.drinks.others" /></p>
+      <ul className="divide-y divide-line">
+        {rest.map((o) => (
+          <li key={o.id} data-record={`orders:${o.id}`} className="flex items-center gap-3 py-2 text-body">
+            <Avatar name={o.name} size={24} />
+            <span className="min-w-0 flex-1 break-words"><span className="font-semibold text-ink">{o.name}</span> <span className="text-ink-soft">{menuBy[o.item]?.name} · {o.size}</span></span>
+            <Icon name="lock" size={14} className="text-ink-soft" label={w("othersLocked")} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /**
  * Choose a drink from the venue's menu — size, sugar, ice, a note and how many —
- * and see your own order with its total. Only the person's own lines are here:
- * nobody edits another's order, and nobody edits any once orders are locked.
+ * and see your own order with its total. Only the person's own lines can be
+ * changed, and none once orders are locked.
  */
 export default function DrinkPicker({ meetup, menu, who, stacked = false }: {
   meetup: Meetup;
   menu: readonly MenuItem[];
-  who: { member?: string; name: string };
+  who: Who;
   stacked?: boolean;
 }) {
   const { items: all } = useCollection<Order>("orders", { where: { meetup: meetup.id }, pageSize: 200 });
@@ -34,7 +59,7 @@ export default function DrinkPicker({ meetup, menu, who, stacked = false }: {
   const [qty, setQty] = useState(1);
   const item = menu.find((m) => m.id === itemId) ?? menu[0];
   const menuBy = indexById(menu);
-  const mine = all.filter((o) => (who.member ? o.member === who.member : o.name === who.name));
+  const mine = all.filter((o) => isMine(o, who));
   const total = mine.reduce((s, o) => s + lineTotal(o, menuBy[o.item]), 0);
   const locked = meetup.orders_locked;
 
@@ -44,11 +69,10 @@ export default function DrinkPicker({ meetup, menu, who, stacked = false }: {
     setNote("");
     setQty(1);
   };
-  const grid = stacked ? "space-y-6" : "grid gap-6 xl:grid-cols-12";
   const tag = (v: string, k: string) => (k === "sugar" ? `${v}%` : w(`ice.${v}`));
 
   return (
-    <div className={grid}>
+    <div className={stacked ? "space-y-6" : "grid grid-cols-1 gap-6 xl:grid-cols-12"}>
       <ChartCard title={<T k="app.drinks.pick" />} className={stacked ? "" : "xl:col-span-7"} bodyClassName="space-y-5 p-5">
         {menu.length === 0 ? (
           <p className="text-body"><T k="app.drinks.noMenu" /></p>
@@ -61,17 +85,19 @@ export default function DrinkPicker({ meetup, menu, who, stacked = false }: {
                     className={`flex w-full items-center gap-3 px-4 py-3 text-left text-body ${FOCUS} ${item?.id === m.id ? "bg-accent-soft font-bold text-ink" : "text-ink hover:bg-ground"}`}>
                     <Icon name={item?.id === m.id ? "check" : "coffee"} size={16} className="text-accent-text" />
                     <span className="min-w-0 flex-1 break-words">{m.name}</span>
-                    <span className="shrink-0 tabular-nums text-ink-soft">{formatPrice(m.price_m)}</span>
+                    <span className="shrink-0 tabular-nums text-ink">{formatPrice(m.price_m)}</span>
                   </button>
                 </li>
               ))}
             </ul>
             {item && (
               <div className="space-y-4">
-                <VariantPicker label={<T k="app.drinks.size" />} value={size} onChange={(v) => setSize(v as Size)}
-                  options={(["M", "L"] as const).map((s) => ({ value: s, label: `${s} · ${formatPrice(unitPrice(item, s))}`, unavailable: locked }))} />
-                <VariantPicker label={<T k="app.drinks.sugar" />} value={sugar} onChange={setSugar} options={SUGAR.map((v) => ({ value: v, label: `${v}%`, unavailable: locked }))} />
-                <VariantPicker label={<T k="app.drinks.ice" />} value={ice} onChange={setIce} options={ICE.map((v) => ({ value: v, label: w(`ice.${v}`), unavailable: locked }))} />
+                <div className="flex flex-wrap gap-x-8 gap-y-4">
+                  <VariantPicker label={<T k="app.drinks.size" />} value={size} onChange={(v) => setSize(v as Size)}
+                    options={(["M", "L"] as const).map((s) => ({ value: s, label: `${s} · ${formatPrice(unitPrice(item, s))}`, unavailable: locked }))} />
+                  <VariantPicker label={<T k="app.drinks.sugar" />} value={sugar} onChange={setSugar} options={SUGAR.map((v) => ({ value: v, label: `${v}%`, unavailable: locked }))} />
+                  <VariantPicker label={<T k="app.drinks.ice" />} value={ice} onChange={setIce} options={ICE.map((v) => ({ value: v, label: w(`ice.${v}`), unavailable: locked }))} />
+                </div>
                 <div>
                   <label htmlFor="drink-note" className={LABEL}><T k="app.drinks.note" /></label>
                   <input id="drink-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={120} disabled={locked} className={FIELD} />
@@ -101,7 +127,7 @@ export default function DrinkPicker({ meetup, menu, who, stacked = false }: {
               <li key={o.id} data-record={`orders:${o.id}`} className="flex items-start gap-3 py-3">
                 <span className="min-w-0 flex-1">
                   <span className="block break-words text-body font-semibold text-ink">{o.qty > 1 ? `${o.qty} × ` : ""}{menuBy[o.item]?.name}</span>
-                  <span className="block text-fine text-ink-soft">{o.size} · {tag(o.sugar, "sugar")} · {tag(o.ice, "ice")}{o.note ? ` · ${o.note}` : ""}</span>
+                  <span className="block break-words text-caption text-ink-soft">{o.size} · {tag(o.sugar, "sugar")} · {tag(o.ice, "ice")}{o.note ? ` · ${o.note}` : ""}</span>
                 </span>
                 <span className="shrink-0 text-body font-semibold tabular-nums text-ink">{formatPrice(lineTotal(o, menuBy[o.item]))}</span>
                 {!locked && (
@@ -115,6 +141,7 @@ export default function DrinkPicker({ meetup, menu, who, stacked = false }: {
           <T k="app.drinks.total" />
           <span data-testid="my-total" className="text-figure tabular-nums">{formatPrice(total)}</span>
         </p>
+        {!stacked && <Others orders={all} menuBy={menuBy} who={who} />}
       </ChartCard>
     </div>
   );
