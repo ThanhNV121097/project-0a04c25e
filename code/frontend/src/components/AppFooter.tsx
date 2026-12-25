@@ -10,7 +10,7 @@ export default function AppFooter({ onGradient = false }: { onGradient?: boolean
   const label = useContent<string>("app.footer.label");
   const tone = onGradient ? "border-accent-ink/30 text-accent-ink" : "border-line text-ink-soft";
   return (
-    <footer className={`mt-10 border-t pt-6 text-center text-fine ${tone}`}>
+    <footer className={`mt-10 border-t pt-6 text-center text-caption ${tone}`}>
       <p><T k="app.footer.line" /></p>
       <LegalLine className="mt-1" />
       <nav aria-label={label} className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1">
