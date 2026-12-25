@@ -110,6 +110,8 @@ Behaviour:
 |---|---|---|---|
 | AC-1 | A surveying meetup | Its page opens | The badge reads Surveying, the next-step button reads "Open the survey" and links to `/survey?m=<id>` |
 | AC-2 | A meetup in each stage | Its page opens | The button reads Order drinks / Lock orders / Split the bill / View the bill as listed |
+| AC-2a | A Locked meetup | Its first drink is added | The stage becomes Ordering and the button reads "Lock orders" |
+| AC-2b | An Ordering meetup whose orders are locked | Its page opens | The button reads "Split the bill" and links to `/bill?m=<id>` |
 | AC-3 | No locked time | The page opens | "Add to my calendar" is disabled and the When fact reads "Voting open" |
 | AC-4 | A locked time | "Add to my calendar" is pressed | An .ics file is downloaded whose start is the locked slot in Vietnam time and whose location is the venue |
 | AC-5 | A meetup with 5 invited and 3 responses | The page opens | Answered reads "3 of 5 invited" and the people card says "2 invited people have not answered yet." |
