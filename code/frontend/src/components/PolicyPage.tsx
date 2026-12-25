@@ -45,7 +45,7 @@ export function LegalLine({ className = "" }: { className?: string }) {
       {name && number && " · "}
       {number && (
         <>
-          {label ? <T k="legal.registration_label" /> : null} <T k="legal.registration" />
+          {label ? <T k="legal.registration_label" /> : "Business registration no."} <T k="legal.registration" />
         </>
       )}
     </p>
