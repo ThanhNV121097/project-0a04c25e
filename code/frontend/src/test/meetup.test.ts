@@ -41,7 +41,8 @@ describe("drink orders", () => {
   });
   it("totals by item with the sizes", () => {
     const t = totalsByItem(orders, menu);
-    expect(t[0]).toMatchObject({ qty: 2, sizeL: 1, sizeM: 1, total: 87000 });
+    expect(t.find((x) => x.item.id === "tea")).toMatchObject({ qty: 2, sizeL: 1, sizeM: 1, total: 87000 });
+    expect(t.find((x) => x.item.id === "cf")).toMatchObject({ qty: 2, sizeM: 2, total: 70000 });
     expect(orderTotal(orders, menu)).toBe(157000);
   });
   it("is zero for no orders", () => {
