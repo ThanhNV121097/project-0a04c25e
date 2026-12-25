@@ -60,19 +60,19 @@ function AdminBody() {
   const tones = ["accent", "success", "info", "warning", "danger"] as const;
   return (
     <>
-      <section className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4" aria-label={w("figures")}>
+      <section className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4" aria-label={w("figures")}>
         <FigureCard label={<T k="pages.admin.fig.meetups" />} tone="accent" icon="bookings" count>{meetups.length}</FigureCard>
         <FigureCard label={<T k="pages.admin.fig.members" />} tone="success" icon="people" count>{members.length}</FigureCard>
         <FigureCard label={<T k="pages.admin.fig.split" />} tone="info" icon="wallet">{formatPrice(split)}</FigureCard>
         <FigureCard label={<T k="pages.admin.fig.rate" />} tone="warning" icon="done" bar={rate} sub={fill(w("fig.rateSub"), { n: formatPrice(all - back) })}>{rate}%</FigureCard>
       </section>
-      <section className="mt-6 grid gap-6 xl:grid-cols-12">
+      <section className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-12">
         <ChartCard title={<T k="pages.admin.line.title" />} className="xl:col-span-8"><LineChart points={monthlyCount(meetups, months)} format={(n) => String(n)} label={w("line.aria")} /></ChartCard>
         <ChartCard title={<T k="pages.admin.ring.title" />} className="xl:col-span-4">
           <RingChart label={w("ring.aria")} slices={STAGES.map((s) => ({ key: s.key, label: a(`stage.${s.key}`), value: meetups.filter((m) => m.status === s.key).length, tone: s.tone }))} />
         </ChartCard>
       </section>
-      <section className="mt-6 grid gap-6 lg:grid-cols-2">
+      <section className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <ChartCard title={<T k="pages.admin.top.title" />}>
           <ProgressRows rows={top.map(([id, n], i) => ({ key: id, label: memberBy[id]?.name ?? id, value: Math.round((100 * n) / most), text: String(n), tone: tones[i % tones.length] }))} />
         </ChartCard>
