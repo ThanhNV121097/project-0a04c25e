@@ -1,72 +1,904 @@
 {
-  "site": {
-    "name": "Your business",
-    "logo": "",
-    "description": "One sentence on what the business is, for search results and shared links.",
-    "locale": "vi-VN",
-    "soon": "Coming soon"
-  },
-  "nav": {
-    "links": [
-      {
-        "label": "Home",
-        "href": "/"
-      }
-    ],
-    "cta": {
-      "label": "Get in touch",
-      "href": "#contact"
+  "_invented": [
+    "policies",
+    "legal.name"
+  ],
+  "app": {
+    "bank": {
+      "bank": "Bank",
+      "choose": "Choose a bank",
+      "holder": "Account holder",
+      "number": "Account number",
+      "privacy": "Only people who owe you money for a meetup you paid for can see these.",
+      "save": "Save bank details",
+      "saved": "Saved. The transfer QR now points at this account.",
+      "title": "Bank details"
     },
-    "menu": {
-      "open": "Open menu",
-      "close": "Close menu"
+    "bell": "Notifications, people who have not paid",
+    "cardMenu": "Card options",
+    "copy": {
+      "done": "Copied",
+      "label": "Copy link"
+    },
+    "drinks": {
+      "add": "Add to my order",
+      "addToMenu": "Add to menu",
+      "amount": "Amount",
+      "byItem": "By drink",
+      "byPerson": "By person",
+      "cart": "Your order",
+      "count": "Drinks",
+      "drink": "Drink",
+      "empty": "Nothing yet. Pick a drink on the left.",
+      "grand": "Everything ordered",
+      "ice": {
+        "less": "Less ice",
+        "none": "No ice",
+        "regular": "Regular ice"
+      },
+      "iceLabel": "Ice",
+      "lockedNote": "Orders are locked. Ask the organizer if something has to change.",
+      "menu": "Menu",
+      "menuNote": "The organizer keeps this menu up to date.",
+      "noMenu": "This café has no menu yet. The organizer can add drinks under Order totals.",
+      "note": "Note for the barista",
+      "others": "What the group ordered",
+      "othersLocked": "Only this person can change their order",
+      "person": "Person",
+      "pick": "Pick a drink",
+      "priceL": "Size L",
+      "priceM": "Size M",
+      "remove": "Remove this drink",
+      "size": "Size",
+      "sugar": "Sugar",
+      "total": "Your total",
+      "totals": "Order totals",
+      "totalsEmpty": "Nobody has ordered yet."
+    },
+    "footer": {
+      "label": "Policies",
+      "line": "Times are Vietnam time (GMT+7). Amounts are in VND.",
+      "links": [
+        {
+          "icon": "returns",
+          "label": "Cancellations and refunds",
+          "to": "/policies/returns"
+        },
+        {
+          "icon": "shipping",
+          "label": "Delivery",
+          "to": "/policies/delivery"
+        },
+        {
+          "icon": "lock",
+          "label": "Privacy",
+          "to": "/policies/privacy"
+        },
+        {
+          "icon": "pages",
+          "label": "Terms",
+          "to": "/policies/terms"
+        }
+      ]
+    },
+    "invite": {
+      "label": "Invite link, next meetup"
+    },
+    "join": {
+      "addToCalendar": "Add to my calendar",
+      "allergies": "Allergies or things you avoid",
+      "answerFirst": "Send your answers first.",
+      "answers": "Your answers",
+      "area": "Which area suits you?",
+      "areaHint": "For example District 3",
+      "budget": "Budget for a drink",
+      "calendar": "Calendar and reminders",
+      "calendarWait": "The time is not locked in yet.",
+      "coming": "Are you coming?",
+      "done": "Done",
+      "drinkAfter": "Send your answers first, then pick a drink.",
+      "drinkWait": "The café is not chosen yet. You can order once the organizer locks it.",
+      "email": "Email",
+      "emailAddress": "Your email address",
+      "favourites": "Favourite drinks",
+      "free": "When are you free?",
+      "going": "Going",
+      "invited": "{name} invited you",
+      "locked": "Locked",
+      "missing": "This invite link is not valid",
+      "missingLine": "Ask whoever invited you to send the link again.",
+      "name": "Your name",
+      "not_going": "Not going",
+      "open": "Open",
+      "options": "Times to vote on: {n}",
+      "owesLine": "Transfer this to {payer}, then tell them.",
+      "own": "You can change only your own answers and your own drink.",
+      "paidLine": "Paid. Thank you.",
+      "pay": "What you owe",
+      "personal": "Keep this link to change your answers later. Only you can edit them.",
+      "pickOne": "Choose Going or Not going to send your answers.",
+      "qrAria": "Transfer QR code",
+      "qrMissing": "{payer} has not added bank details yet. Ask them to.",
+      "remindBy": "Remind me by",
+      "remindLine": "We remind you one day and one hour before.",
+      "remindSave": "Save reminder",
+      "remindSaved": "Reminder saved.",
+      "saved": "Your answers are saved",
+      "step": {
+        "answer": "Your answers",
+        "drink": "Your drink",
+        "time": "Time and café"
+      },
+      "steps": "Your steps",
+      "submit": "Send my answers",
+      "timeLocked": "The time is locked in, so there is nothing to vote on.",
+      "todo": "To do",
+      "update": "Update my answers",
+      "zalo": "Zalo",
+      "zaloNumber": "Your Zalo number"
+    },
+    "legend": {
+      "all": "All meetups",
+      "count": "{n} meetups",
+      "count_one": "{n} meetup"
+    },
+    "months": [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec"
+    ],
+    "nav": {
+      "groups": [
+        {
+          "items": [
+            {
+              "icon": "dashboard",
+              "label": "Overview",
+              "to": "/"
+            }
+          ],
+          "label": ""
+        },
+        {
+          "items": [
+            {
+              "icon": "bookings",
+              "label": "Meetups",
+              "to": "/meetups"
+            },
+            {
+              "icon": "reports",
+              "label": "Survey",
+              "to": "/survey"
+            }
+          ],
+          "label": "Plan"
+        },
+        {
+          "items": [
+            {
+              "icon": "coffee",
+              "label": "Drinks",
+              "to": "/drinks"
+            },
+            {
+              "icon": "wallet",
+              "label": "Split the bill",
+              "to": "/bill"
+            }
+          ],
+          "label": "Order \u0026 pay"
+        },
+        {
+          "items": [
+            {
+              "icon": "growth",
+              "label": "Habits",
+              "to": "/habits"
+            },
+            {
+              "icon": "account",
+              "label": "Account",
+              "to": "/account"
+            }
+          ],
+          "label": "You"
+        },
+        {
+          "items": [
+            {
+              "icon": "cog",
+              "label": "Platform overview",
+              "to": "/admin"
+            },
+            {
+              "icon": "folder",
+              "label": "Manage data",
+              "to": "/admin/data/meetups"
+            }
+          ],
+          "label": "Admin",
+          "role": "admin"
+        }
+      ],
+      "label": "Main"
+    },
+    "people": {
+      "locked": "Only this person can change their answer",
+      "menuSurvey": "Open the survey",
+      "title": "Who is coming",
+      "waiting": "{n} invited people have not answered yet.",
+      "waiting_one": "1 invited person has not answered yet.",
+      "yours": "Your answer"
+    },
+    "public": {
+      "signIn": "Sign in"
+    },
+    "reminders": {
+      "day": "1 day before",
+      "due": "Due: {names}",
+      "hour": "1 hour before",
+      "line": "{email} by email · {zalo} by Zalo",
+      "title": "Reminders",
+      "waiting": "Reminders are scheduled once the time is locked in: one a day before and one an hour before."
+    },
+    "role": {
+      "admin": "Admin",
+      "organizer": "Organizer"
+    },
+    "rsvp": {
+      "going": "Going",
+      "not_going": "Not going",
+      "pending": "No answer"
+    },
+    "search": {
+      "label": "Search meetups",
+      "placeholder": "Search for…"
+    },
+    "signOut": "Sign out",
+    "stage": {
+      "locked": "Locked in",
+      "ordering": "Ordering",
+      "settled": "Settled",
+      "split": "Splitting",
+      "surveying": "Surveying"
     }
-  },
-  "hero": {
-    "eyebrow": "",
-    "headline": "A headline of a few words",
-    "sub": "One line under it, and no more.",
-    "cta": {
-      "label": "Get in touch",
-      "href": "#contact"
-    }
-  },
-  "footer": {
-    "line": "Your business · District 1, Saigon"
-  },
-  "credits": {
-    "label": "Photos"
   },
   "contact": {
-    "heading": "Get in touch",
-    "phone": "",
-    "zalo": "",
-    "email": "",
     "address": "",
-    "hours": "",
     "dock": {
       "call": "Call us",
       "zalo": "Message us on Zalo"
     },
+    "email": "",
     "form": {
-      "name": "Your name",
-      "reply_to": "Phone or email",
+      "fields": {},
       "message": "Your message",
+      "name": "Your name",
+      "offline": "This form is not connected yet — call or message us instead.",
+      "reply_to": "Phone or email",
       "send": "Send",
       "sending": "Sending…",
-      "sent": "Thank you — we have your message and will answer soon.",
-      "offline": "This form is not connected yet — call or message us instead.",
-      "fields": {}
-    }
+      "sent": "Thank you — we have your message and will answer soon."
+    },
+    "heading": "Get in touch",
+    "hours": "",
+    "phone": "",
+    "zalo": ""
   },
+  "credits": {
+    "label": "Photos"
+  },
+  "footer": {
+    "line": "Chốt Dashboard"
+  },
+  "hero": {},
   "legal": {
-    "name": "",
+    "name": "Chốt Dashboard",
     "registration": "",
     "registration_label": "Business registration no."
   },
+  "nav": {
+    "menu": {
+      "close": "Close menu",
+      "open": "Open menu"
+    }
+  },
   "notFound": {
-    "title": "This page is not here",
+    "home": "Back to the home page",
     "lede": "The address may be mistyped, or the page has moved. Everything else is where it was.",
-    "home": "Back to the home page"
+    "title": "This page is not here"
+  },
+  "pages": {
+    "account": {
+      "bank": {
+        "line": "Add them once. When you pay the venue, friends see a transfer QR that goes to this account.",
+        "title": "Bank details for transfers"
+      },
+      "description": "Your profile, how you are reminded, the bank details friends pay you at, and what each role may do.",
+      "profile": {
+        "name": "Name",
+        "save": "Save profile",
+        "saved": "Profile saved.",
+        "title": "Profile"
+      },
+      "remind": {
+        "email": "Email",
+        "line": "You are reminded one day and one hour before each meetup you are going to. Choose where.",
+        "title": "Reminders",
+        "zalo": "Zalo"
+      },
+      "roles": {
+        "guest": {
+          "code": "No account needed",
+          "line": "Joins from the invite link, answers, orders a drink and edits only their own answers.",
+          "name": "Guest"
+        },
+        "organizer": {
+          "code": "Has an account",
+          "line": "Creates meetups, locks the time and café, locks orders, enters the bill and marks who paid.",
+          "name": "Organizer"
+        },
+        "title": "Who can do what"
+      },
+      "rules": {
+        "items": [
+          "Everyone edits only their own answers and their own drink order.",
+          "A guest returns with the personal link shown after they answer, or by signing up.",
+          "Your bank details are shown only to people who owe you money."
+        ],
+        "title": "House rules"
+      },
+      "signOut": "Sign out",
+      "title": "Account"
+    },
+    "admin": {
+      "data": {
+        "line": "Every record the app shows lives in one of these tables: search, filter, add, edit and export.",
+        "title": "Data tables"
+      },
+      "denied": {
+        "card": "This area",
+        "line": "This area is for admins. Sign in with an admin account to see the platform figures.",
+        "title": "Admins only"
+      },
+      "description": "Meetups, members and money across the whole platform, and the way into the data tables.",
+      "fig": {
+        "meetups": "Meetups",
+        "members": "Members",
+        "rate": "Collected",
+        "rateSub": "{n} still outstanding",
+        "split": "Money split"
+      },
+      "figures": "Platform figures",
+      "line": {
+        "aria": "Number of meetups held each month",
+        "title": "Meetups per month"
+      },
+      "manage": "Manage data",
+      "nav": {
+        "back": "Platform overview",
+        "banks": "Banks",
+        "meetups": "Meetups",
+        "members": "Members",
+        "menu": "Menu items",
+        "orders": "Drink orders",
+        "payments": "Payments",
+        "responses": "Survey answers",
+        "tables": "Data tables",
+        "venues": "Venues"
+      },
+      "ring": {
+        "aria": "Meetups in each stage",
+        "title": "Meetups by stage"
+      },
+      "title": "Platform overview",
+      "top": {
+        "title": "Busiest organizers"
+      }
+    },
+    "bill": {
+      "bill": {
+        "discount": "Discount",
+        "shipping": "Shipping",
+        "tip": "Tip",
+        "title": "The bill",
+        "total": "Bill total"
+      },
+      "description": "Enter the receipt, choose how to split it, see what each person owes with a transfer QR, and mark who has paid.",
+      "empty": {
+        "line": "Once a meetup has orders, its bill appears here.",
+        "title": "Nothing to split yet"
+      },
+      "fig": {
+        "collected": "Paid so far",
+        "grand": "Total to split",
+        "owed": "Still to collect",
+        "paid": "People paid",
+        "paidOf": "{n} of {total} paid"
+      },
+      "figures": "Bill figures",
+      "menu": {
+        "drinks": "Open drinks"
+      },
+      "mode": {
+        "by_order": "By what each ordered",
+        "by_orderHint": "Discount and tip follow each order; shipping is equal.",
+        "custom": "Custom",
+        "customHint": "Type each person's amount.",
+        "equal": "Equal",
+        "equalHint": "Everyone pays the same.",
+        "left": "{n} left to give out",
+        "title": "How to split"
+      },
+      "notYours": "Only the organizer can change the bill.",
+      "payer": "Who paid the venue",
+      "pick": "Choose a meetup",
+      "qr": {
+        "account": "Add bank details on your account",
+        "aria": "Transfer QR code for this share",
+        "for": "{name} pays {payer} {amount}",
+        "holder": "{holder}, {bank}",
+        "missing": "{payer} has not added bank details yet.",
+        "pick": "Choose a person to see their QR.",
+        "title": "Transfer QR"
+      },
+      "save": "Save the split",
+      "summary": {
+        "collected": "Collected",
+        "grand": "Total to split",
+        "payment": "Everyone pays the person who paid the venue, by bank transfer. Nothing is paid inside this app.",
+        "title": "The total"
+      },
+      "title": "Split the bill",
+      "update": "Update the split",
+      "who": {
+        "actions": "Actions",
+        "empty": "Nobody has ordered yet, so there is nothing to split.",
+        "mark": "Mark paid",
+        "paid": "Paid",
+        "payer": "Paid the venue",
+        "person": "Person",
+        "qr": "Show QR",
+        "share": "Share",
+        "status": "Status",
+        "title": "Who pays what",
+        "unmark": "Mark unpaid",
+        "unpaid": "Not paid"
+      }
+    },
+    "drinks": {
+      "description": "Pick your drink, see what everyone ordered by person and by drink, and lock the orders.",
+      "empty": {
+        "line": "Start a meetup, lock the café, and the menu appears here.",
+        "title": "No meetup to order for"
+      },
+      "fig": {
+        "count": "Drinks ordered",
+        "nobody": "Everyone has ordered",
+        "people": "People who ordered",
+        "total": "Order total",
+        "waiting": "Still to order"
+      },
+      "figures": "Drink figures",
+      "lock": "Lock orders",
+      "lockHint": "After you lock, nobody can add, change or remove a drink.",
+      "locked": "Orders are locked",
+      "noVenue": {
+        "line": "Drinks come from the café's menu. Lock the time and café on the Survey page first.",
+        "title": "No café yet"
+      },
+      "pick": "Choose a meetup",
+      "rule": "Lines ordered: {n}. Each person edits only their own lines.",
+      "title": "Drinks"
+    },
+    "habits": {
+      "description": "When your group is free, where it goes, what it drinks and who pays, worked out from every meetup so far.",
+      "drinks": {
+        "title": "What you order most"
+      },
+      "fig": {
+        "drink": "Most ordered",
+        "drinkSub": "Orders: {n}",
+        "start": "Usual start",
+        "startSub": "the hour most meetups began",
+        "together": "Meetups together",
+        "togetherSub": "that already happened",
+        "venue": "Favourite café",
+        "venueSub": "Visits: {n}"
+      },
+      "figures": "Habit figures",
+      "history": {
+        "caption": "Meetup history",
+        "date": "Date",
+        "empty": "Your group has no history yet. The first meetup starts it.",
+        "name": "Meetup",
+        "paidBy": "Paid by",
+        "stage": "Stage",
+        "start": "Start a meetup",
+        "title": "Meetup history",
+        "total": "Total",
+        "venue": "Café"
+      },
+      "hours": {
+        "aria": "How many times each hour of the day came up",
+        "line": "Each bar counts the hours people said they were free, plus the hours past meetups actually started.",
+        "title": "When your group is free"
+      },
+      "note": "Suggestions for the next meetup, from these habits, come in a later release.",
+      "payers": {
+        "owes": "Still owes",
+        "paid": "Times paid",
+        "person": "Person",
+        "title": "Who pays and who owes"
+      },
+      "title": "Habits",
+      "venues": {
+        "aria": "Meetups held at each café",
+        "title": "Where you go"
+      }
+    },
+    "home": {
+      "fig": {
+        "answers": "Answers in",
+        "answersSub": "{n} of {total} invited have answered",
+        "label": "Key figures",
+        "split": "Total to split",
+        "splitSub": "{owed} still to collect",
+        "unpaid": "Not paid yet",
+        "unpaidNone": "Everyone has paid",
+        "upcoming": "Upcoming meetups",
+        "upcomingNone": "Nothing planned yet",
+        "upcomingSub": "Next: {name}, {date}"
+      },
+      "legend": {
+        "all": "All meetups",
+        "count": "{n} meetups",
+        "count_one": "{n} meetup"
+      },
+      "menu": {
+        "habits": "Habits",
+        "meetups": "All meetups",
+        "open": "Open meetup"
+      },
+      "newMeetup": "New meetup",
+      "next": {
+        "empty": "Nothing is planned. Start a meetup and send the invite link to your group.",
+        "google": "Create the Google Calendar event",
+        "line": "{name} is on {date} at {time}, {venue}.",
+        "noVenue": "venue not locked yet",
+        "open": "Open meetup",
+        "title": "Next up"
+      },
+      "progress": {
+        "complete": "Complete!",
+        "title": "Meetups in progress"
+      },
+      "ring": {
+        "aria": "Going, not going and no answer for the next meetup",
+        "title": "Who is coming"
+      },
+      "rules": {
+        "items": [
+          "Everyone edits only their own answers and drink order.",
+          "Orders lock when the organizer presses Lock orders.",
+          "Amounts are in VND and times are Vietnam time (GMT+7)."
+        ],
+        "title": "House rules"
+      },
+      "spend": {
+        "aria": "Money the group spent each month, in VND",
+        "title": "Spending overview"
+      },
+      "title": "Overview"
+    },
+    "meetup": {
+      "addToCalendar": "Add to my calendar",
+      "all": "All meetups",
+      "calendar": {
+        "google": "Create the Google Calendar event",
+        "line": "Everyone can add the meetup to their own calendar from the button above or from their invite page. Creating the event in your Google Calendar and inviting everyone by email comes after launch.",
+        "title": "Calendar"
+      },
+      "details": {
+        "organizer": "Organizer",
+        "slots": "Times proposed",
+        "title": "Details",
+        "venue": "Venue",
+        "zone": "Time zone",
+        "zoneValue": "Vietnam time (GMT+7)"
+      },
+      "fig": {
+        "answered": "Answered",
+        "answeredSub": "{n} of {total} invited",
+        "drinks": "Drinks ordered",
+        "going": "Going",
+        "goingSub": "{n} not going",
+        "noVenue": "Venue not locked yet",
+        "slots": "Times proposed: {n}",
+        "voting": "Voting open",
+        "when": "When"
+      },
+      "figures": "Facts about this meetup",
+      "invite": {
+        "line": "Send this link to your group. Friends open it, answer and order without an account.",
+        "open": "Open the invite page",
+        "title": "Invite link"
+      },
+      "journey": {
+        "answers": "Answers in",
+        "bill": "Bill split",
+        "done": "Done",
+        "lock": "Time and venue locked",
+        "locked": "Locked",
+        "orders": "Drink orders",
+        "paid": "Money back",
+        "title": "Where it stands",
+        "waiting": "Waiting"
+      },
+      "missing": "Meetup not found",
+      "missingCard": "No such meetup",
+      "missingLine": "The address may be mistyped, or the meetup was deleted.",
+      "next": {
+        "locked": "Order drinks",
+        "ordering": "Lock orders",
+        "settled": "View the bill",
+        "split": "Split the bill",
+        "surveying": "Open the survey"
+      }
+    },
+    "meetupNew": {
+      "addSlot": "Add a time",
+      "addVenue": "A café that is not listed",
+      "addVenueButton": "Add café",
+      "cancel": "Cancel",
+      "card": "The basics",
+      "create": "Create meetup",
+      "description": "Name a meetup, propose times and cafés, and get an invite link to send to the group.",
+      "description_label": "What is it for?",
+      "journey": "The journey of a meetup",
+      "name": "What is it called?",
+      "next": [
+        "You get an invite link. Friends open it without an account.",
+        "They answer a few questions. You see which time suits most people.",
+        "You lock the time and café. Everyone can add it to their calendar.",
+        "People order drinks, then you split the bill and mark who has paid."
+      ],
+      "nextTitle": "What happens next",
+      "removeSlot": "Remove this time",
+      "slotDay": "Day",
+      "slotTime": "Time",
+      "slots": "Times to choose from",
+      "slotsHint": "Times are Vietnam time (GMT+7). Friends tick the ones they are free for.",
+      "title": "New meetup",
+      "venueArea": "Area",
+      "venueName": "Café name",
+      "venues": "Cafés in the running"
+    },
+    "meetups": {
+      "anyStage": "Any stage",
+      "caption": "Meetups",
+      "card": "All meetups",
+      "col": {
+        "invited": "Invited",
+        "name": "Meetup",
+        "noVenue": "Not locked",
+        "organizer": "Organizer",
+        "stage": "Stage",
+        "venue": "Venue",
+        "when": "When"
+      },
+      "description": "Every meetup your group has planned, with its stage and where it is held.",
+      "empty": "No meetup matches. Clear the filters, or start a new one and send the invite link.",
+      "legend": "Meetup stages",
+      "menu": {
+        "habits": "Habits"
+      },
+      "new": "New meetup",
+      "search": "Search meetups",
+      "title": "Meetups"
+    },
+    "signIn": {
+      "create": "Sign up",
+      "demo": "This is a sample build: any email works and the password is not checked.",
+      "description": "Sign in to plan meetups, collect drink orders and split bills.",
+      "email": "Email",
+      "headline": "Welcome back",
+      "invited": "Joining a friend's meetup? Open the invite link you were sent. You do not need an account.",
+      "lede": "Pick up where your group left off: answers in, drinks ordered, who still owes.",
+      "noAccount": "No account yet?",
+      "password": "Password",
+      "promises": [
+        "Send one invite link. Friends join without an account.",
+        "See which time suits most people, then lock it in.",
+        "Split the bill and give each person a transfer QR."
+      ],
+      "role": "Sign in as",
+      "submit": "Sign in",
+      "title": "Sign in"
+    },
+    "signUp": {
+      "description": "Create an organizer account to start meetups, lock the time and split the bill.",
+      "email": "Email",
+      "have": "Already have an account?",
+      "headline": "Plan the next one in a minute",
+      "hint": "At least 8 characters.",
+      "lede": "An organizer account lets you start meetups, lock the time and split the bill.",
+      "name": "Your name",
+      "password": "Password",
+      "promises": [
+        "Send one invite link. Friends join without an account.",
+        "See which time suits most people, then lock it in.",
+        "Split the bill and give each person a transfer QR."
+      ],
+      "signIn": "Sign in",
+      "submit": "Create account",
+      "title": "Create your account"
+    },
+    "survey": {
+      "areas": {
+        "aria": "Areas people named",
+        "title": "Where is easy"
+      },
+      "budget": {
+        "between": "{from} to {to}",
+        "over": "{n} or more",
+        "title": "Budget for a drink",
+        "under": "Under {n}"
+      },
+      "description": "Which time suits most people, where it is easy to meet, and the button that locks the time and café.",
+      "diet": {
+        "title": "Favourites and things to avoid"
+      },
+      "empty": {
+        "line": "There is no meetup to read yet. Start one and send the invite link.",
+        "noAnswers": "Nobody has answered yet. Send the invite link to your group.",
+        "title": "No answers yet"
+      },
+      "fig": {
+        "answered": "Answers in",
+        "answeredSub": "of {n} invited",
+        "area": "Easiest area",
+        "areaSub": "Named by {n}",
+        "budget": "Middle budget",
+        "budgetSub": "{from} to {to}",
+        "going": "Going",
+        "goingSub": "{n} not going"
+      },
+      "figures": "Survey figures",
+      "lock": {
+        "button": "Lock in time and venue",
+        "done": "Locked in",
+        "locked": "Locked: {when} at {venue}.",
+        "noVenue": "venue to be chosen",
+        "notYours": "Only the organizer can lock in the time and café.",
+        "then": "After locking, everyone can add it to their calendar and you can open drink orders.",
+        "time": "Time",
+        "title": "Lock in",
+        "venue": "Café"
+      },
+      "menu": {
+        "meetup": "Open the meetup"
+      },
+      "pick": "Choose a meetup",
+      "slots": {
+        "best": "Best fit",
+        "line": "Each bar is the people who said they are free. Choose the slot to lock.",
+        "nobody": "Nobody yet",
+        "title": "Who is free, by time slot"
+      },
+      "title": "Survey"
+    }
+  },
+  "policies": {
+    "delivery": {
+      "description": "Who delivers the drinks, and how delivery fees are shared.",
+      "sections": [
+        {
+          "body": "The venue prepares the drinks and, if the group orders in, delivers them. Chốt Dashboard does not deliver anything.",
+          "heading": "Who delivers"
+        },
+        {
+          "body": "If the venue charges for delivery, the organizer enters it as Shipping on the bill. Shipping is shared equally between everyone who ordered.",
+          "heading": "Delivery fees"
+        },
+        {
+          "body": "Reminders are scheduled one day and one hour before the meetup. Delivery times come from the venue.",
+          "heading": "Timing"
+        }
+      ],
+      "title": "Delivery",
+      "updated": "Last updated 25 December 2026"
+    },
+    "privacy": {
+      "description": "What Chốt Dashboard keeps about you and who can see it.",
+      "sections": [
+        {
+          "body": "Your name, your survey answers (free hours, convenient area, budget, favourite drinks, allergies or diet), your drink orders and, if you add them, your bank details for transfers.",
+          "heading": "What we keep"
+        },
+        {
+          "body": "A guest who joins by invite link is recognised by a personal link kept in their browser, not by an account. Keep the link to edit your answers later.",
+          "heading": "Guests without an account"
+        },
+        {
+          "body": "Organizers see the answers of their own meetups. Everyone in a meetup sees who is going. Bank details are shown only to people who owe you money for a meetup you paid for.",
+          "heading": "Who sees what"
+        },
+        {
+          "body": "If you choose email or Zalo reminders, the address or number you give is used only to remind you about your meetups.",
+          "heading": "Reminders"
+        }
+      ],
+      "title": "Privacy",
+      "updated": "Last updated 25 December 2026"
+    },
+    "returns": {
+      "description": "What happens when a meetup is cancelled, an order changes or someone pays by mistake.",
+      "sections": [
+        {
+          "body": "Drinks and the bill are paid to the person who paid the venue, by bank transfer. Chốt Dashboard never holds that money, so there is nothing for us to refund.",
+          "heading": "Chốt Dashboard does not take payment"
+        },
+        {
+          "body": "An organizer can cancel a meetup at any stage. Answers and orders stay in the meetup history until the organizer deletes it.",
+          "heading": "Cancelling a meetup"
+        },
+        {
+          "body": "Anyone can change or remove their own drink until the organizer presses Lock orders. After that, ask the organizer to unlock orders.",
+          "heading": "Changing a drink order"
+        },
+        {
+          "body": "If you sent too much, ask the person you paid to send it back. The organizer can mark a share as unpaid again if it was marked paid by mistake.",
+          "heading": "Paid by mistake"
+        }
+      ],
+      "title": "Cancellations and refunds",
+      "updated": "Last updated 25 December 2026"
+    },
+    "terms": {
+      "description": "The rules for organizers and guests who use Chốt Dashboard.",
+      "sections": [
+        {
+          "body": "Chốt Dashboard helps a group agree a time and a place, collect drink orders and share a bill.",
+          "heading": "What the service is"
+        },
+        {
+          "body": "Organizers confirm that the bill total they enter matches the receipt and that the person who paid is the one named on the bill.",
+          "heading": "Organizers"
+        },
+        {
+          "body": "You can edit only your own answers and your own order. An organizer can lock orders, after which nobody can change them.",
+          "heading": "Your own answers only"
+        },
+        {
+          "body": "Amounts are in VND. The transfer QR points at the payer's own bank account; Chốt Dashboard never holds money.",
+          "heading": "Money"
+        },
+        {
+          "body": "Times are shown in Vietnam time (GMT+7).",
+          "heading": "Time"
+        }
+      ],
+      "title": "Terms",
+      "updated": "Last updated 25 December 2026"
+    }
+  },
+  "site": {
+    "description": "Plan a coffee or drinks meetup with friends or colleagues: choose the time, order drinks and split the bill.",
+    "locale": "vi-VN",
+    "logo": "",
+    "name": "Chốt Dashboard",
+    "soon": "Coming soon",
+    "timeZone": "Asia/Ho_Chi_Minh"
   }
 }

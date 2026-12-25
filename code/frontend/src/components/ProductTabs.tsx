@@ -35,14 +35,14 @@ export default function ProductTabs({ tabs, className = "" }: {
           <Tabs.Trigger
             key={i}
             value={`tab-${i}`}
-            className="-mb-px border-b-2 border-transparent pb-3 text-sm text-ink-soft outline-none hover:text-ink focus-visible:text-ink data-[state=active]:border-ink data-[state=active]:text-ink"
+            className="-mb-px border-b-2 border-transparent pb-3 text-body font-semibold text-ink-soft outline-none hover:text-ink focus-visible:text-ink data-[state=active]:border-accent data-[state=active]:text-accent-text"
           >
             {t.label}
           </Tabs.Trigger>
         ))}
       </Tabs.List>
       {shown.map((t, i) => (
-        <Tabs.Content key={i} value={`tab-${i}`} className="max-w-[68ch] pt-6 text-ink outline-none">
+        <Tabs.Content key={i} value={`tab-${i}`} className="pt-5 text-ink outline-none">
           {t.content}
         </Tabs.Content>
       ))}

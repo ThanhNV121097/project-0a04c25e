@@ -42,12 +42,34 @@
   --color-danger: var(--danger);
   --color-danger-ink: var(--danger-ink);
   --color-wash: var(--wash);
+  --color-accent-soft: var(--accent-soft);
+  --color-success: var(--success);
+  --color-info: var(--info);
+  --color-warning: var(--warning);
+  --color-secondary: var(--secondary);
+  --color-accent-text: var(--accent-text);
+  --color-success-text: var(--success-text);
+  --color-info-text: var(--info-text);
+  --color-warning-text: var(--warning-text);
+  --color-danger-text: var(--danger-text);
+  --color-status-ink: var(--status-ink);
+  --color-sidebar-top: var(--sidebar-top);
+  --color-sidebar-bottom: var(--sidebar-bottom);
+
+  --text-h1: var(--size-h1);
+  --text-h2: var(--size-h2);
+  --text-h3: var(--size-h3);
+  --text-body: var(--size-body);
+  --text-fine: var(--size-small);
+  --text-caption: var(--size-caption);
+  --text-figure: var(--size-figure);
 
   --font-display: var(--font-display), system-ui, sans-serif;
   --font-body: var(--font-body), sans-serif;
 
   --radius: var(--radius);
   --radius-sm: var(--radius-sm);
+  --radius-pill: var(--radius-pill);
 
   --container-page: var(--page);
 }
@@ -79,7 +101,7 @@
   }
 
   html { -webkit-text-size-adjust: 100%; }
-  body { margin: 0; background: var(--ground); color: var(--ink); font-family: var(--font-body), system-ui, sans-serif; font-size: 17px; line-height: 1.6; -webkit-font-smoothing: antialiased; overflow-wrap: break-word; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font-family: var(--font-body), system-ui, sans-serif; font-size: var(--size-body); line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-wrap: break-word; }
   /* A WORD IN A HEADING IS NEVER CUT TO MAKE ROOM. `anywhere` was here, and
      it does more than break a word wider than its box: it tells a flex row
      the heading may be squeezed to one letter, so a heading beside a price
@@ -94,7 +116,7 @@
      "extraordinary", "beautifully" at 300-360px — which is exactly what
      word-broken counts. */
   h1, h2, h3, h4 { overflow-wrap: break-word; }
-  h1, h2, h3 { font-family: var(--font-display), system-ui, sans-serif; font-weight: var(--weight-display); letter-spacing: var(--tracking-display); line-height: 1.04; margin: 0; text-wrap: balance; }
+  h1, h2, h3 { font-family: var(--font-display), system-ui, sans-serif; font-weight: var(--weight-display); letter-spacing: var(--tracking-display); line-height: var(--leading-display); margin: 0; text-wrap: balance; }
   img { max-width: 100%; height: auto; display: block; }
   /* AN ICON NEVER GIVES UP ITS WIDTH. An icon beside words in a flex row is
      a flex item, and a flex item shrinks: when the words wrap, the icon is
@@ -164,6 +186,26 @@
   html[data-motion="lively"] [data-record]:hover [data-product-image]:has([data-product-hover]) > img:not([data-product-hover]),
   html[data-motion="showpiece"] [data-record]:hover [data-product-image]:has([data-product-hover]) > img:not([data-product-hover]) { opacity: 0; }
 }
+
+/* THE ONE THING THAT MOVES HERE AND NOWHERE ELSE: a chart draws itself when it
+   is seen. <html data-motion> is lively or showpiece only for a visitor who has
+   not asked for less, and a chart is drawn whole and still until `data-play`
+   is put on it, so nothing is hidden waiting to move. */
+@keyframes chart-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes chart-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes chart-rise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes chart-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes chart-spin { from { opacity: 0; transform: rotate(-70deg) scale(0.9); } to { opacity: 1; transform: none; } }
+html[data-motion="lively"] [data-play] .chart-spin,
+html[data-motion="showpiece"] [data-play] .chart-spin { transform-box: fill-box; transform-origin: center; animation: chart-spin 1s var(--ease-out) both; }
+html[data-motion="lively"] [data-play] .chart-draw,
+html[data-motion="showpiece"] [data-play] .chart-draw { animation: chart-draw 1.3s var(--ease-out) both; }
+html[data-motion="lively"] [data-play] .chart-grow,
+html[data-motion="showpiece"] [data-play] .chart-grow { transform-origin: left center; animation: chart-grow 0.9s var(--ease-out) both; animation-delay: calc(var(--i) * 90ms); }
+html[data-motion="lively"] [data-play] .chart-rise,
+html[data-motion="showpiece"] [data-play] .chart-rise { transform-box: fill-box; transform-origin: bottom center; animation: chart-rise 0.8s var(--ease-out) both; animation-delay: calc(var(--i) * 60ms); }
+html[data-motion="lively"] [data-play] .chart-fade,
+html[data-motion="showpiece"] [data-play] .chart-fade { animation: chart-fade 0.6s ease both; animation-delay: 0.9s; }
 
 /* <Marquee>: the row is drawn twice, so half its width is one whole turn. */
 @keyframes motion-marquee {

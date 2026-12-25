@@ -1,0 +1,62 @@
+[
+  {
+    "name": "Sign in and land on the overview",
+    "steps": [
+      {"action": "open", "path": "/sign-in"},
+      {"action": "type", "selector": "#email", "value": "linh.nguyen@example.com"},
+      {"action": "click", "selector": "[data-testid='sign-in']"},
+      {"action": "expect", "selector": "[data-testid='overview-title']", "text": "Overview"}
+    ]
+  },
+  {
+    "name": "Organizer creates a meetup and gets an invite link",
+    "auth": true,
+    "steps": [
+      {"action": "open", "path": "/meetups/new"},
+      {"action": "type", "selector": "#meetup-name", "value": "Friday coffee"},
+      {"action": "click", "selector": "[data-testid='create-meetup']"},
+      {"action": "expect", "selector": "[data-testid='invite-link']", "text": "/join/"}
+    ]
+  },
+  {
+    "name": "Guest opens the invite link and answers the survey",
+    "steps": [
+      {"action": "open", "path": "/join/tet-tea"},
+      {"action": "type", "selector": "#guest-name", "value": "Tuan"},
+      {"action": "click", "selector": "[data-testid='rsvp-going']"},
+      {"action": "click", "selector": "[data-testid='submit-answers']"},
+      {"action": "expect", "selector": "[data-testid='answers-saved']", "text": "Your answers are saved"}
+    ]
+  },
+  {
+    "name": "Organizer locks the time and venue",
+    "auth": true,
+    "steps": [
+      {"action": "open", "path": "/survey?m=m-15"},
+      {"action": "click", "selector": "[data-testid='lock-in']"},
+      {"action": "expect", "selector": "[data-testid='locked-banner']", "text": "Locked"}
+    ]
+  },
+  {
+    "name": "Add a drink and lock the orders",
+    "auth": true,
+    "steps": [
+      {"action": "open", "path": "/drinks?m=m-14"},
+      {"action": "click", "selector": "[data-testid='add-drink']"},
+      {"action": "expect", "selector": "[data-testid='my-total']", "text": "₫"},
+      {"action": "click", "selector": "[data-testid='lock-orders']"},
+      {"action": "expect", "selector": "[data-testid='orders-locked']", "text": "locked"}
+    ]
+  },
+  {
+    "name": "Split the bill and mark someone as paid",
+    "auth": true,
+    "steps": [
+      {"action": "open", "path": "/bill?m=m-13"},
+      {"action": "type", "selector": "#bill-total", "value": "500000"},
+      {"action": "expect", "selector": "[data-testid='grand-total']", "text": "470.000"},
+      {"action": "click", "selector": "[data-testid='mark-paid-m-chi']"},
+      {"action": "expect", "selector": "[data-testid='paid-count']", "text": "5"}
+    ]
+  }
+]

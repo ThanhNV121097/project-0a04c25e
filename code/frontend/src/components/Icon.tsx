@@ -6,7 +6,7 @@ import {
   Percent, Phone, Play, Plus, QrCode, Quote, Recycle, RotateCcw, Search, Share2, ShieldCheck, ShoppingBag, ShoppingCart,
   SlidersHorizontal, Sparkles, Star, Store, Sun, Tag, Trash2, Truck, User, Users, Utensils, Wallet, Wifi, X, Zap,
   Boxes, CalendarCheck, ChartColumn, Copy, FileText, Folder, Images, Inbox, LayoutDashboard, LogIn, Navigation, Newspaper,
-  Pencil, Printer, Receipt, RefreshCw, Save, Send, Settings, TicketPercent, TrendingUp, Upload,
+  Pencil, Printer, Receipt, RefreshCw, Save, Send, Settings, TicketPercent, TrendingUp, Upload, Coffee, EllipsisVertical,
   type LucideIcon,
 } from "lucide-react";
 
@@ -27,7 +27,7 @@ const ICONS = {
   // The actions on a row, behind one button. It used to be `settings`, which
   // is a sliders glyph and reads as "filter this" on the one control that
   // deletes things.
-  more: MoreHorizontal,
+  more: MoreHorizontal, "more-vertical": EllipsisVertical, coffee: Coffee,
   // promises
   shipping: Truck, returns: RotateCcw, secure: ShieldCheck, card: CreditCard, cash: Banknote, wallet: Wallet, qr: QrCode,
   quality: Award, fresh: Leaf, eco: Recycle, new: Sparkles, fast: Zap,

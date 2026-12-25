@@ -20,7 +20,7 @@ export default function SpecList({ items, className = "" }: {
   const rows = items.filter(([, value]) => value !== null && value !== undefined && value !== "" && value !== false);
   if (rows.length === 0) return null;
   return (
-    <dl data-block="specification" className={`grid grid-cols-[minmax(7rem,auto)_1fr] text-sm ${className}`}>
+    <dl data-block="specification" className={`grid grid-cols-[minmax(7rem,auto)_1fr] text-body ${className}`}>
       {rows.map(([label, value], i) => (
         <div key={i} className="contents">
           <dt className="border-t border-line py-3 pr-6 text-ink-soft">{label}</dt>

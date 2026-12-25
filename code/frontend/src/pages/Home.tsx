@@ -1,27 +1,119 @@
+import { Link } from "react-router-dom";
 import { T, useContent } from "../editable";
-import ContactForm from "../components/ContactForm";
+import { useCollection } from "../data";
+import AppShell from "../components/AppShell";
+import PageTitle from "../components/PageTitle";
+import FigureCard from "../components/FigureCard";
+import ChartCard from "../components/ChartCard";
+import LineChart from "../components/LineChart";
+import RingChart from "../components/RingChart";
+import ProgressRows from "../components/ProgressRows";
+import StageLegend from "../components/StageLegend";
+import RemindersCard from "../components/RemindersCard";
+import AfterLaunch from "../components/AfterLaunch";
+import Icon, { type IconName } from "../components/Icon";
+import { formatDate, formatPrice, formatTime, businessNow } from "../lib/format";
+import { overview, monthlySpend } from "../lib/stats";
+import { useWords } from "../lib/words";
+import { fill, stageOf, type Meetup, type Payment, type Response, type Venue } from "../lib/meetup";
+import { BTN, BTN_OUTLINE } from "../lib/tone";
 
-/**
- * The home page. Every other page goes beside it in src/pages/, one file each.
- *
- * The hero's button and the header's both point at `nav.cta.href`, and the
- * section that answers it is below with that id on it. The scaffold used to
- * ship `href="#contact"` with no element of that id anywhere — a dead link in
- * the one thing a visitor is asked to press — and a design that moved contact
- * onto a page of its own kept the dead anchor. A link to #something with no
- * #something is now a walk defect (dead-anchor), so neither can ship again.
- */
+const RULE_ICONS: IconName[] = ["lock", "check", "hours"];
+
+/** The overview: four figures, the spending line beside who is coming, meetups in progress beside what is next. */
 export default function Home() {
-  const cta = useContent("nav.cta.href") || "#contact";
+  const { items: meetups } = useCollection<Meetup>("meetups", { pageSize: 100, sort: "date" });
+  const { items: responses } = useCollection<Response>("responses", { pageSize: 200 });
+  const { items: payments } = useCollection<Payment>("payments", { pageSize: 200 });
+  const { items: venues } = useCollection<Venue>("venues", { pageSize: 50 });
+  const months = useContent<string[]>("app.months");
+  const w = useWords("pages.home");
+  const a = useWords("app");
+  const o = overview(meetups, responses, payments, businessNow().day);
+  const next = o.upcoming[0];
+  const venueOf = (m?: Meetup) => venues.find((v) => v.id === m?.venue)?.name ?? "";
+  const pct = o.invited ? Math.round((100 * o.answered) / o.invited) : 0;
+
+  const there = responses.filter((r) => r.meetup === next?.id);
+  const going = there.filter((r) => r.rsvp === "going").length;
+  const notGoing = there.filter((r) => r.rsvp === "not_going").length;
+  const slices = [
+    { key: "going", label: a("rsvp.going"), value: going, tone: "success" as const },
+    { key: "not", label: a("rsvp.not_going"), value: notGoing, tone: "danger" as const },
+    { key: "wait", label: a("rsvp.pending"), value: Math.max(0, (next?.invited ?? 0) - going - notGoing), tone: "secondary" as const },
+  ];
+
+  const open = meetups.filter((m) => m.status !== "settled").sort((x, y) => stageOf(x.status).pct - stageOf(y.status).pct || x.date.localeCompare(y.date));
+  const lastDone = [...meetups].filter((m) => m.status === "settled").sort((x, y) => y.date.localeCompare(x.date))[0];
+  const rows = [...open, ...(lastDone ? [lastDone] : [])].slice(0, 5).map((m) => {
+    const s = stageOf(m.status);
+    return { key: m.id, label: m.name, value: s.pct, text: s.pct === 100 ? w("progress.complete") : undefined, tone: s.tone, to: `/meetups/${m.id}` };
+  });
+  const when = next?.chosen_slot ?? next?.slots[0] ?? "";
+
   return (
-    <>
-      <T k="hero.headline" as="h1" className="text-[length:var(--size-h1)] leading-[1.05] max-w-[16ch]" />
-      <T k="hero.sub" as="p" className="mt-6 text-xl text-ink-soft max-w-[48ch]" />
-      <T k="hero.cta.label" as="a" href={cta} className="mt-10 inline-block rounded bg-accent px-6 py-3 text-accent-ink" />
-      <section id={cta.startsWith("#") ? cta.slice(1) : "contact"} className="mt-24 border-t border-line pt-16">
-        <T k="contact.heading" as="h2" className="text-[length:var(--size-h2)]" />
-        <ContactForm className="mt-8 max-w-[40rem]" />
+    <AppShell>
+      <PageTitle k="pages.home.title" testid="overview-title">
+        <Link to="/meetups/new" data-magnetic className={BTN} data-testid="new-meetup">
+          <Icon name="plus" size={16} /><T k="pages.home.newMeetup" />
+        </Link>
+      </PageTitle>
+
+      <section className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4" aria-label={w("fig.label")}>
+        <FigureCard label={<T k="pages.home.fig.upcoming" />} tone="accent" icon="date" count
+          sub={next ? fill(w("fig.upcomingSub"), { name: next.name, date: formatDate(when, "medium") }) : w("fig.upcomingNone")}>{o.upcoming.length}</FigureCard>
+        <FigureCard label={<T k="pages.home.fig.answers" />} tone="success" icon="people" bar={pct} sub={fill(w("fig.answersSub"), { n: o.answered, total: o.invited })}>{pct}%</FigureCard>
+        <FigureCard label={<T k="pages.home.fig.split" />} tone="info" icon="wallet" sub={fill(w("fig.splitSub"), { owed: formatPrice(o.owed) })}>{formatPrice(o.toSplit)}</FigureCard>
+        <FigureCard label={<T k="pages.home.fig.unpaid" />} tone="warning" icon="alert" count
+          sub={o.unpaid.length ? o.unpaid.map((p) => p.name).join(", ") : w("fig.unpaidNone")}>{o.unpaid.length}</FigureCard>
       </section>
-    </>
+
+      <section className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-12">
+        <ChartCard title={<T k="pages.home.spend.title" />} className="xl:col-span-8" menu={[{ label: w("menu.meetups"), to: "/meetups" }, { label: w("menu.habits"), to: "/habits" }]}>
+          <LineChart points={monthlySpend(meetups, months)} format={(n) => formatPrice(n)} label={w("spend.aria")} />
+        </ChartCard>
+        <ChartCard title={<T k="pages.home.ring.title" />} className="xl:col-span-4" menu={next ? [{ label: w("menu.open"), to: `/meetups/${next.id}` }] : []}>
+          {next && <p className="mb-4 text-body font-semibold text-ink">{next.name}</p>}
+          <RingChart slices={slices} label={w("ring.aria")} />
+        </ChartCard>
+      </section>
+
+      <section className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="min-w-0 space-y-6">
+          <ChartCard title={<T k="pages.home.progress.title" />} menu={[{ label: w("menu.meetups"), to: "/meetups" }]}>
+            <ProgressRows rows={rows} />
+          </ChartCard>
+          <StageLegend max={2} />
+        </div>
+        <div className="min-w-0 space-y-6">
+          <ChartCard title={<T k="pages.home.next.title" />} menu={next ? [{ label: w("menu.open"), to: `/meetups/${next.id}` }] : []}>
+            {next ? (
+              <>
+                <p className="max-w-[60ch] text-body">{fill(w("next.line"), { name: next.name, date: formatDate(when, "medium"), time: formatTime(when), venue: venueOf(next) || w("next.noVenue") })}</p>
+                <Link to={`/meetups/${next.id}`} className="mt-3 inline-flex items-center gap-1.5 text-body font-semibold text-accent-text hover:underline">
+                  <T k="pages.home.next.open" /><Icon name="arrow" size={16} />
+                </Link>
+                <AfterLaunch className="mt-4 pt-9">
+                  <button type="button" className={BTN_OUTLINE}><Icon name="date" size={16} /><T k="pages.home.next.google" /></button>
+                </AfterLaunch>
+              </>
+            ) : (
+              <>
+                <p className="max-w-[60ch] text-body"><T k="pages.home.next.empty" /></p>
+                <Link to="/meetups/new" className={`${BTN} mt-3`}><Icon name="plus" size={16} /><T k="pages.home.newMeetup" /></Link>
+              </>
+            )}
+          </ChartCard>
+          {next && <RemindersCard meetup={next} />}
+          <ChartCard title={<T k="pages.home.rules.title" />}>
+            <ul className="space-y-3 text-body">
+              {RULE_ICONS.map((name, i) => (
+                <li key={name} className="flex gap-3"><Icon name={name} size={16} className="mt-1 text-accent-text" /><T k={`pages.home.rules.items.${i}`} /></li>
+              ))}
+            </ul>
+          </ChartCard>
+        </div>
+      </section>
+    </AppShell>
   );
 }

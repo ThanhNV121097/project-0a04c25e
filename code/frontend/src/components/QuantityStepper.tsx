@@ -16,10 +16,10 @@ export default function QuantityStepper({ value, onChange, min = 1, max, classNa
   const top = max ?? Number.POSITIVE_INFINITY;
   const step = (by: number) => onChange(Math.min(top, Math.max(min, value + by)));
   return (
-    <div className={`inline-flex items-center rounded border border-line text-ink ${className}`} role="group" aria-label="Quantity">
+    <div className={`inline-flex items-center rounded-sm border border-field bg-surface text-ink ${className}`} role="group" aria-label="Quantity">
       <button type="button" onClick={() => step(-1)} disabled={value <= min} aria-label="One fewer"
         className="p-2.5 disabled:text-ink-soft"><Icon name="minus" size={16} /></button>
-      <span aria-live="polite" className="min-w-8 text-center text-sm tabular-nums">{value}</span>
+      <span aria-live="polite" className="min-w-8 text-center text-body font-semibold tabular-nums">{value}</span>
       <button type="button" onClick={() => step(1)} disabled={value >= top} aria-label="One more"
         className="p-2.5 disabled:text-ink-soft"><Icon name="plus" size={16} /></button>
     </div>
