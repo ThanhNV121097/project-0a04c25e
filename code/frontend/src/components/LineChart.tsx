@@ -26,7 +26,7 @@ export default function LineChart({ points, format, label }: { points: readonly 
   const y = (v: number) => T + (H - T - B) * (1 - v / top);
   const line = points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(p.value).toFixed(1)}`).join(" ");
   const area = points.length ? `${line} L${x(points.length - 1).toFixed(1)} ${H - B} L${x(0).toFixed(1)} ${H - B} Z` : "";
-  const skip = points.length > 8 ? 2 : 1;
+  const skip = points.length > 12 ? 2 : 1;
   return (
     <div ref={ref} data-play={seen ? "" : undefined}>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="h-auto w-full">
