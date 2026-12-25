@@ -77,12 +77,12 @@ function BillBody({ meetup }: { meetup: Meetup }) {
   return (
     <>
       <BillFigures grand={split.grand} collected={collected} paid={paid.length} people={people.length} />
-      <section className="mt-6 grid gap-6 xl:grid-cols-12">
+      <section className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-12">
         <BillForm fields={fields} onField={(k, v) => setFields((f) => ({ ...f, [k]: v }))} mode={mode} onMode={chooseMode} payer={payer} onPayer={setPayer} members={members}
           canEdit={meetup.organizer === viewer?.memberId} saved={meetup.status === "split" || meetup.status === "settled"} onSave={save} canSave={split.grand > 0} left={split.left} />
         <BillSummary bill={bill} grand={grandTotal(bill)} collected={collected} />
       </section>
-      <section className="mt-6 grid gap-6 xl:grid-cols-12">
+      <section className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-12">
         <PayersTable people={people} shares={split.shares} payer={payer} mode={mode} canEdit={meetup.organizer === viewer?.memberId} custom={custom} drinksTo={`/drinks?m=${meetup.id}`}
           onCustom={(id, v) => setCustom((c) => ({ ...c, [id]: v }))} isPaid={isPaid} hasRow={(id) => Boolean(row(id))} onMark={mark} onShow={setShown} />
         <QrPanel person={person} amount={person ? split.shares[person.id] ?? 0 : 0} payer={payerMember} bank={banks.find((b) => b.id === payerMember?.bank_bin)} viewerId={viewer?.memberId} memo={`${meetup.name} ${person?.name ?? ""}`} />
