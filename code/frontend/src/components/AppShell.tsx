@@ -58,7 +58,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
             <Link to="/bill" aria-label={`${bell}: ${unpaid}`} className={`relative ${icon}`}>
               <Icon name="notify" size={18} />
               {unpaid > 0 && (
-                <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-pill bg-danger px-1 text-fine font-bold text-danger-ink">{unpaid}</span>
+                <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-pill bg-danger-text px-1 text-fine font-bold text-danger-ink">{unpaid}</span>
               )}
             </Link>
             <span aria-hidden="true" className="mx-2 hidden h-8 w-px bg-line sm:block" />
