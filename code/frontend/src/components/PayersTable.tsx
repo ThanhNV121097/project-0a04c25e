@@ -30,11 +30,11 @@ function Row({ person, payer, amount, paid, hasRow, mode, canEdit, custom, onCus
 }) {
   return (
     <tr data-record={`payments:${person.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3 sm:table-row sm:px-0 sm:py-0">
-      <td className="min-w-0 flex-1 sm:table-cell sm:px-5 sm:py-3">
+      <td className="min-w-0 flex-1 sm:table-cell sm:w-full sm:max-w-0 sm:px-5 sm:py-3">
         <span className="flex items-center gap-3 text-body font-semibold text-ink">
           <Avatar name={person.name} size={32} />
           <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="min-w-[6.5rem] break-words">{person.name}</span>
+            <span className="min-w-[6.5rem] wrap-anywhere">{person.name}</span>
             {payer && <span className="whitespace-nowrap rounded-sm bg-accent/15 px-2 py-0.5 text-fine font-bold uppercase tracking-wider text-accent-text"><T k="pages.bill.who.payer" /></span>}
           </span>
         </span>
