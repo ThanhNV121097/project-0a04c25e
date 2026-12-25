@@ -40,7 +40,7 @@ export default function SignUp() {
         <div>
           <label htmlFor="password" className={LABEL}><T k="pages.signUp.password" /></label>
           <input id="password" type="password" required minLength={8} autoComplete="new-password" maxLength={MAX_LENGTH.text} className={FIELD} />
-          <T k="pages.signUp.hint" as="p" className="mt-1 text-fine text-ink-soft" />
+          <T k="pages.signUp.hint" as="p" className="mt-1 text-caption text-ink-soft" />
         </div>
         <button type="submit" data-testid="sign-up" className={`${BTN} w-full`}><Icon name="login" size={16} /><T k="pages.signUp.submit" /></button>
       </form>
