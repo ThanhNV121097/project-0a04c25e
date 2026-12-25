@@ -1,0 +1,8 @@
+[
+  {"id": "p-13-linh", "meetup": "m-13", "member": "m-linh", "name": "Linh Nguyen", "amount": 44000, "status": "paid", "paid_at": "2026-12-18T19:00:00+07:00", "_source": "assumed", "updated_at": "2026-12-18T19:00:00+07:00"},
+  {"id": "p-13-an", "meetup": "m-13", "member": "m-an", "name": "An Pham", "amount": 55000, "status": "paid", "paid_at": "2026-12-18T20:10:00+07:00", "_source": "assumed", "updated_at": "2026-12-18T20:10:00+07:00"},
+  {"id": "p-13-bao", "meetup": "m-13", "member": "m-bao", "name": "Bao Le", "amount": 37000, "status": "paid", "paid_at": "2026-12-19T08:30:00+07:00", "_source": "assumed", "updated_at": "2026-12-19T08:30:00+07:00"},
+  {"id": "p-13-chi", "meetup": "m-13", "member": "m-chi", "name": "Chi Vo", "amount": 55000, "status": "unpaid", "_source": "assumed", "updated_at": "2026-12-18T19:00:00+07:00"},
+  {"id": "p-13-duy", "meetup": "m-13", "member": "m-duy", "name": "Duy Hoang", "amount": 47000, "status": "unpaid", "_source": "assumed", "updated_at": "2026-12-18T19:00:00+07:00"},
+  {"id": "p-13-hana", "meetup": "m-13", "member": "m-hana", "name": "Hana Dang", "amount": 44000, "status": "paid", "paid_at": "2026-12-18T21:45:00+07:00", "_source": "assumed", "updated_at": "2026-12-18T21:45:00+07:00"}
+]
