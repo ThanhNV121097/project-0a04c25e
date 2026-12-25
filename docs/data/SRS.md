@@ -43,7 +43,7 @@ Behaviour:
 2. The record's id is the primary key (text); `_source` is stored as `source`.
 3. Every table has `updated_at` (set when written; the record's own value when the seed has one) with an index on (updated_at descending, id), and `position`: the record's place in its JSON file (0, 1, 2 …); a record added later takes the largest position plus one.
 4. A text field whose schema entry has `max` rejects a longer value.
-5. A seed inserts every record of every `src/data/<name>.json` exactly as it is. No collection starts empty (the brief names none that must).
+5. A seed inserts every record of every `src/data/<name>.json` exactly as it is. No collection starts empty (the brief names none that must). The files are deleted from `src/data/` by DATA-007 once the seed exists, so the seed's copy lives in the backend (a seed directory of the same JSON files, e.g. `code/backend/seed/<name>.json`) and is the only place the sample records are kept afterwards.
 6. Records come back with the same field names the JSON used.
 7. `invited` and `guests` on meetups are real stored columns, seeded as in the file (m-14 has `invited` 7). `invited` can be larger than the number of responses; the app never rewrites it from the response count. Displayed N is derived, never stored: max(`invited`, responses) (`meetups` MEET-003).
 
