@@ -29,7 +29,7 @@ export default function Habits() {
       <WhenWhere hours={freeHours(responses, meetups)} venues={places} />
       <DrinksAndPayers drinks={drinks} payers={payerRows(meetups, payments, members)} />
       <MeetupHistory />
-      <p className="mt-4 max-w-[70ch] text-fine text-ink-soft"><T k="pages.habits.note" /></p>
+      <p className="mt-4 max-w-[70ch] text-caption text-ink-soft"><T k="pages.habits.note" /></p>
     </AppShell>
   );
 }
