@@ -69,7 +69,7 @@ Behaviour:
 Behaviour:
 
 1. `/meetups` has the title "Meetups", a "New meetup" button, a stage legend ("Meetup stages", "All meetups" and one entry per stage with its count), and a card "All meetups" holding a search box ("Search for…" labelled "Search meetups"), a stage filter ("Any stage"), a clear control when filtering, and a table captioned "Meetups".
-2. Columns: Meetup (a link to the detail page), When (date, plus the locked time), Venue ("Not locked" when none), Organizer, Stage (badge), Invited. Meetup, When, Stage and Invited sort; the default order is newest day first.
+2. Columns: Meetup (a link to the detail page), When (date, plus the locked time), Venue ("Not locked" when none), Organizer, Stage (badge), Invited (shows N = max(`invited`, responses), §7). Meetup, When, Stage and Invited sort; the default order is newest day first.
 3. Paging (10, 20 or 50 per page) and sorting are done by the server; search matches name and description; the stage filter asks the server. `?q=` in the address pre-fills the search.
 4. The list holds only meetups the person organises or answered as a member. The empty list shows "No meetup matches. Clear the filters, or start a new one and send the invite link." with a "New meetup" button.
 5. The card menu offers "Habits".
