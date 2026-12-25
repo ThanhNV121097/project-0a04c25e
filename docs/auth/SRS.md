@@ -100,6 +100,9 @@ Behaviour:
 | AC-4 | An Organizer | An admin endpoint is called | 403 |
 | AC-5 | A new sign-up | The role is read | It is Organizer |
 | AC-6 | Signed in as Linh Nguyen, Organizer | The top bar renders | Her name, "Organizer" and avatar are shown |
+| AC-7 | The seed has run with `SEED_DEMO_PASSWORD` set | Linh Nguyen's seeded email and that password are submitted at `/sign-in` | She is signed in as Organizer |
+| AC-8 | The seed has run and the Admin Minh Tran has the Admin role | His seeded email and `SEED_DEMO_PASSWORD` are submitted | He is signed in and `/admin` opens |
+| AC-9 | `SEED_DEMO_PASSWORD` is unset | The seed runs | It stops with an error and no member is left without a password |
 
 **Requirement AUTH-004 — Account page: profile**
 
