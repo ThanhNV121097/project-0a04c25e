@@ -1,4 +1,3 @@
-import { useId } from "react";
 import { TONES } from "../lib/tone";
 import { useSeen } from "../lib/app";
 import type { Tone } from "../lib/meetup";
@@ -16,12 +15,11 @@ const STROKE: Record<Tone, string> = {
 };
 
 /**
- * A ring in the status colours with its legend underneath. It sweeps round once
- * when seen, through a mask that draws clockwise from twelve o'clock.
+ * A ring in the status colours with its legend underneath. It turns in once
+ * when seen (index.css), and is drawn whole otherwise.
  */
 export default function RingChart({ slices, label }: { slices: readonly Slice[]; label: string }) {
   const [ref, seen] = useSeen<HTMLDivElement>();
-  const id = useId().replace(/:/g, "");
   const total = slices.reduce((s, x) => s + x.value, 0);
   let at = 0;
   const segments = slices.map((s) => {
@@ -33,13 +31,8 @@ export default function RingChart({ slices, label }: { slices: readonly Slice[];
   return (
     <div ref={ref} data-play={seen ? "" : undefined}>
       <svg viewBox="0 0 200 200" role="img" aria-label={label} className="mx-auto h-auto w-full max-w-60">
-        <defs>
-          <mask id={id}>
-            <circle cx={100} cy={100} r={70} pathLength={1} strokeDasharray={1} strokeWidth={36} transform="rotate(-90 100 100)" className="chart-draw fill-none stroke-surface" />
-          </mask>
-        </defs>
         <circle cx={100} cy={100} r={70} strokeWidth={30} className="fill-none stroke-line" />
-        <g mask={`url(#${id})`}>
+        <g className="chart-spin">
           {segments.filter((g) => g.len > 0).map((g) => (
             <circle key={g.s.key} cx={100} cy={100} r={70} pathLength={100} strokeWidth={30} strokeDasharray={`${g.len} ${100 - g.len}`} strokeDashoffset={-g.from}
               transform="rotate(-90 100 100)" className={`fill-none ${STROKE[g.s.tone]}`} />
