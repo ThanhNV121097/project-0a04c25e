@@ -66,7 +66,7 @@ export default function BillForm({ fields, onField, mode, onMode, payer, onPayer
               <span className="flex items-center gap-2 font-bold text-ink">
                 <input type="radio" name="mode" value={m} checked={mode === m} onChange={() => onMode(m)} className="h-4 w-4 accent-accent" />{w(`mode.${m}`)}
               </span>
-              <span className="text-fine text-ink-soft">{w(`mode.${m}Hint`)}</span>
+              <span className="text-caption text-ink">{w(`mode.${m}Hint`)}</span>
             </label>
           ))}
         </div>
@@ -77,7 +77,7 @@ export default function BillForm({ fields, onField, mode, onMode, payer, onPayer
       </div>
       <div className="flex flex-wrap items-center gap-3 border-t border-line pt-5">
         <button type="button" onClick={onSave} disabled={!canEdit || !canSave} data-testid="save-split" className={BTN}><Icon name="save" size={16} /><T k={saved ? "pages.bill.update" : "pages.bill.save"} /></button>
-        {!canEdit && <p className="text-fine text-ink-soft"><T k="pages.bill.notYours" /></p>}
+        {!canEdit && <p className="text-caption text-ink-soft"><T k="pages.bill.notYours" /></p>}
         {mode === "custom" && left !== 0 && <p role="status" className="text-body font-semibold text-danger-text">{fill(w("mode.left"), { n: formatPrice(left) })}</p>}
       </div>
     </ChartCard>
