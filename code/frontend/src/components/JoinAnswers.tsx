@@ -1,0 +1,109 @@
+import { useState, type FormEvent } from "react";
+import { T, useContent } from "../editable";
+import { saveRecord } from "../data";
+import ChartCard from "./ChartCard";
+import Select from "./Select";
+import CopyButton from "./CopyButton";
+import Icon from "./Icon";
+import { MAX_LENGTH, focusFirstInvalid } from "../lib/forms";
+import { formatDate, formatPrice, formatTime } from "../lib/format";
+import { useWords } from "../lib/words";
+import type { Meetup, Response } from "../lib/meetup";
+import { BTN, FIELD, FOCUS, LABEL } from "../lib/tone";
+
+const BUDGETS = [40000, 50000, 60000];
+
+function Slots({ slots, value, onToggle }: { slots: readonly string[]; value: readonly string[]; onToggle: (s: string) => void }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {slots.map((s) => (
+        <button key={s} type="button" aria-pressed={value.includes(s)} onClick={() => onToggle(s)} data-testid={`free-${s}`}
+          className={`inline-flex min-h-9 items-center gap-2 rounded-sm border px-3 py-1.5 text-body tabular-nums ${FOCUS} ${value.includes(s) ? "border-accent bg-accent text-accent-ink" : "border-field bg-surface text-ink hover:bg-ground"}`}>
+          <Icon name={value.includes(s) ? "check" : "date"} size={16} />{formatDate(s, "medium")}, {formatTime(s)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Saved({ code, id }: { code: string; id: string }) {
+  const link = `${window.location.origin}/join/${code}?me=${id}`;
+  return (
+    <div data-testid="answers-saved" role="status" className="space-y-3 rounded border border-success bg-success/10 p-4">
+      <p className="flex items-center gap-2 text-body font-bold text-success-text"><Icon name="done" size={18} /><T k="app.join.saved" /></p>
+      <p className="text-body"><T k="app.join.personal" /></p>
+      <code className="block break-all rounded-sm border border-line bg-surface px-3 py-2 text-fine text-ink">{link}</code>
+      <CopyButton value={link} />
+    </div>
+  );
+}
+
+/**
+ * A guest's name, whether they are going, when they are free, and a few
+ * preferences. Opened again from the personal link, the same form edits only
+ * that guest's own answers.
+ */
+export default function JoinAnswers({ meetup, response, onSaved }: { meetup: Meetup; response?: Response; onSaved: (id: string) => void }) {
+  const w = useWords("app.join");
+  const [name, setName] = useState(response?.name ?? "");
+  const [rsvp, setRsvp] = useState<Response["rsvp"]>(response?.rsvp ?? "pending");
+  const [free, setFree] = useState<string[]>(response?.free_slots ?? []);
+  const [area, setArea] = useState(response?.area ?? "");
+  const [budget, setBudget] = useState(String(response?.budget || BUDGETS[1]));
+  const [favourites, setFavourites] = useState(response?.favourites ?? "");
+  const [allergies, setAllergies] = useState(response?.allergies ?? "");
+  const [savedId, setSavedId] = useState("");
+  const hint = useContent<string>("app.join.areaHint");
+  const toggle = (s: string) => setFree((f) => (f.includes(s) ? f.filter((x) => x !== s) : [...f, s]));
+
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!e.currentTarget.checkValidity() || rsvp === "pending") {
+      focusFirstInvalid(e.currentTarget);
+      return;
+    }
+    const base = response ?? { id: "", meetup: meetup.id, _source: "owner" };
+    const saved = await saveRecord("responses", { ...base, name: name.trim(), rsvp, free_slots: rsvp === "going" ? free : [], area: area.trim(), budget: Number(budget), favourites: favourites.trim(), allergies: allergies.trim() });
+    setSavedId(saved.id);
+    onSaved(saved.id);
+  };
+
+  return (
+    <ChartCard title={<T k="app.join.answers" />} bodyClassName="p-5">
+      <form onSubmit={submit} className="space-y-5">
+        <div>
+          <label htmlFor="guest-name" className={LABEL}><T k="app.join.name" /></label>
+          <input id="guest-name" required value={name} onChange={(e) => setName(e.target.value)} maxLength={MAX_LENGTH.name} autoComplete="given-name" className={FIELD} />
+        </div>
+        <fieldset>
+          <legend className={LABEL}><T k="app.join.coming" /></legend>
+          <div className="grid grid-cols-2 gap-3">
+            {([["going", "check"], ["not_going", "close"]] as const).map(([k, icon]) => (
+              <button key={k} type="button" aria-pressed={rsvp === k} onClick={() => setRsvp(k)} data-testid={`rsvp-${k === "going" ? "going" : "not-going"}`}
+                className={`inline-flex min-h-12 items-center justify-center gap-2 rounded border px-3 py-2 text-body font-bold ${FOCUS} ${rsvp === k ? (k === "going" ? "border-success bg-success text-status-ink" : "border-danger bg-danger text-danger-ink") : "border-field bg-surface text-ink hover:bg-ground"}`}>
+                <Icon name={icon} size={18} />{w(k)}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        {rsvp === "going" && (
+          <>
+            {meetup.chosen_slot ? (
+              <p className="text-body"><T k="app.join.timeLocked" /></p>
+            ) : (
+              <fieldset><legend className={LABEL}><T k="app.join.free" /></legend><Slots slots={meetup.slots} value={free} onToggle={toggle} /></fieldset>
+            )}
+            <div><label htmlFor="guest-area" className={LABEL}><T k="app.join.area" /></label><input id="guest-area" value={area} onChange={(e) => setArea(e.target.value)} placeholder={hint} maxLength={60} className={FIELD} /></div>
+            <div><span className={LABEL}><T k="app.join.budget" /></span><Select value={budget} onChange={setBudget} aria-label={w("budget")} options={BUDGETS.map((b) => ({ value: String(b), label: formatPrice(b) }))} /></div>
+            <div><label htmlFor="guest-fav" className={LABEL}><T k="app.join.favourites" /></label><input id="guest-fav" value={favourites} onChange={(e) => setFavourites(e.target.value)} maxLength={120} className={FIELD} /></div>
+            <div><label htmlFor="guest-allergy" className={LABEL}><T k="app.join.allergies" /></label><input id="guest-allergy" value={allergies} onChange={(e) => setAllergies(e.target.value)} maxLength={120} className={FIELD} /></div>
+          </>
+        )}
+        <button type="submit" data-testid="submit-answers" className={`${BTN} w-full`}><Icon name="send" size={16} /><T k={response ? "app.join.update" : "app.join.submit"} /></button>
+        {rsvp === "pending" && <p className="text-fine text-ink-soft"><T k="app.join.pickOne" /></p>}
+        {savedId && <Saved code={meetup.invite_code} id={savedId} />}
+        <p className="text-fine text-ink-soft"><T k="app.join.own" /></p>
+      </form>
+    </ChartCard>
+  );
+}
