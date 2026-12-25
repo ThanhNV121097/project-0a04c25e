@@ -116,7 +116,7 @@ Behaviour:
 
 1. A card "Calendar and reminders" has the line "We remind you one day and one hour before.", a choice "Remind me by" (Email, Zalo), a contact field labelled "Your email address" or "Your Zalo number" by the choice (≤ 120), and "Save reminder"; saving shows "Reminder saved." The button is disabled until an answer exists and the contact is not empty; until then "Send your answers first." shows.
 2. The channel and contact are stored on the response. The contact is returned only to its owner (token or session) and to the meetup's Organizer and Admin.
-3. Reminders are scheduled (SURV-009) but nothing is sent by this release.
+3. Reminders are scheduled (SURV-008) but nothing is sent by this release.
 
 **Acceptance criteria**
 
@@ -147,7 +147,7 @@ Behaviour:
 | AC-2 | An answered guest, café not locked | The page opens | "The café is not chosen yet. You can order once the organizer locks it." shows |
 | AC-3 | RSVP Not going | The page opens | No drink card is present |
 
-**Requirement SURV-009 — Reminder schedule display**
+**Requirement SURV-008 — Reminder schedule display**
 
 *As an* Organizer, *I want* to see when reminders fall, *so that* I trust the plan.
 
@@ -255,7 +255,7 @@ Behaviour:
 |---|---|---|---|
 | Invite page | `/join/:code`: banner, steps, answers, drink, calendar, owed | SURV-001 … SURV-005 | default, saved (the "saved" panel), missing (invalid link) |
 | Survey | `/survey`: figures, slots, lock, preferences | SURV-006, SURV-007 | default, no answers, no meetup |
-| Reminders card | on `/` and `/meetups/:id` | SURV-009 | default, waiting for the locked time |
+| Reminders card | on `/` and `/meetups/:id` | SURV-008 | default, waiting for the locked time |
 
 ## 6. Non-functional requirements
 
@@ -281,5 +281,5 @@ Behaviour:
 
 | Plan item | Requirement ids | Test cases |
 |---|---|---|
-| Invite page: guest survey answers, RSVP and reminder choice: responses | SURV-001 … SURV-005, SURV-009 | `test-cases/invite-page-guest-survey.md` |
+| Invite page: guest survey answers, RSVP and reminder choice: responses | SURV-001 … SURV-005, SURV-008 | `test-cases/invite-page-guest-survey.md` |
 | Survey results by time slot and lock final time and venue | SURV-006, SURV-007 | `test-cases/survey-results-and-lock.md` |
