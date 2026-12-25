@@ -93,7 +93,7 @@ export default function Home() {
                 <Link to={`/meetups/${next.id}`} className="mt-3 inline-flex items-center gap-1.5 text-body font-semibold text-accent-text hover:underline">
                   <T k="pages.home.next.open" /><Icon name="arrow" size={16} />
                 </Link>
-                <AfterLaunch className="mt-4">
+                <AfterLaunch className="mt-4 pt-9">
                   <button type="button" className={BTN_OUTLINE}><Icon name="date" size={16} /><T k="pages.home.next.google" /></button>
                 </AfterLaunch>
               </>
