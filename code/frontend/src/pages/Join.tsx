@@ -71,7 +71,7 @@ function JoinBody({ meetup }: { meetup: Meetup }) {
     <div className="space-y-6">
       <Banner meetup={meetup} organizer={members.find((m) => m.id === meetup.organizer)?.name ?? ""} venue={venues.find((v) => v.id === meetup.venue)} />
       <section><ChartCard title={<T k="app.join.steps" />}><ProgressRows rows={stepRows(w, Boolean(response), ordered, Boolean(meetup.chosen_slot))} /></ChartCard></section>
-      <section><JoinAnswers key={response?.id ?? "new"} meetup={meetup} response={response} onSaved={remember} /></section>
+      <section><JoinAnswers meetup={meetup} response={response} onSaved={remember} /></section>
       {response?.rsvp !== "not_going" && <section><Drinks meetup={meetup} response={response} menu={menu} /></section>}
       <section><JoinCalendar key={response?.id ?? "none"} meetup={meetup} venue={venues.find((v) => v.id === meetup.venue)} response={response} /></section>
       <section><JoinPay meetup={meetup} response={response} /></section>
