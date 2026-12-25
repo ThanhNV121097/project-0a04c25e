@@ -51,7 +51,7 @@ export default function MeetupPeople({ meetup }: { meetup: Meetup }) {
           </li>
         ))}
       </ul>
-      {waiting > 0 && <p className="mt-3 text-fine text-ink-soft">{fill(w("waiting"), { n: waiting })}</p>}
+      {waiting > 0 && <p className="mt-3 text-fine text-ink-soft">{fill(waiting === 1 ? w("waiting_one") : w("waiting"), { n: waiting })}</p>}
     </ChartCard>
   );
 }
