@@ -96,7 +96,7 @@ Behaviour:
 Behaviour:
 
 1. `/meetups/:id` shows the meetup name with its stage badge; a primary button for the next step (surveying "Open the survey", locked "Order drinks", ordering "Lock orders", split "Split the bill", settled "View the bill") linking to the matching page with `?m=<id>`; and "Add to my calendar", disabled until a time is locked, which downloads an .ics file for the locked slot and venue.
-2. A facts row shows: When (locked time, or "Voting open"), Venue ("Venue not locked yet" when none), "Times proposed: n", Going (with "n not going"), Answered ("n of total invited"), Drinks ordered.
+2. A facts row shows: When (locked time, or "Voting open"), Venue ("Venue not locked yet" when none), "Times proposed: n", Going (with "n not going"), Answered ("n of N invited", N = max(`invited`, responses) as defined in §7; the bar is n ÷ N, 0% when N is 0), Drinks ordered.
 3. "Where it stands" lists the journey: Answers in, Time and venue locked, Drink orders, Bill split, Money back, each "Done", "Locked" or "Waiting".
 4. "Details" shows Organizer, Venue, "Times proposed", venues proposed and "Time zone: Vietnam time (GMT+7)".
 5. "Invite link" shows the sentence "Send this link to your group. Friends open it, answer and order without an account.", the link `/join/<code>`, a "Copy link" button (reads "Copied" after) and "Open the invite page".
