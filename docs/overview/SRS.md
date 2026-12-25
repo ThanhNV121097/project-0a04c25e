@@ -65,7 +65,7 @@ Behaviour:
 Behaviour:
 
 1. "Spending overview": a line chart of money the group spent each month in VND (label "Money the group spent each month, in VND") with a card menu "All meetups" and "Habits".
-2. "Who is coming": the next meetup's name and a ring of Going / Not going / No answer (label "Going, not going and no answer for the next meetup").
+2. "Who is coming": the next meetup's name and a ring of Going / Not going / No answer (label "Going, not going and no answer for the next meetup"). No answer = max(0, N − Going − Not going), N as defined in `meetups` §7 (max of stored `invited` and responses).
 3. "Meetups in progress": up to five progress rows (unsettled meetups by stage, plus the latest settled one marked "Complete!") each linking to its page; under it the stage legend ("All meetups", "n meetups").
 4. "Next up": "<name> is on <date> at <time>, <venue>." ("venue not locked yet" when none), an "Open meetup" link and "Create the Google Calendar event" drawn "Coming soon"; with no meetup: "Nothing is planned. Start a meetup and send the invite link to your group." and "New meetup".
 5. "Reminders": see `survey` SURV-008, for the next meetup.
