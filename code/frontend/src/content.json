@@ -311,6 +311,92 @@
     "title": "This page is not here"
   },
   "pages": {
+    "account": {
+      "bank": {
+        "line": "Add them once. When you pay the venue, friends see a transfer QR that goes to this account.",
+        "title": "Bank details for transfers"
+      },
+      "description": "Your profile, how you are reminded, the bank details friends pay you at, and what each role may do.",
+      "profile": {
+        "name": "Name",
+        "save": "Save profile",
+        "saved": "Profile saved.",
+        "title": "Profile"
+      },
+      "remind": {
+        "email": "Email",
+        "line": "You are reminded one day and one hour before each meetup you are going to. Choose where.",
+        "title": "Reminders",
+        "zalo": "Zalo"
+      },
+      "roles": {
+        "guest": {
+          "code": "No account needed",
+          "line": "Joins from the invite link, answers, orders a drink and edits only their own answers.",
+          "name": "Guest"
+        },
+        "organizer": {
+          "code": "Has an account",
+          "line": "Creates meetups, locks the time and café, locks orders, enters the bill and marks who paid.",
+          "name": "Organizer"
+        },
+        "title": "Who can do what"
+      },
+      "rules": {
+        "items": [
+          "Everyone edits only their own answers and their own drink order.",
+          "A guest returns with the personal link shown after they answer, or by signing up.",
+          "Your bank details are shown only to people who owe you money."
+        ],
+        "title": "House rules"
+      },
+      "signOut": "Sign out",
+      "title": "Account"
+    },
+    "admin": {
+      "data": {
+        "line": "Every record the app shows lives in one of these tables: search, filter, add, edit and export.",
+        "title": "Data tables"
+      },
+      "denied": {
+        "line": "This area is for admins. Sign in with an admin account to see the platform figures.",
+        "title": "Admins only"
+      },
+      "description": "Meetups, members and money across the whole platform, and the way into the data tables.",
+      "fig": {
+        "meetups": "Meetups",
+        "members": "Members",
+        "rate": "Collected",
+        "rateSub": "{n} still outstanding",
+        "split": "Money split"
+      },
+      "figures": "Platform figures",
+      "line": {
+        "aria": "Number of meetups held each month",
+        "title": "Meetups per month"
+      },
+      "manage": "Manage data",
+      "nav": {
+        "back": "Platform overview",
+        "banks": "Banks",
+        "meetups": "Meetups",
+        "members": "Members",
+        "menu": "Menu items",
+        "orders": "Drink orders",
+        "payments": "Payments",
+        "responses": "Survey answers",
+        "tables": "Data tables",
+        "venues": "Venues"
+      },
+      "ring": {
+        "aria": "Meetups in each stage",
+        "title": "Meetups by stage"
+      },
+      "title": "Platform overview",
+      "top": {
+        "title": "Busiest organizers"
+      }
+    },
     "bill": {
       "bill": {
         "discount": "Discount",
@@ -405,6 +491,52 @@
       "pick": "Choose a meetup",
       "rule": "{n} lines ordered. Each person edits only their own lines.",
       "title": "Drinks"
+    },
+    "habits": {
+      "description": "When your group is free, where it goes, what it drinks and who pays, worked out from every meetup so far.",
+      "drinks": {
+        "title": "What you order most"
+      },
+      "fig": {
+        "drink": "Most ordered",
+        "drinkSub": "{n} orders",
+        "start": "Usual start",
+        "startSub": "the hour most meetups began",
+        "together": "Meetups together",
+        "togetherSub": "that already happened",
+        "venue": "Favourite café",
+        "venueSub": "{n} visits"
+      },
+      "figures": "Habit figures",
+      "history": {
+        "caption": "Meetup history",
+        "date": "Date",
+        "empty": "Your group has no history yet. The first meetup starts it.",
+        "name": "Meetup",
+        "paidBy": "Paid by",
+        "stage": "Stage",
+        "start": "Start a meetup",
+        "title": "Meetup history",
+        "total": "Total",
+        "venue": "Café"
+      },
+      "hours": {
+        "aria": "How many times each hour of the day came up",
+        "line": "Each bar counts the hours people said they were free, plus the hours past meetups actually started.",
+        "title": "When your group is free"
+      },
+      "note": "Suggestions for the next meetup, from these habits, come in a later release.",
+      "payers": {
+        "owes": "Still owes",
+        "paid": "Times paid",
+        "person": "Person",
+        "title": "Who pays and who owes"
+      },
+      "title": "Habits",
+      "venues": {
+        "aria": "Meetups held at each café",
+        "title": "Where you go"
+      }
     },
     "home": {
       "fig": {
