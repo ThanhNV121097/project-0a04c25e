@@ -163,7 +163,7 @@ Behaviour:
 | status | stage | yes | surveying, locked, ordering, split, settled |
 | organizer | member id | yes | From the session |
 | invite_code | text | yes | Unique, unguessable, ≤ 24 |
-| invited | number | yes | Starts at 0 |
+| invited | number | yes | Stored whole number ≥ 0, 0 on create. Only an Admin changes it (management area); the app never lowers it. The figure shown everywhere is N = max(invited, number of responses) |
 | date | text | yes | First slot's day, then the locked day |
 | venue (name, area, kind) | venue | no | Venue name ≤ 80, area ≤ 60 |
 
