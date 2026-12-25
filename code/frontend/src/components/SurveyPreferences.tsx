@@ -24,7 +24,7 @@ export default function SurveyPreferences({ responses }: { responses: readonly R
     { key: "high", label: fill(w("budget.over"), { n: formatPrice(55000) }), n: band(55000, Infinity), tone: "warning" as const },
   ];
   return (
-    <section className="mt-6 grid gap-6 lg:grid-cols-12">
+    <section className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
       <ChartCard title={<T k="pages.survey.areas.title" />} className="lg:col-span-4">
         <RingChart label={w("areas.aria")} slices={[...areas.entries()].sort((x, y) => y[1] - x[1]).map(([label, value], i) => ({ key: label, label, value, tone: AREA_TONES[i % AREA_TONES.length] }))} />
       </ChartCard>
