@@ -75,7 +75,7 @@ export default function MeetupNew() {
   return (
     <AppShell>
       <PageTitle k="pages.meetupNew.title" testid="new-title" />
-      <section className="grid gap-6 xl:grid-cols-12">
+      <section className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         <form onSubmit={submit} className="min-w-0 xl:col-span-8">
           <ChartCard title={<T k="pages.meetupNew.card" />} bodyClassName="space-y-6 p-5">
             <div>
