@@ -4,11 +4,53 @@
     "legal.name"
   ],
   "app": {
+    "bank": {
+      "bank": "Bank",
+      "choose": "Choose a bank",
+      "holder": "Account holder",
+      "number": "Account number",
+      "privacy": "Only people who owe you money for a meetup you paid for can see these.",
+      "save": "Save bank details",
+      "saved": "Saved. The transfer QR now points at this account.",
+      "title": "Bank details"
+    },
     "bell": "Notifications, people who have not paid",
     "cardMenu": "Card options",
     "copy": {
       "done": "Copied",
       "label": "Copy link"
+    },
+    "drinks": {
+      "add": "Add to my order",
+      "addToMenu": "Add to menu",
+      "amount": "Amount",
+      "byItem": "By drink",
+      "byPerson": "By person",
+      "cart": "Your order",
+      "count": "Drinks",
+      "drink": "Drink",
+      "empty": "Nothing yet. Pick a drink on the left.",
+      "grand": "Everything ordered",
+      "ice": {
+        "less": "Less ice",
+        "none": "No ice",
+        "regular": "Regular ice"
+      },
+      "lockedNote": "Orders are locked. Ask the organizer if something has to change.",
+      "menu": "Menu",
+      "menuNote": "The organizer keeps this menu up to date.",
+      "noMenu": "This café has no menu yet. The organizer can add drinks under Order totals.",
+      "note": "Note for the barista",
+      "person": "Person",
+      "pick": "Pick a drink",
+      "priceL": "Size L",
+      "priceM": "Size M",
+      "remove": "Remove this drink",
+      "size": "Size",
+      "sugar": "Sugar",
+      "total": "Your total",
+      "totals": "Order totals",
+      "totalsEmpty": "Nobody has ordered yet."
     },
     "footer": {
       "label": "Policies",
@@ -34,6 +76,64 @@
     },
     "invite": {
       "label": "Invite link, next meetup"
+    },
+    "join": {
+      "addToCalendar": "Add to my calendar",
+      "allergies": "Allergies or things you avoid",
+      "answerFirst": "Send your answers first.",
+      "answers": "Your answers",
+      "area": "Which area suits you?",
+      "areaHint": "For example District 3",
+      "budget": "Budget for a drink",
+      "calendar": "Calendar and reminders",
+      "calendarWait": "The time is not locked in yet.",
+      "coming": "Are you coming?",
+      "done": "Done",
+      "drinkAfter": "Send your answers first, then pick a drink.",
+      "drinkWait": "The café is not chosen yet. You can order once the organizer locks it.",
+      "email": "Email",
+      "emailAddress": "Your email address",
+      "favourites": "Favourite drinks",
+      "free": "When are you free?",
+      "going": "Going",
+      "invited": "{name} invited you",
+      "locked": "Locked",
+      "missing": "This invite link is not valid",
+      "missingLine": "Ask whoever invited you to send the link again.",
+      "name": "Your name",
+      "not_going": "Not going",
+      "open": "Open",
+      "options": "{n} times to vote on",
+      "owesLine": "Transfer this to {payer}, then tell them.",
+      "own": "You can change only your own answers and your own drink.",
+      "paidLine": "Paid. Thank you.",
+      "pay": "What you owe",
+      "personal": "Keep this link to change your answers later. Only you can edit them.",
+      "pickOne": "Choose Going or Not going to send your answers.",
+      "qrAria": "Transfer QR code",
+      "qrMissing": "{payer} has not added bank details yet. Ask them to.",
+      "remindBy": "Remind me by",
+      "remindLine": "We remind you one day and one hour before.",
+      "remindSave": "Save reminder",
+      "remindSaved": "Reminder saved.",
+      "saved": "Your answers are saved",
+      "step": {
+        "answer": "Your answers",
+        "drink": "Your drink",
+        "time": "Time and café"
+      },
+      "steps": "Your steps",
+      "submit": "Send my answers",
+      "timeLocked": "The time is locked in, so there is nothing to vote on.",
+      "todo": "To do",
+      "update": "Update my answers",
+      "zalo": "Zalo",
+      "zaloNumber": "Your Zalo number"
+    },
+    "legend": {
+      "all": "All meetups",
+      "count": "{n} meetups",
+      "count_one": "{n} meetup"
     },
     "months": [
       "Jan",
@@ -125,8 +225,23 @@
       ],
       "label": "Main"
     },
+    "people": {
+      "locked": "Only this person can change their answer",
+      "menuSurvey": "Open the survey",
+      "title": "Who is coming",
+      "waiting": "{n} invited people have not answered yet.",
+      "yours": "Your answer"
+    },
     "public": {
       "signIn": "Sign in"
+    },
+    "reminders": {
+      "day": "1 day before",
+      "due": "Due: {names}",
+      "hour": "1 hour before",
+      "line": "{email} by email · {zalo} by Zalo",
+      "title": "Reminders",
+      "waiting": "Reminders are scheduled once the time is locked in: one a day before and one an hour before."
     },
     "role": {
       "admin": "Admin",
@@ -249,6 +364,57 @@
         "title": "Spending overview"
       },
       "title": "Overview"
+    },
+    "meetupNew": {
+      "addSlot": "Add a time",
+      "addVenue": "A café that is not listed",
+      "addVenueButton": "Add café",
+      "cancel": "Cancel",
+      "card": "The basics",
+      "create": "Create meetup",
+      "description": "Name a meetup, propose times and cafés, and get an invite link to send to the group.",
+      "description_label": "What is it for?",
+      "journey": "The journey of a meetup",
+      "name": "What is it called?",
+      "next": [
+        "You get an invite link. Friends open it without an account.",
+        "They answer a few questions. You see which time suits most people.",
+        "You lock the time and café. Everyone can add it to their calendar.",
+        "People order drinks, then you split the bill and mark who has paid."
+      ],
+      "nextTitle": "What happens next",
+      "removeSlot": "Remove this time",
+      "slotDay": "Day",
+      "slotTime": "Time",
+      "slots": "Times to choose from",
+      "slotsHint": "Times are Vietnam time (GMT+7). Friends tick the ones they are free for.",
+      "title": "New meetup",
+      "venueArea": "Area",
+      "venueName": "Café name",
+      "venues": "Cafés in the running"
+    },
+    "meetups": {
+      "anyStage": "Any stage",
+      "caption": "Meetups",
+      "card": "All meetups",
+      "col": {
+        "invited": "Invited",
+        "name": "Meetup",
+        "noVenue": "Not locked",
+        "organizer": "Organizer",
+        "stage": "Stage",
+        "venue": "Venue",
+        "when": "When"
+      },
+      "description": "Every meetup your group has planned, with its stage and where it is held.",
+      "empty": "No meetup matches. Clear the filters, or start a new one and send the invite link.",
+      "legend": "Meetup stages",
+      "menu": {
+        "habits": "Habits"
+      },
+      "new": "New meetup",
+      "search": "Search meetups",
+      "title": "Meetups"
     },
     "signIn": {
       "create": "Create one",
