@@ -100,9 +100,9 @@ export default function JoinAnswers({ meetup, response, onSaved }: { meetup: Mee
           </>
         )}
         <button type="submit" data-testid="submit-answers" className={`${BTN} w-full`}><Icon name="send" size={16} /><T k={response ? "app.join.update" : "app.join.submit"} /></button>
-        {rsvp === "pending" && <p className="text-fine text-ink-soft"><T k="app.join.pickOne" /></p>}
+        {rsvp === "pending" && <p className="text-caption text-ink-soft"><T k="app.join.pickOne" /></p>}
         {savedId && <Saved code={meetup.invite_code} id={savedId} />}
-        <p className="text-fine text-ink-soft"><T k="app.join.own" /></p>
+        <p className="text-caption text-ink-soft"><T k="app.join.own" /></p>
       </form>
     </ChartCard>
   );
