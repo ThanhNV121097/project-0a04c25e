@@ -42,9 +42,9 @@ export default function LockCard({ meetup, slot, venue, onVenue, options, isOrga
           <Icon name="lock" size={16} /><T k={locked ? "pages.survey.lock.done" : "pages.survey.lock.button"} />
         </button>
       ) : (
-        <p className="mt-4 text-fine text-ink-soft"><T k="pages.survey.lock.notYours" /></p>
+        <p className="mt-4 text-caption text-ink-soft"><T k="pages.survey.lock.notYours" /></p>
       )}
-      <p className="mt-3 text-fine text-ink-soft"><T k="pages.survey.lock.then" /></p>
+      <p className="mt-3 text-caption text-ink-soft"><T k="pages.survey.lock.then" /></p>
     </ChartCard>
   );
 }
