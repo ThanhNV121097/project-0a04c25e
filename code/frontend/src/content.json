@@ -311,6 +311,101 @@
     "title": "This page is not here"
   },
   "pages": {
+    "bill": {
+      "bill": {
+        "discount": "Discount",
+        "shipping": "Shipping",
+        "tip": "Tip",
+        "title": "The bill",
+        "total": "Bill total"
+      },
+      "description": "Enter the receipt, choose how to split it, see what each person owes with a transfer QR, and mark who has paid.",
+      "empty": {
+        "line": "Once a meetup has orders, its bill appears here.",
+        "title": "Nothing to split yet"
+      },
+      "fig": {
+        "collected": "Paid so far",
+        "grand": "Total to split",
+        "owed": "Still to collect",
+        "paid": "People paid",
+        "paidOf": "{n} of {total} paid"
+      },
+      "figures": "Bill figures",
+      "menu": {
+        "drinks": "Open drinks"
+      },
+      "mode": {
+        "by_order": "By what each ordered",
+        "by_orderHint": "Discount and tip follow each order; shipping is equal.",
+        "custom": "Custom",
+        "customHint": "Type each person's amount.",
+        "equal": "Equal",
+        "equalHint": "Everyone pays the same.",
+        "left": "{n} left to give out",
+        "title": "How to split"
+      },
+      "notYours": "Only the organizer can change the bill.",
+      "payer": "Who paid the venue",
+      "pick": "Choose a meetup",
+      "qr": {
+        "account": "Add bank details on your account",
+        "aria": "Transfer QR code for this share",
+        "for": "{name} pays {payer} {amount}",
+        "holder": "{holder}, {bank}",
+        "missing": "{payer} has not added bank details yet.",
+        "pick": "Choose a person to see their QR.",
+        "title": "Transfer QR"
+      },
+      "save": "Save the split",
+      "summary": {
+        "collected": "Collected",
+        "grand": "Total to split",
+        "payment": "Everyone pays the person who paid the venue, by bank transfer. Nothing is paid inside this app.",
+        "title": "The total"
+      },
+      "title": "Split the bill",
+      "update": "Update the split",
+      "who": {
+        "actions": "Actions",
+        "empty": "Nobody has ordered yet, so there is nothing to split.",
+        "mark": "Mark paid",
+        "paid": "Paid",
+        "payer": "Paid the venue",
+        "person": "Person",
+        "qr": "Show QR",
+        "share": "Share",
+        "status": "Status",
+        "title": "Who pays what",
+        "unmark": "Mark unpaid",
+        "unpaid": "Not paid"
+      }
+    },
+    "drinks": {
+      "description": "Pick your drink, see what everyone ordered by person and by drink, and lock the orders.",
+      "empty": {
+        "line": "Start a meetup, lock the café, and the menu appears here.",
+        "title": "No meetup to order for"
+      },
+      "fig": {
+        "count": "Drinks ordered",
+        "nobody": "Everyone has ordered",
+        "people": "People who ordered",
+        "total": "Order total",
+        "waiting": "Still to order"
+      },
+      "figures": "Drink figures",
+      "lock": "Lock orders",
+      "lockHint": "After you lock, nobody can add, change or remove a drink.",
+      "locked": "Orders are locked",
+      "noVenue": {
+        "line": "Drinks come from the café's menu. Lock the time and café on the Survey page first.",
+        "title": "No café yet"
+      },
+      "pick": "Choose a meetup",
+      "rule": "{n} lines ordered. Each person edits only their own lines.",
+      "title": "Drinks"
+    },
     "home": {
       "fig": {
         "answers": "Answers in",
@@ -364,6 +459,61 @@
         "title": "Spending overview"
       },
       "title": "Overview"
+    },
+    "meetup": {
+      "addToCalendar": "Add to my calendar",
+      "all": "All meetups",
+      "calendar": {
+        "google": "Create the Google Calendar event and invite everyone",
+        "line": "Everyone can add the meetup to their own calendar from the button above or from their invite page. The organizer's Google Calendar event is shown here for later.",
+        "title": "Calendar"
+      },
+      "details": {
+        "organizer": "Organizer",
+        "slots": "Times proposed",
+        "title": "Details",
+        "venue": "Venue",
+        "zone": "Time zone",
+        "zoneValue": "Vietnam time (GMT+7)"
+      },
+      "fig": {
+        "answered": "Answered",
+        "answeredSub": "{n} of {total} invited",
+        "drinks": "Drinks ordered",
+        "going": "Going",
+        "goingSub": "{n} not going",
+        "noVenue": "Venue not locked yet",
+        "slots": "{n} times proposed",
+        "voting": "Voting open",
+        "when": "When"
+      },
+      "figures": "Facts about this meetup",
+      "invite": {
+        "line": "Send this link to your group. Friends open it, answer and order without an account.",
+        "open": "Open the invite page",
+        "title": "Invite link"
+      },
+      "journey": {
+        "answers": "Answers in",
+        "bill": "Bill split",
+        "done": "Done",
+        "lock": "Time and venue locked",
+        "locked": "Locked",
+        "orders": "Drink orders",
+        "paid": "Money back",
+        "title": "Where it stands",
+        "waiting": "Waiting"
+      },
+      "missing": "Meetup not found",
+      "missingCard": "No such meetup",
+      "missingLine": "The address may be mistyped, or the meetup was deleted.",
+      "next": {
+        "locked": "Order drinks",
+        "ordering": "Lock orders",
+        "settled": "View the bill",
+        "split": "Split the bill",
+        "surveying": "Open the survey"
+      }
     },
     "meetupNew": {
       "addSlot": "Add a time",
@@ -452,6 +602,60 @@
       "signIn": "Sign in",
       "submit": "Create account",
       "title": "Create your account"
+    },
+    "survey": {
+      "areas": {
+        "aria": "Areas people named",
+        "title": "Where is easy"
+      },
+      "budget": {
+        "between": "{from} to {to}",
+        "over": "{n} or more",
+        "title": "Budget for a drink",
+        "under": "Under {n}"
+      },
+      "description": "Which time suits most people, where it is easy to meet, and the button that locks the time and café.",
+      "diet": {
+        "title": "Favourites and things to avoid"
+      },
+      "empty": {
+        "line": "There is no meetup to read yet. Start one and send the invite link.",
+        "noAnswers": "Nobody has answered yet. Send the invite link to your group.",
+        "title": "No answers yet"
+      },
+      "fig": {
+        "answered": "Answers in",
+        "answeredSub": "of {n} invited",
+        "area": "Easiest area",
+        "areaSub": "{n} people named it",
+        "budget": "Middle budget",
+        "budgetSub": "{from} to {to}",
+        "going": "Going",
+        "goingSub": "{n} not going"
+      },
+      "figures": "Survey figures",
+      "lock": {
+        "button": "Lock in time and venue",
+        "done": "Locked in",
+        "locked": "Locked: {when} at {venue}.",
+        "noVenue": "venue to be chosen",
+        "notYours": "Only the organizer can lock in the time and café.",
+        "then": "After locking, everyone can add it to their calendar and you can open drink orders.",
+        "time": "Time",
+        "title": "Lock in",
+        "venue": "Café"
+      },
+      "menu": {
+        "meetup": "Open the meetup"
+      },
+      "pick": "Choose a meetup",
+      "slots": {
+        "best": "Best fit",
+        "line": "Each bar is the people who said they are free. Choose the slot to lock.",
+        "nobody": "Nobody yet",
+        "title": "Who is free, by time slot"
+      },
+      "title": "Survey"
     }
   },
   "policies": {
