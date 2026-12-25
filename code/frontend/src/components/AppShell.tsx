@@ -49,7 +49,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
           <MenuToggle open={open} onToggle={() => setOpen((o) => !o)} className="lg:hidden" />
           <form role="search" onSubmit={search} className="flex min-w-0 max-w-sm flex-1">
             <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={placeholder} aria-label={searchLabel} maxLength={80}
-              className={`min-w-0 flex-1 rounded-l-sm border border-r-0 border-field bg-ground px-3 py-2 text-body text-ink placeholder:text-ink-soft ${FOCUS}`} />
+              className={`min-w-0 flex-1 appearance-none rounded-l-sm border border-r-0 border-field bg-ground px-3 py-2 text-body text-ink placeholder:text-ink-soft ${FOCUS}`} />
             <button type="submit" aria-label={searchLabel} className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-r-sm bg-accent text-accent-ink hover:opacity-90 ${FOCUS}`}>
               <Icon name="search" size={16} />
             </button>
