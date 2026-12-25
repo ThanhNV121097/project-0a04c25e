@@ -101,7 +101,7 @@ Behaviour:
 4. "Details" shows Organizer, Venue, "Times proposed", venues proposed and "Time zone: Vietnam time (GMT+7)".
 5. "Invite link" shows the sentence "Send this link to your group. Friends open it, answer and order without an account.", the link `/join/<code>`, a "Copy link" button (reads "Copied" after) and "Open the invite page".
 6. "Who is coming" lists each person with an Going / Not going / No answer badge; the viewer's own row has "Going" and "Not going" buttons; other rows show a lock icon "Only this person can change their answer"; a line "n invited people have not answered yet." (singular "1 invited person has not answered yet.") shows when some are missing. The viewer's two buttons change only their own response.
-7. A "Calendar" card explains the add-to-calendar button and draws "Create the Google Calendar event" inside "Coming soon". A "Reminders" card shows the schedule (see `survey` SURV-009).
+7. A "Calendar" card explains the add-to-calendar button and draws "Create the Google Calendar event" inside "Coming soon". A "Reminders" card shows the schedule (see `survey` SURV-008).
 8. An unknown or inaccessible id shows "Meetup not found", the card "No such meetup", the line "The address may be mistyped, or the meetup was deleted." and a link "All meetups".
 
 **Acceptance criteria**
