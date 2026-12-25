@@ -91,8 +91,8 @@ export default function MeetupNew() {
               <ul className="space-y-2">
                 {slots.map((s, i) => (
                   <li key={i} className="flex flex-wrap items-center gap-2">
-                    <input type="date" aria-label={w("slotDay")} value={s.day} onChange={(e) => setSlot(i, { day: e.target.value })} className={`${FIELD} w-auto`} />
-                    <input type="time" aria-label={w("slotTime")} value={s.time} onChange={(e) => setSlot(i, { time: e.target.value })} className={`${FIELD} w-auto`} />
+                    <div className="w-44 max-w-full"><input type="date" aria-label={w("slotDay")} value={s.day} onChange={(e) => setSlot(i, { day: e.target.value })} className={FIELD} /></div>
+                    <div className="w-36 max-w-full"><input type="time" aria-label={w("slotTime")} value={s.time} onChange={(e) => setSlot(i, { time: e.target.value })} className={FIELD} /></div>
                     {slots.length > 1 && (
                       <button type="button" aria-label={w("removeSlot")} onClick={() => setSlots((x) => x.filter((_s, j) => j !== i))}
                         className={`inline-flex h-10 w-10 items-center justify-center rounded-sm text-ink-soft hover:bg-ground hover:text-ink ${FOCUS}`}><Icon name="remove" size={16} /></button>
