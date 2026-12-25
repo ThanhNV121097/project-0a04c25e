@@ -220,7 +220,7 @@ The design's sign-in page also carries a "Sign in as" role chooser and the line 
 ## 7. Dependencies and assumptions
 
 - **Depends on:** `data` (members and banks collections).
-- **Assumption:** the first Admin is seeded or assigned by the owner in the management area.
+- **Assumption:** the first Admin is seeded or assigned by the owner in the management area; seeded members sign in with `SEED_DEMO_PASSWORD` (AUTH-003.4). The owner should change or clear the demo members before launch.
 
 | Open question | Proposed default | Who decides |
 |---|---|---|
