@@ -59,7 +59,7 @@ export default function Home() {
         </Link>
       </PageTitle>
 
-      <section className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4" aria-label={w("fig.label")}>
+      <section className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4" aria-label={w("fig.label")}>
         <FigureCard label={<T k="pages.home.fig.upcoming" />} tone="accent" icon="date" count
           sub={next ? fill(w("fig.upcomingSub"), { name: next.name, date: formatDate(when, "medium") }) : w("fig.upcomingNone")}>{o.upcoming.length}</FigureCard>
         <FigureCard label={<T k="pages.home.fig.answers" />} tone="success" icon="people" bar={pct} sub={fill(w("fig.answersSub"), { n: o.answered, total: o.invited })}>{pct}%</FigureCard>
@@ -68,7 +68,7 @@ export default function Home() {
           sub={o.unpaid.length ? o.unpaid.map((p) => p.name).join(", ") : w("fig.unpaidNone")}>{o.unpaid.length}</FigureCard>
       </section>
 
-      <section className="mt-6 grid gap-6 xl:grid-cols-12">
+      <section className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-12">
         <ChartCard title={<T k="pages.home.spend.title" />} className="xl:col-span-8" menu={[{ label: w("menu.meetups"), to: "/meetups" }, { label: w("menu.habits"), to: "/habits" }]}>
           <LineChart points={monthlySpend(meetups, months)} format={(n) => formatPrice(n)} label={w("spend.aria")} />
         </ChartCard>
@@ -78,7 +78,7 @@ export default function Home() {
         </ChartCard>
       </section>
 
-      <section className="mt-6 grid gap-6 lg:grid-cols-2">
+      <section className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="min-w-0 space-y-6">
           <ChartCard title={<T k="pages.home.progress.title" />} menu={[{ label: w("menu.meetups"), to: "/meetups" }]}>
             <ProgressRows rows={rows} />
