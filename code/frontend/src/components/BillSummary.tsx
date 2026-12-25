@@ -24,7 +24,7 @@ export default function BillSummary({ bill, grand, collected }: { bill: Bill; gr
       <div className="mt-6">
         <ProgressRows rows={[{ key: "paid", label: w("summary.collected"), value: grand ? Math.round((100 * collected) / grand) : 0, tone: "success", text: `${formatPrice(collected)} / ${formatPrice(grand)}` }]} />
       </div>
-      <T k="pages.bill.summary.payment" as="p" className="mt-4 text-fine text-ink-soft" />
+      <T k="pages.bill.summary.payment" as="p" className="mt-4 text-caption text-ink-soft" />
     </ChartCard>
   );
 }
