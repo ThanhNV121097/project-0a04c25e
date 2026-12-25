@@ -18,7 +18,7 @@ export default function BarChart({ points, label }: { points: readonly Point[]; 
       </div>
       <div className="mt-2 flex gap-2 sm:gap-4">
         {points.map((p) => (
-          <span key={p.label} className="min-w-0 flex-1 text-center text-fine text-ink-soft tabular-nums">{p.label}</span>
+          <span key={p.label} className="min-w-0 flex-1 text-center text-caption text-ink-soft tabular-nums">{p.label}</span>
         ))}
       </div>
     </div>
