@@ -219,7 +219,7 @@ Behaviour:
 | AC-4 | A lock request with a café not proposed | It is sent | 422 |
 | AC-5 | Organizer B | Presses lock or calls the endpoint | The button is absent with the line "Only the organizer can lock in the time and café."; the endpoint answers 403 |
 | AC-6 | Orders are locked | A re-lock is sent | Refused with a message |
-| AC-7 | A locked meetup, orders not locked | A re-lock with another slot is sent | Accepted, and the earlier time is recorded |
+| AC-7 | A locked meetup, orders not locked | A re-lock with another slot is sent | Accepted, and the meetup's chosen time is the new slot |
 | AC-8 | The card | It renders | The "After locking" line shows |
 | AC-9 | No slot selected | The card renders | The button is disabled |
 
