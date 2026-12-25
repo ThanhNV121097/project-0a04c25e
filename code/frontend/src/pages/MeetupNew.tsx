@@ -116,9 +116,9 @@ export default function MeetupNew() {
                 ))}
               </div>
               <div className="mt-4 flex flex-wrap items-end gap-2">
-                <div className="min-w-0 flex-1"><label htmlFor="venue-name" className={LABEL}><T k="pages.meetupNew.addVenue" /></label>
+                <div className="w-full sm:w-auto sm:min-w-56 sm:flex-1"><label htmlFor="venue-name" className={LABEL}><T k="pages.meetupNew.addVenue" /></label>
                   <input id="venue-name" value={venueName} onChange={(e) => setVenueName(e.target.value)} placeholder={venuePlaceholder} maxLength={80} className={FIELD} /></div>
-                <div className="w-40 max-w-full"><label htmlFor="venue-area" className={LABEL}><T k="pages.meetupNew.venueArea" /></label>
+                <div className="w-full sm:w-40"><label htmlFor="venue-area" className={LABEL}><T k="pages.meetupNew.venueArea" /></label>
                   <input id="venue-area" value={venueArea} onChange={(e) => setVenueArea(e.target.value)} maxLength={MAX_LENGTH.text} className={FIELD} /></div>
                 <button type="button" onClick={addVenue} className={BTN_OUTLINE}><Icon name="plus" size={16} /><T k="pages.meetupNew.addVenueButton" /></button>
               </div>
