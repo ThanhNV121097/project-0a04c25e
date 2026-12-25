@@ -72,7 +72,8 @@
         {"key": "budget", "label": "Budget per drink", "type": "price", "currency": "VND"},
         {"key": "favourites", "label": "Favourite drinks", "type": "text", "max": 120},
         {"key": "allergies", "label": "Allergies or diet", "type": "text", "max": 120},
-        {"key": "token", "label": "Personal link token", "type": "text", "max": 40, "private": true, "hidden": true},
+        {"key": "reminder_channel", "label": "Reminder by", "type": "text", "max": 8, "options": [["email", "Email"], ["zalo", "Zalo"]]},
+        {"key": "reminder_contact", "label": "Reminder address or Zalo number", "type": "text", "max": 120, "private": true},
         {"key": "updated_at", "label": "Updated", "type": "text", "max": 40, "readonly": true}
       ]
     },
