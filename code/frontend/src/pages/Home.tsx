@@ -10,11 +10,14 @@ import RingChart from "../components/RingChart";
 import ProgressRows from "../components/ProgressRows";
 import SwatchCards from "../components/SwatchCards";
 import AfterLaunch from "../components/AfterLaunch";
-import Icon from "../components/Icon";
+import Icon, { type IconName } from "../components/Icon";
 import { formatDate, formatPrice, formatTime, businessNow } from "../lib/format";
 import { overview, monthlySpend } from "../lib/stats";
+import { useWords } from "../lib/words";
 import { STAGES, fill, stageOf, type Meetup, type Payment, type Response, type Venue } from "../lib/meetup";
 import { BTN, BTN_OUTLINE } from "../lib/tone";
+
+const RULE_ICONS: IconName[] = ["lock", "check", "hours"];
 
 /** The overview: four figures, the spending line beside who is coming, meetups in progress beside what is next. */
 export default function Home() {
@@ -23,9 +26,8 @@ export default function Home() {
   const { items: payments } = useCollection<Payment>("payments", { pageSize: 200 });
   const { items: venues } = useCollection<Venue>("venues", { pageSize: 50 });
   const months = useContent<string[]>("app.months");
-  const c = (k: string) => useContent<string>(`pages.home.${k}`);
-  const t = { upSub: c("fig.upcomingSub"), upNone: c("fig.upcomingNone"), ansSub: c("fig.answersSub"), splitSub: c("fig.splitSub"), unpaidNone: c("fig.unpaidNone"),
-    spendAria: c("spend.aria"), ringAria: c("ring.aria"), complete: c("progress.complete"), one: c("legend.count_one"), many: c("legend.count"), nextLine: c("next.line") };
+  const w = useWords("pages.home");
+  const a = useWords("app");
   const o = overview(meetups, responses, payments, businessNow().day);
   const next = o.upcoming[0];
   const venueOf = (m?: Meetup) => venues.find((v) => v.id === m?.venue)?.name ?? "";
@@ -35,24 +37,22 @@ export default function Home() {
   const going = there.filter((r) => r.rsvp === "going").length;
   const notGoing = there.filter((r) => r.rsvp === "not_going").length;
   const slices = [
-    { key: "going", label: useContent<string>("app.rsvp.going"), value: going, tone: "success" as const },
-    { key: "not", label: useContent<string>("app.rsvp.not_going"), value: notGoing, tone: "danger" as const },
-    { key: "wait", label: useContent<string>("app.rsvp.pending"), value: Math.max(0, (next?.invited ?? 0) - going - notGoing), tone: "secondary" as const },
+    { key: "going", label: a("rsvp.going"), value: going, tone: "success" as const },
+    { key: "not", label: a("rsvp.not_going"), value: notGoing, tone: "danger" as const },
+    { key: "wait", label: a("rsvp.pending"), value: Math.max(0, (next?.invited ?? 0) - going - notGoing), tone: "secondary" as const },
   ];
 
-  const open = meetups.filter((m) => m.status !== "settled").sort((a, b) => stageOf(a.status).pct - stageOf(b.status).pct || a.date.localeCompare(b.date));
-  const lastDone = [...meetups].filter((m) => m.status === "settled").sort((a, b) => b.date.localeCompare(a.date))[0];
+  const open = meetups.filter((m) => m.status !== "settled").sort((x, y) => stageOf(x.status).pct - stageOf(y.status).pct || x.date.localeCompare(y.date));
+  const lastDone = [...meetups].filter((m) => m.status === "settled").sort((x, y) => y.date.localeCompare(x.date))[0];
   const rows = [...open, ...(lastDone ? [lastDone] : [])].slice(0, 5).map((m) => {
     const s = stageOf(m.status);
-    return { key: m.id, label: m.name, value: s.pct, text: s.pct === 100 ? t.complete : undefined, tone: s.tone, to: `/meetups/${m.id}` };
+    return { key: m.id, label: m.name, value: s.pct, text: s.pct === 100 ? w("progress.complete") : undefined, tone: s.tone, to: `/meetups/${m.id}` };
   });
+  const count = (n: number) => fill(n === 1 ? w("legend.count_one") : w("legend.count"), { n });
   const swatches = [
-    ...STAGES.map((s) => {
-      const n = meetups.filter((m) => m.status === s.key).length;
-      return { key: s.key, name: useContent<string>(`app.stage.${s.key}`), code: fill(n === 1 ? t.one : t.many, { n }), tone: s.tone, to: `/meetups?status=${s.key}` };
-    }),
+    ...STAGES.map((s) => ({ key: s.key, name: a(`stage.${s.key}`), code: count(meetups.filter((m) => m.status === s.key).length), tone: s.tone, to: `/meetups?status=${s.key}` })),
+    { key: "all", name: w("legend.all"), code: count(meetups.length), tone: "secondary" as const, to: "/meetups" },
   ];
-  const all = { key: "all", name: c("legend.all"), code: fill(meetups.length === 1 ? t.one : t.many, { n: meetups.length }), tone: "secondary" as const, to: "/meetups" };
   const when = next?.chosen_slot ?? next?.slots[0] ?? "";
 
   return (
@@ -63,37 +63,37 @@ export default function Home() {
         </Link>
       </PageTitle>
 
-      <section className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4" aria-label={c("fig.label")}>
+      <section className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4" aria-label={w("fig.label")}>
         <FigureCard label={<T k="pages.home.fig.upcoming" />} tone="accent" icon="date" count
-          sub={next ? fill(t.upSub, { name: next.name, date: formatDate(when, "medium") }) : t.upNone}>{o.upcoming.length}</FigureCard>
-        <FigureCard label={<T k="pages.home.fig.answers" />} tone="success" icon="people" bar={pct} sub={fill(t.ansSub, { n: o.answered, total: o.invited })}>{pct}%</FigureCard>
-        <FigureCard label={<T k="pages.home.fig.split" />} tone="info" icon="wallet" sub={fill(t.splitSub, { owed: formatPrice(o.owed) })}>{formatPrice(o.toSplit)}</FigureCard>
+          sub={next ? fill(w("fig.upcomingSub"), { name: next.name, date: formatDate(when, "medium") }) : w("fig.upcomingNone")}>{o.upcoming.length}</FigureCard>
+        <FigureCard label={<T k="pages.home.fig.answers" />} tone="success" icon="people" bar={pct} sub={fill(w("fig.answersSub"), { n: o.answered, total: o.invited })}>{pct}%</FigureCard>
+        <FigureCard label={<T k="pages.home.fig.split" />} tone="info" icon="wallet" sub={fill(w("fig.splitSub"), { owed: formatPrice(o.owed) })}>{formatPrice(o.toSplit)}</FigureCard>
         <FigureCard label={<T k="pages.home.fig.unpaid" />} tone="warning" icon="alert" count
-          sub={o.unpaid.length ? o.unpaid.map((p) => p.name).join(", ") : t.unpaidNone}>{o.unpaid.length}</FigureCard>
+          sub={o.unpaid.length ? o.unpaid.map((p) => p.name).join(", ") : w("fig.unpaidNone")}>{o.unpaid.length}</FigureCard>
       </section>
 
       <section className="mt-6 grid gap-6 xl:grid-cols-12">
-        <ChartCard title={<T k="pages.home.spend.title" />} className="xl:col-span-8" menu={[{ label: c("menu.meetups"), to: "/meetups" }, { label: c("menu.habits"), to: "/habits" }]}>
-          <LineChart points={spend(meetups, months)} format={(n) => formatPrice(n)} label={t.spendAria} />
+        <ChartCard title={<T k="pages.home.spend.title" />} className="xl:col-span-8" menu={[{ label: w("menu.meetups"), to: "/meetups" }, { label: w("menu.habits"), to: "/habits" }]}>
+          <LineChart points={monthlySpend(meetups, months)} format={(n) => formatPrice(n)} label={w("spend.aria")} />
         </ChartCard>
-        <ChartCard title={<T k="pages.home.ring.title" />} className="xl:col-span-4" menu={next ? [{ label: c("menu.open"), to: `/meetups/${next.id}` }] : []}>
+        <ChartCard title={<T k="pages.home.ring.title" />} className="xl:col-span-4" menu={next ? [{ label: w("menu.open"), to: `/meetups/${next.id}` }] : []}>
           {next && <p className="mb-4 text-body font-semibold text-ink">{next.name}</p>}
-          <RingChart slices={slices} label={t.ringAria} />
+          <RingChart slices={slices} label={w("ring.aria")} />
         </ChartCard>
       </section>
 
       <section className="mt-6 grid gap-6 lg:grid-cols-2">
         <div className="min-w-0 space-y-6">
-          <ChartCard title={<T k="pages.home.progress.title" />} menu={[{ label: c("menu.meetups"), to: "/meetups" }]}>
+          <ChartCard title={<T k="pages.home.progress.title" />} menu={[{ label: w("menu.meetups"), to: "/meetups" }]}>
             <ProgressRows rows={rows} />
           </ChartCard>
-          <SwatchCards items={[...swatches, all]} />
+          <SwatchCards items={swatches} />
         </div>
         <div className="min-w-0 space-y-6">
-          <ChartCard title={<T k="pages.home.next.title" />} menu={next ? [{ label: c("menu.open"), to: `/meetups/${next.id}` }] : []}>
+          <ChartCard title={<T k="pages.home.next.title" />} menu={next ? [{ label: w("menu.open"), to: `/meetups/${next.id}` }] : []}>
             {next ? (
               <>
-                <p className="max-w-[60ch] text-body">{fill(t.nextLine, { name: next.name, date: formatDate(when, "long"), time: formatTime(when), venue: venueOf(next) || c("next.noVenue") })}</p>
+                <p className="max-w-[60ch] text-body">{fill(w("next.line"), { name: next.name, date: formatDate(when, "long"), time: formatTime(when), venue: venueOf(next) || w("next.noVenue") })}</p>
                 <Link to={`/meetups/${next.id}`} className="mt-3 inline-flex items-center gap-1.5 text-body font-semibold text-accent-text hover:underline">
                   <T k="pages.home.next.open" /><Icon name="arrow" size={16} />
                 </Link>
@@ -110,8 +110,8 @@ export default function Home() {
           </ChartCard>
           <ChartCard title={<T k="pages.home.rules.title" />}>
             <ul className="space-y-3 text-body">
-              {[0, 1, 2].map((i) => (
-                <li key={i} className="flex gap-3"><Icon name={["lock", "check", "hours"][i] as "lock"} size={16} className="mt-1 text-accent-text" /><T k={`pages.home.rules.items.${i}`} /></li>
+              {RULE_ICONS.map((name, i) => (
+                <li key={name} className="flex gap-3"><Icon name={name} size={16} className="mt-1 text-accent-text" /><T k={`pages.home.rules.items.${i}`} /></li>
               ))}
             </ul>
           </ChartCard>
@@ -119,8 +119,4 @@ export default function Home() {
       </section>
     </AppShell>
   );
-}
-
-function spend(meetups: readonly Meetup[], months: readonly string[]) {
-  return monthlySpend(meetups, months);
 }
