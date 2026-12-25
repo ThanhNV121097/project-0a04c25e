@@ -87,6 +87,7 @@ Behaviour:
 1. Every page marked `auth` in `design/pages.json` sends a signed-out visitor to `/sign-in`; `/join/:code` and policies stay open.
 2. `/admin` and `/admin/data/*` are for Admin only. An Organizer opening `/admin` sees the title "Admins only" and the line "This area is for admins. Sign in with an admin account to see the platform figures." with no figures and no link into the tables. The server answers 403 to an Organizer on admin endpoints.
 3. The Admin role is assigned by the owner (seed or the members table); sign-up never creates an Admin.
+4. How the seeded people sign in: the seed gives every seeded member (Linh Nguyen, the other organizers, and the Admin Minh Tran) a role and the same demo password, read from the environment variable `SEED_DEMO_PASSWORD` (at least 8 characters; the seed is refused when it is unset), stored hashed like any password. A member's seeded email is their sign-in. The Admin's email and password can instead be set with `ADMIN_EMAIL` and `ADMIN_PASSWORD`, which create or update the Admin at start-up. The demo password is documented in `.env.example` and never in the repository's data files.
 4. The signed-in person's name, role ("Organizer" or "Admin") and avatar are shown in the top bar.
 
 **Acceptance criteria**
