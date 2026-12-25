@@ -193,6 +193,9 @@
 @keyframes chart-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes chart-rise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 @keyframes chart-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes chart-spin { from { opacity: 0; transform: rotate(-70deg) scale(0.9); } to { opacity: 1; transform: none; } }
+html[data-motion="lively"] [data-play] .chart-spin,
+html[data-motion="showpiece"] [data-play] .chart-spin { transform-box: fill-box; transform-origin: center; animation: chart-spin 1s var(--ease-out) both; }
 html[data-motion="lively"] [data-play] .chart-draw,
 html[data-motion="showpiece"] [data-play] .chart-draw { animation: chart-draw 1.3s var(--ease-out) both; }
 html[data-motion="lively"] [data-play] .chart-grow,
