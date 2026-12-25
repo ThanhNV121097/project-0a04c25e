@@ -3,7 +3,6 @@ import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { T, useContent, useList } from "../editable";
 import { useCollection } from "../data";
 import Icon from "./Icon";
-import Logo from "./Logo";
 import MenuToggle from "./MenuToggle";
 import MobileMenu from "./MobileMenu";
 import SideNav from "./SideNav";
@@ -30,6 +29,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const placeholder = useContent<string>("app.search.placeholder");
   const bell = useContent<string>("app.bell");
   const signOutLabel = useContent<string>("app.signOut");
+  const footerLabel = useContent<string>("app.footer.label");
   const links = useList<{ label: string; to: string }>("app.footer.links");
   const { total: unpaid } = useCollection("payments", { where: { status: "unpaid" }, pageSize: 1 });
   useEffect(() => { setOpen(false); }, [pathname]);
@@ -82,7 +82,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
           {children}
           <footer className="mt-10 border-t border-line pt-6 text-center text-fine text-ink-soft">
             <p><T k="app.footer.line" /> <LegalLine /></p>
-            <nav aria-label={useContent<string>("app.footer.label")} className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1">
+            <nav aria-label={footerLabel} className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1">
               {links.map((l, i) => <Link key={l.to} to={l.to} className="hover:text-ink hover:underline"><T k={`app.footer.links.${i}.label`} /></Link>)}
             </nav>
             <PhotoCredits className="mt-2" />
@@ -98,5 +98,3 @@ export default function AppShell({ children }: { children: ReactNode }) {
     </div>
   );
 }
-
-export { Logo };
