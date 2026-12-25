@@ -114,7 +114,7 @@ Behaviour:
 
 Behaviour:
 
-1. A card "Calendar and reminders" has the line "We remind you one day and one hour before.", a choice "Remind me by" (Email, Zalo), a contact field labelled "Your email address" or "Your Zalo number" by the choice (≤ 120), and "Save reminder"; saving shows "Reminder saved." The button is disabled until an answer exists and the contact is not empty; until then "Send your answers first." shows.
+1. A card "Calendar and reminders" has the line "Reminders are scheduled one day and one hour before." (the design's "We remind you…" is reworded because nothing is sent in this release), a choice "Remind me by" (Email, Zalo), a contact field labelled "Your email address" or "Your Zalo number" by the choice (≤ 120), and "Save reminder"; saving shows "Reminder saved." The button is disabled until an answer exists and the contact is not empty; until then "Send your answers first." shows.
 2. The channel and contact are stored on the response. The contact is returned only to its owner (token or session) and to the meetup's Organizer and Admin.
 3. Reminders are scheduled (SURV-008) but nothing is sent by this release.
 
