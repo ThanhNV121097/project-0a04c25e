@@ -44,7 +44,7 @@ export default function SideNav({ role, onNavigate }: { role: string; onNavigate
                 return (
                   <li key={i.to}>
                     <Link to={i.to} onClick={onNavigate} aria-current={active ? "page" : undefined}
-                      className={`flex items-center gap-3 px-5 py-3 text-body text-accent-ink transition-colors hover:bg-accent-ink/10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-ink ${active ? "bg-accent-ink/15 font-bold" : "font-semibold"}`}>
+                      className={`flex items-center gap-3 px-5 py-3 text-body text-accent-ink transition-colors hover:bg-sidebar-bottom/25 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-ink ${active ? "bg-sidebar-bottom/40 font-bold" : "font-semibold"}`}>
                       <Icon name={i.icon} size={16} />
                       {i.label}
                     </Link>
