@@ -96,7 +96,7 @@ export default function DrinkPicker({ meetup, menu, who, stacked = false }: {
                   <VariantPicker label={<T k="app.drinks.size" />} value={size} onChange={(v) => setSize(v as Size)}
                     options={(["M", "L"] as const).map((s) => ({ value: s, label: `${s} · ${formatPrice(unitPrice(item, s))}`, unavailable: locked }))} />
                   <VariantPicker label={<T k="app.drinks.sugar" />} value={sugar} onChange={setSugar} options={SUGAR.map((v) => ({ value: v, label: `${v}%`, unavailable: locked }))} />
-                  <VariantPicker label={<T k="app.drinks.ice" />} value={ice} onChange={setIce} options={ICE.map((v) => ({ value: v, label: w(`ice.${v}`), unavailable: locked }))} />
+                  <VariantPicker label={<T k="app.drinks.iceLabel" />} value={ice} onChange={setIce} options={ICE.map((v) => ({ value: v, label: w(`ice.${v}`), unavailable: locked }))} />
                 </div>
                 <div>
                   <label htmlFor="drink-note" className={LABEL}><T k="app.drinks.note" /></label>
