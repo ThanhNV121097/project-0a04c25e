@@ -128,7 +128,7 @@ Behaviour:
 
 Behaviour:
 
-1. A "Reminders" card with the line "You are reminded one day and one hour before each meetup you are going to. Choose where." offers two radio choices, "Email" and "Zalo"; the chosen one is `aria-checked`. Choosing saves at once; the default is Email.
+1. A "Reminders" card with the line "Reminders are scheduled one day and one hour before each meetup you are going to. Choose where." offers two radio choices, "Email" and "Zalo"; the chosen one is `aria-checked`. Choosing saves at once; the default is Email.
 2. Only the preference is stored; sending is not built (see `survey`).
 
 **Acceptance criteria**
