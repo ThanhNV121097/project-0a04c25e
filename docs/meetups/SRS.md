@@ -187,11 +187,11 @@ Behaviour:
 ## 7. Dependencies and assumptions
 
 - **Depends on:** `auth` (organizer from the session), `data` (collections API), `survey` (responses counted here).
-- **Assumption:** "invited" counts people who have opened the link and answered plus the number the organizer sets in the management area; the design has no field to type it.
+- **Assumption (the one definition of "invited"):** `invited` is a stored number on the meetup, 0 when created, changed only by an Admin in the management area (the design has no field for it). Everywhere the app shows a count of invited people it shows N = max(`invited`, number of responses), so N is never below the people who answered. "Waiting" = N − responses, and the waiting line is hidden when that is 0. Percentages divide by N and read 0% when N is 0. "No answer" = N − Going − Not going (never below 0).
 
 | Open question | Proposed default | Who decides |
 |---|---|---|
-| How is "People invited" known? The design has no field for it | Invited equals the number of responses received; the "waiting" line then only appears for a number set by an Admin | Stakeholder |
+| Should an Organizer be able to type how many people they invited? The design has no field for it | No: the stored `invited` is Admin-only; for a new meetup N equals the responses received, so the waiting line appears only once an Admin sets a larger number | Stakeholder |
 
 ## 8. Traceability
 
