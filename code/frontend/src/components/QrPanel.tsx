@@ -34,7 +34,7 @@ export default function QrPanel({ person, amount, payer, bank, viewerId, memo }:
     <ChartCard title={<T k="pages.bill.qr.title" />} className="xl:col-span-4" bodyClassName="space-y-4 p-5">
       <p className="text-body font-semibold text-ink">{person ? fill(w("qr.for"), { name: person.name, payer: payerName, amount: formatPrice(amount) }) : w("qr.pick")}</p>
       <QrBox label={w("qr.aria")} missing={fill(w("qr.missing"), { payer: payerName })} payload={payload} />
-      {payload && payer?.account_name && <p className="text-fine text-ink-soft">{fill(w("qr.holder"), { holder: payer.account_name, bank: bank?.name ?? "" })}</p>}
+      {payload && payer?.account_name && <p className="text-caption text-ink-soft">{fill(w("qr.holder"), { holder: payer.account_name, bank: bank?.name ?? "" })}</p>}
       <PayerNote ready={Boolean(bank && payer?.account_no)} payer={payer} viewerId={viewerId} />
     </ChartCard>
   );
