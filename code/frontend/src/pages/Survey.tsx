@@ -90,7 +90,7 @@ function SurveyBody({ meetup }: { meetup: Meetup }) {
       <section className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4" aria-label={w("figures")}>
         <FigureCard label={<T k="pages.survey.fig.answered" />} tone="accent" icon="people" count sub={fill(w("fig.answeredSub"), { n: meetup.invited })}>{responses.length}</FigureCard>
         <FigureCard label={<T k="pages.survey.fig.going" />} tone="success" icon="check" count sub={fill(w("fig.goingSub"), { n: responses.length - going.length })}>{going.length}</FigureCard>
-        <FigureCard label={<T k="pages.survey.fig.budget" />} tone="info" icon="wallet" sub={fill(w("fig.budgetSub"), { from: formatPrice(Math.min(...budgets, 0) || 0), to: formatPrice(Math.max(...budgets, 0)) })}>{formatPrice(median(budgets))}</FigureCard>
+        <FigureCard label={<T k="pages.survey.fig.budget" />} tone="info" icon="wallet" sub={fill(w("fig.budgetSub"), { from: formatPrice(budgets.length ? Math.min(...budgets) : 0), to: formatPrice(budgets.length ? Math.max(...budgets) : 0) })}>{formatPrice(median(budgets))}</FigureCard>
         <FigureCard label={<T k="pages.survey.fig.area" />} tone="warning" icon="address" sub={fill(w("fig.areaSub"), { n: areaRows[0]?.[1] ?? 0 })}>{areaRows[0]?.[0] ?? "—"}</FigureCard>
       </section>
 
