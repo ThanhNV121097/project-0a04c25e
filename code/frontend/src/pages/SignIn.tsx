@@ -49,7 +49,7 @@ export default function SignIn() {
         </div>
         <button type="submit" data-testid="sign-in" className={`${BTN} w-full`}><Icon name="login" size={16} /><T k="pages.signIn.submit" /></button>
       </form>
-      <T k="pages.signIn.demo" as="p" className="mt-4 text-fine text-ink-soft" />
+      <T k="pages.signIn.demo" as="p" className="mt-4 text-caption text-ink-soft" />
       <hr className="my-6 border-line" />
       <p className="text-body"><T k="pages.signIn.noAccount" /> <Link to="/sign-up" className="font-semibold text-accent-text hover:underline"><T k="pages.signIn.create" /></Link></p>
       <T k="pages.signIn.invited" as="p" className="mt-2 text-body text-ink-soft" />
