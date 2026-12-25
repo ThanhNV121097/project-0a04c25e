@@ -125,7 +125,7 @@ export default function MeetupNew() {
             </fieldset>
             <div className="flex flex-wrap items-center gap-3 border-t border-line pt-5">
               <button type="submit" data-testid="create-meetup" className={BTN}><Icon name="send" size={16} /><T k="pages.meetupNew.create" /></button>
-              <Link to="/meetups" className={BTN_OUTLINE}><T k="pages.meetupNew.cancel" /></Link>
+              <Link to="/meetups" className={BTN_OUTLINE}><Icon name="close" size={16} /><T k="pages.meetupNew.cancel" /></Link>
             </div>
           </ChartCard>
         </form>
