@@ -121,6 +121,9 @@ Behaviour:
 | AC-11 | `/meetups/nope` | It opens | "Meetup not found", "No such meetup", the line and the "All meetups" link are shown |
 | AC-12 | The page | It renders | The Calendar card's Google button is "Coming soon" and inert |
 | AC-13 | Slots stored `2026-12-30T15:00` | The page renders | They show 15:00, 30/12/2026, Vietnam time |
+| AC-14 | Stored `invited` 2 and 3 responses | The page opens | Answered reads "3 of 3 invited" (N = max(2, 3)) and no waiting line shows |
+| AC-15 | Stored `invited` 0 and no responses | The page opens | Answered reads "0 of 0 invited" with 0% and no waiting line |
+| AC-16 | A newly created meetup | It is read | `invited` is 0 |
 
 **Requirement MEET-004 — Who may read or change a meetup**
 
