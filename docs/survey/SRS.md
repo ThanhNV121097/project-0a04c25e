@@ -274,7 +274,7 @@ Behaviour:
 
 | Open question | Proposed default | Who decides |
 |---|---|---|
-| The plan lets an organizer re-lock until orders are locked; the design disables the lock after the first press | Follow the design in the UI; API permits a recorded re-lock until orders are locked | Stakeholder |
+| The plan lets an organizer re-lock until orders are locked; the design disables the lock after the first press | Follow the design in the UI; API permits a re-lock (replacing the values, no history) until orders are locked | Stakeholder |
 | Reminders by email or Zalo need an email service and a Zalo account | Preference and schedule stored and shown; sending offered after launch | Stakeholder |
 
 ## 8. Traceability
