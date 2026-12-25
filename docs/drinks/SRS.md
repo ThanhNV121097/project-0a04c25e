@@ -98,7 +98,7 @@ Behaviour:
 
 1. A Guest (personal token) or Member creates, changes and deletes only lines that are their own; the server answers 403 for another person's line. The Organizer and Admin can read all lines.
 2. On `/drinks` the card "Your order" has beside it "What the group ordered": other people's lines, read-only, each with a lock icon "Only this person can change their order".
-3. When the Organizer presses "Lock orders" the meetup's orders become locked (and a Locked meetup becomes Ordering). From then every create, change and delete is refused with the message "Orders are locked. Ask the organizer if something has to change."; in the UI the menu rows, option pickers, note, stepper and "Add to my order" are disabled, the remove buttons are hidden and the card shows that sentence with a lock icon.
+3. When the Organizer presses "Lock orders" the meetup's orders become locked (and a Locked meetup becomes Ordering; a Locked meetup also becomes Ordering as soon as its first drink is added, so a meetup can be Ordering with orders still open). From then every create, change and delete is refused with the message "Orders are locked. Ask the organizer if something has to change."; in the UI the menu rows, option pickers, note, stepper and "Add to my order" are disabled, the remove buttons are hidden and the card shows that sentence with a lock icon.
 4. Locking is final in the design: no unlock control is drawn.
 
 **Acceptance criteria**
