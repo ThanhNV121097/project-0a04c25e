@@ -26,7 +26,7 @@ export default function Account() {
       <PageTitle k="pages.account.title" testid="account-title">
         <button type="button" onClick={signOut} className={BTN_OUTLINE}><Icon name="logout" size={16} /><T k="pages.account.signOut" /></button>
       </PageTitle>
-      <section className="grid gap-6 xl:grid-cols-12">
+      <section className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         <div className="min-w-0 space-y-6 xl:col-span-7">
           {member && viewer && <ProfileCard key={member.id} member={member} viewer={viewer} />}
           {member && <ReminderPrefs member={member} />}
