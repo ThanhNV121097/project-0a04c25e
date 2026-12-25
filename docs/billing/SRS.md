@@ -84,6 +84,8 @@ Behaviour:
 | AC-7 | Nobody ordered | The table renders | "Nobody has ordered yet, so there is nothing to split." |
 | AC-8 | A save with a client share for By order | The server stores it | The stored share is the server's computation |
 | AC-9 | Any mode | Shares are stored | They sum exactly to the grand total |
+| AC-10 | The organizer paid the venue and ordered nothing; A and B ordered 100.000 ₫ each; grand total 200.000 ₫ plus 1.000 ₫ rounding drift in By order | The split is shown and saved | The payer has a row with the rounding as their share (0 ₫ when there is no drift), is marked Paid, and all three shares sum exactly to the grand total |
+| AC-11 | Equal mode, grand total 100.000 ₫, payer did not order, A and B did | The mode is chosen | The people are the payer, A and B: the others pay `33.000 ₫` each and the payer `34.000 ₫` |
 
 **Requirement BILL-003 — Save the split**
 
