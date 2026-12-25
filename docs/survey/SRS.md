@@ -180,6 +180,7 @@ Behaviour:
 4. "Who is free, by time slot": per proposed slot a radio, the long date and time, a bar, "free / people going or undecided" and the names, or "Nobody yet". The slot with most people free is marked "Best fit" (earliest slot on a tie). The line "Each bar is the people who said they are free. Choose the slot to lock." introduces it. The card menu links "Open the meetup".
 5. "Where is easy" (areas by count), "Budget for a drink" (under 45.000 ₫, 45.000 ₫ to 55.000 ₫, 55.000 ₫ or more, with counts) and "Favourites and things to avoid" (each person's favourite drinks and allergies highlighted) complete the page.
 6. The aggregates come from the server, only for the meetup's Organizer (and Admin). Figures equal the responses; times are Vietnam time.
+7. `/survey?m=<id>` for a meetup the person cannot read at all (not the organizer and no response of theirs; the server answers 404, `meetups` MEET-004.2) behaves as if `?m=` were absent: the default meetup is shown, or the "No answers yet" no-meetup card when they have none. A meetup the person can read but does not organise (they answered as a member) is listed in the selector, and its aggregate answers 403, so the page shows "No answers yet" with the no-meetup line and no figures.
 
 **Acceptance criteria**
 
