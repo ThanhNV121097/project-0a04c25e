@@ -61,7 +61,7 @@ function SurveyBody({ meetup }: { meetup: Meetup }) {
   return (
     <>
       <SurveyFigures meetup={meetup} responses={responses} />
-      <section className="mt-6 grid gap-6 xl:grid-cols-12">
+      <section className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-12">
         <SlotsCard tally={tally} best={best} people={responses.filter((r) => r.rsvp !== "not_going").length} value={slotValue} onChange={setSlot}
           disabled={Boolean(meetup.chosen_slot) || !isOrganizer} menuTo={`/meetups/${meetup.id}`} />
         <LockCard meetup={meetup} slot={slotValue} venue={venueValue} onVenue={setVenue} isOrganizer={isOrganizer} onLock={lockIn}
