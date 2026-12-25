@@ -63,7 +63,7 @@ export default function OrderTotals({ meetup, menu, orders, isOrganizer }: { mee
                 <button type="button" onClick={addItem} className={BTN_OUTLINE}><Icon name="plus" size={16} /><T k="app.drinks.addToMenu" /></button>
               </div>
             ) : (
-              <p className="text-fine text-ink-soft"><T k="app.drinks.menuNote" /></p>
+              <p className="text-caption text-ink-soft"><T k="app.drinks.menuNote" /></p>
             )}
           </div>
         ) },
