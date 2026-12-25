@@ -24,7 +24,7 @@ export default function SurveyFigures({ meetup, responses }: { meetup: Meetup; r
   const [area, n] = topArea(responses);
   const range = { from: formatPrice(budgets.length ? Math.min(...budgets) : 0), to: formatPrice(budgets.length ? Math.max(...budgets) : 0) };
   return (
-    <section className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4" aria-label={w("figures")}>
+    <section className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4" aria-label={w("figures")}>
       <FigureCard label={<T k="pages.survey.fig.answered" />} tone="accent" icon="people" count sub={fill(w("fig.answeredSub"), { n: meetup.invited })}>{responses.length}</FigureCard>
       <FigureCard label={<T k="pages.survey.fig.going" />} tone="success" icon="check" count sub={fill(w("fig.goingSub"), { n: responses.length - going })}>{going}</FigureCard>
       <FigureCard label={<T k="pages.survey.fig.budget" />} tone="info" icon="wallet" sub={fill(w("fig.budgetSub"), range)}>{formatPrice(median(budgets))}</FigureCard>
