@@ -8,7 +8,8 @@
   --ink: #5A5C69;
   /* The template's #858796 is 3.5:1 on white; small grey text needs 4.5:1. */
   --ink-soft: #6E707E;
-  --accent: #4E73DF;
+  /* The template's #4E73DF is 4.3:1 under white button text; one step deeper is 4.7:1. */
+  --accent: #4A6DDA;
   --accent-ink: #FFFFFF;
   /* The one tinted band: progress tracks and the best-fit row. */
   --accent-soft: #EAECF4;
@@ -19,16 +20,16 @@
   --warning: #F6C23E;
   --secondary: #858796;
   /* Deeper steps of the same hues for WORDS — the fills above fail 4.5:1 as small text. */
-  --accent-text: #3A5FCC;
-  --success-text: #0F7B57;
-  --info-text: #17727F;
-  --warning-text: #8A6508;
-  --danger-text: #C2362A;
+  --accent-text: #3356C0;
+  --success-text: #0B6B4A;
+  --info-text: #136573;
+  --warning-text: #7A5806;
+  --danger-text: #B02E22;
   /* Ink on the green, teal and yellow swatches (white is 1.6:1 on yellow). */
   --status-ink: #2D2F3A;
 
   /* The sidebar's gradient, sampled off the template. */
-  --sidebar-top: #4D72DE;
+  --sidebar-top: #4A6BD6;
   --sidebar-bottom: #2951C3;
 
   /* What is about to be lost; also the red of "surveying". */
@@ -46,11 +47,12 @@
   --tracking-display: 0;
   --leading-display: 1.4;
   /* A working screen is read in glances: five steps, the weight does the separating. */
-  --size-h1: clamp(1.375rem, 1.2rem + 0.6vw, 1.75rem);
+  --size-h1: 1.75rem;
   --size-h2: 1.125rem;
   --size-h3: 0.9375rem;
   --size-body: 0.9375rem;
   --size-small: 0.6875rem;
+  --size-caption: 0.8125rem;
   --size-figure: 1.25rem;
 
   --radius: 6px;
