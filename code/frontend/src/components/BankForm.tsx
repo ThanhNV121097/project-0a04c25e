@@ -42,7 +42,7 @@ export default function BankForm({ member, onSaved }: { member: Member; onSaved?
       </div>
       <button type="submit" disabled={!bank || !account} data-testid="save-bank" className={BTN}><Icon name="save" size={16} /><T k="app.bank.save" /></button>
       {saved && <p role="status" className="text-body font-semibold text-success-text"><T k="app.bank.saved" /></p>}
-      <T k="app.bank.privacy" as="p" className="text-fine text-ink-soft" />
+      <T k="app.bank.privacy" as="p" className="text-caption text-ink-soft" />
     </form>
   );
 }
