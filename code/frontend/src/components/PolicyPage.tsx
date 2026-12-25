@@ -16,7 +16,7 @@ export default function PolicyPage({ name, className = "" }: { name: string; cla
     <article className={`rounded bg-surface shadow-md ${className}`} data-policy={name}>
       <div className="rounded-t border-b border-line bg-ground px-6 py-4">
         <T k={`${base}.title`} as="h1" className="text-h1 font-bold text-ink" />
-        {updated && <T k={`${base}.updated`} as="p" className="mt-1 text-fine text-ink-soft" />}
+        {updated && <T k={`${base}.updated`} as="p" className="mt-1 text-caption text-ink-soft" />}
       </div>
       <div className="space-y-6 px-6 py-6">
         {sections.map((s, i) => (
@@ -40,7 +40,7 @@ export function LegalLine({ className = "" }: { className?: string }) {
   const label = useContent<string | undefined>("legal.registration_label");
   if (!name && !number) return null;
   return (
-    <p className={`text-fine leading-relaxed ${className}`} data-legal>
+    <p className={`text-caption leading-relaxed ${className}`} data-legal>
       {name && <T k="legal.name" />}
       {name && number && " · "}
       {number && (
