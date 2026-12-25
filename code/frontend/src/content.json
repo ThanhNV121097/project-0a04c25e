@@ -367,6 +367,7 @@
         "title": "Data tables"
       },
       "denied": {
+        "card": "This area",
         "line": "This area is for admins. Sign in with an admin account to see the platform figures.",
         "title": "Admins only"
       },
