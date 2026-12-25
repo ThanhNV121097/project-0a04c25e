@@ -45,7 +45,7 @@ export default function SignUp() {
         <button type="submit" data-testid="sign-up" className={`${BTN} w-full`}><Icon name="login" size={16} /><T k="pages.signUp.submit" /></button>
       </form>
       <hr className="my-6 border-line" />
-      <p className="text-body"><T k="pages.signUp.have" /> <Link to="/sign-in" className="font-semibold text-accent-text hover:underline"><T k="pages.signUp.signIn" /></Link></p>
+      <p className="text-body"><T k="pages.signUp.have" /> <Link to="/sign-in" className="inline-flex items-center gap-1 font-semibold text-accent-text hover:underline"><Icon name="login" size={14} /><T k="pages.signUp.signIn" /></Link></p>
     </AuthFrame>
   );
 }
