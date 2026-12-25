@@ -36,7 +36,7 @@ export default function RemindersCard({ meetup }: { meetup: Meetup }) {
           ))}
         </ul>
       )}
-      {plan.length > 0 && <p className="mt-4 text-fine text-ink-soft">{fill(w("due"), { names: going.map((g) => g.name).join(", ") || "—" })}</p>}
+      {plan.length > 0 && <p className="mt-4 text-caption text-ink-soft">{fill(w("due"), { names: going.map((g) => g.name).join(", ") || "—" })}</p>}
     </ChartCard>
   );
 }
