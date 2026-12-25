@@ -63,6 +63,7 @@ Behaviour:
 | AC-6 | Signed in | They submit the search field empty | The address becomes `/meetups` |
 | AC-7 | 3 payments are unpaid | The top bar renders | The bell shows the bubble "3" and its label ends with ": 3" |
 | AC-8 | No payment is unpaid | The top bar renders | No count bubble is drawn |
+| AC-8a | Organizer A's meetups have 2 unpaid payments and Organizer B's have 4 | A is signed in | The bell shows "2", and for B signed in it shows "4" |
 | AC-9 | Signed in at 390px | They press "Open menu" and then a link | The full-screen menu opens with all links, then closes on navigation |
 | AC-10 | Not signed in | They open `/meetups` | They are redirected to `/sign-in` |
 | AC-11 | Signed in at 1280px | They view the top bar | Their name and role and avatar are shown, and the avatar link goes to `/account` |
