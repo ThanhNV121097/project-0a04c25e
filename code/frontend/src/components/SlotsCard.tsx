@@ -45,7 +45,7 @@ export default function SlotsCard({ tally, best, people, value, onChange, disabl
                   <span className="mt-2 block h-3 overflow-hidden rounded-pill bg-accent-soft">
                     <span className="chart-grow block h-full rounded-pill bg-accent" style={{ width: `${t.pct}%`, "--i": i } as CSSProperties} />
                   </span>
-                  <span className="mt-1 block break-words text-fine text-ink-soft">{t.names.join(", ") || w("slots.nobody")}</span>
+                  <span className="mt-1 block break-words text-caption text-ink">{t.names.join(", ") || w("slots.nobody")}</span>
                 </span>
               </label>
             </li>
