@@ -180,7 +180,7 @@ Behaviour:
 | Not permitted | Organizer opens `/admin` | "Admins only" (AUTH-003) |
 | Boundary | Name at 80 characters; email at 120 | Accepted; one more is refused with a message naming the limit |
 | Wrong credentials | See AUTH-002 | One neutral error |
-| Upstream failure | Not applicable: no external service is used by sign-in; a database failure shows a generic error and signs nobody in |
+| Upstream failure | Database unavailable during sign-in or sign-up | A generic error is shown; nobody is signed in and no partial account exists. No external service is used by sign-in |
 
 **Data touched**
 
