@@ -1,14 +1,13 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
-import { T, useContent, useList } from "../editable";
+import { T, useContent } from "../editable";
 import { useCollection } from "../data";
 import Icon from "./Icon";
 import MenuToggle from "./MenuToggle";
 import MobileMenu from "./MobileMenu";
 import SideNav from "./SideNav";
 import Avatar from "./Avatar";
-import PhotoCredits from "./PhotoCredits";
-import { LegalLine } from "./PolicyPage";
+import AppFooter from "./AppFooter";
 import { signOut } from "../lib/session";
 import { useViewer } from "../lib/app";
 import { FOCUS } from "../lib/tone";
@@ -29,8 +28,6 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const placeholder = useContent<string>("app.search.placeholder");
   const bell = useContent<string>("app.bell");
   const signOutLabel = useContent<string>("app.signOut");
-  const footerLabel = useContent<string>("app.footer.label");
-  const links = useList<{ label: string; to: string }>("app.footer.links");
   const { total: unpaid } = useCollection("payments", { where: { status: "unpaid" }, pageSize: 1 });
   useEffect(() => { setOpen(false); }, [pathname]);
   if (!viewer) return <Navigate to="/sign-in" replace />;
@@ -80,13 +77,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
         <main className="mx-auto max-w-page px-4 pb-6 pt-6 lg:px-6">
           {children}
-          <footer className="mt-10 border-t border-line pt-6 text-center text-fine text-ink-soft">
-            <p><T k="app.footer.line" /> <LegalLine /></p>
-            <nav aria-label={footerLabel} className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1">
-              {links.map((l, i) => <Link key={l.to} to={l.to} className="hover:text-ink hover:underline"><T k={`app.footer.links.${i}.label`} /></Link>)}
-            </nav>
-            <PhotoCredits className="mt-2" />
-          </footer>
+          <AppFooter />
         </main>
       </div>
 
