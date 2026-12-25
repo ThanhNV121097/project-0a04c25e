@@ -56,6 +56,7 @@ Behaviour:
 | AC-3 | A seeded meetup's `venue` | The row is read | It equals the id of a row in venues |
 | AC-4 | The seed has run | `GET /v1/venues` with no sort is read | Items come in the JSON file's order |
 | AC-5 | A record with a name of 81 characters | It is written | It is refused (see DATA-004) |
+| AC-6 | The seeded meetup m-14 with `invited` 7 | It is read | `invited` is 7, whatever the number of its responses |
 
 **Requirement DATA-002 — Paged list with filters, search and sort**
 
