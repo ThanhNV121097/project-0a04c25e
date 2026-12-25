@@ -30,7 +30,7 @@ export default function AuthFrame({ page, children }: { page: "signIn" | "signUp
           </div>
           <div className="p-8 sm:p-10">{children}</div>
         </div>
-        <div className="text-accent-ink"><AppFooter /></div>
+        <AppFooter onGradient />
       </main>
     </div>
   );
