@@ -103,7 +103,7 @@ export default function MeetupNew() {
               <button type="button" onClick={() => setSlots((x) => [...x, { day: x[x.length - 1]?.day ?? first.slice(0, 10), time: "19:00" }])} className={`${BTN_OUTLINE} mt-3`}>
                 <Icon name="plus" size={16} /><T k="pages.meetupNew.addSlot" />
               </button>
-              <T k="pages.meetupNew.slotsHint" as="p" className="mt-2 text-fine text-ink-soft" />
+              <T k="pages.meetupNew.slotsHint" as="p" className="mt-2 text-caption text-ink-soft" />
             </fieldset>
             <fieldset>
               <legend className={LABEL}><T k="pages.meetupNew.venues" /></legend>
