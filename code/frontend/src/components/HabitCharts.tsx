@@ -15,7 +15,7 @@ const TONES: Tone[] = ["accent", "success", "info", "warning", "danger", "second
 export function WhenWhere({ hours, venues }: { hours: readonly Point[]; venues: readonly Point[] }) {
   const w = useWords("pages.habits");
   return (
-    <section className="mt-6 grid gap-6 xl:grid-cols-12">
+    <section className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-12">
       <ChartCard title={<T k="pages.habits.hours.title" />} className="xl:col-span-8">
         <p className="mb-4 max-w-[60ch] text-body"><T k="pages.habits.hours.line" /></p>
         <BarChart points={hours} label={w("hours.aria")} />
@@ -31,7 +31,7 @@ export function WhenWhere({ hours, venues }: { hours: readonly Point[]; venues: 
 export function DrinksAndPayers({ drinks, payers }: { drinks: readonly Point[]; payers: readonly PayerRow[] }) {
   const top = Math.max(1, ...drinks.map((d) => d.value));
   return (
-    <section className="mt-6 grid gap-6 lg:grid-cols-12">
+    <section className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
       <ChartCard title={<T k="pages.habits.drinks.title" />} className="lg:col-span-5">
         <ProgressRows rows={drinks.map((d, i) => ({ key: d.label, label: d.label, value: Math.round((100 * d.value) / top), text: String(d.value), tone: TONES[i % TONES.length] }))} />
       </ChartCard>
