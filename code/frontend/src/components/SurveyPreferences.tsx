@@ -38,7 +38,7 @@ export default function SurveyPreferences({ responses }: { responses: readonly R
               <Avatar name={r.name} size={32} />
               <span className="min-w-0 flex-1">
                 <span className="block break-words text-body font-semibold text-ink">{r.name}</span>
-                <span className="block break-words text-fine text-ink-soft">{r.favourites || a("rsvp.pending")}</span>
+                <span className="block break-words text-caption text-ink-soft">{r.favourites || a("rsvp.pending")}</span>
                 {r.allergies && <span className="mt-1 inline-flex items-center gap-1 rounded-sm bg-danger/15 px-2 py-0.5 text-fine font-bold text-danger-text"><Icon name="alert" size={12} />{r.allergies}</span>}
               </span>
             </li>
