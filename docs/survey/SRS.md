@@ -176,7 +176,7 @@ Behaviour:
 
 1. `/survey` has the title "Survey", a "Choose a meetup" selector (the meetup in `?m=`, else the first surveying or locked one, else the newest) and, with no meetup, the card "No answers yet" with "There is no meetup to read yet. Start one and send the invite link."
 2. With a meetup but no answers the card "No answers yet" shows "Nobody has answered yet. Send the invite link to your group." and a "Copy link" button.
-3. With answers, a figure row shows "Answers in" ("of n invited"), "Going" ("n not going"), "Easiest area" ("Named by n") and "Middle budget" (from–to).
+3. With answers, a figure row shows "Answers in" ("of N invited", N = max(`invited`, responses), `meetups` §7), "Going" ("n not going"), "Easiest area" ("Named by n") and "Middle budget" (from–to).
 4. "Who is free, by time slot": per proposed slot a radio, the long date and time, a bar, "free / people going or undecided" and the names, or "Nobody yet". The slot with most people free is marked "Best fit" (earliest slot on a tie). The line "Each bar is the people who said they are free. Choose the slot to lock." introduces it. The card menu links "Open the meetup".
 5. "Where is easy" (areas by count), "Budget for a drink" (under 45.000 ₫, 45.000 ₫ to 55.000 ₫, 55.000 ₫ or more, with counts) and "Favourites and things to avoid" (each person's favourite drinks and allergies highlighted) complete the page.
 6. The aggregates come from the server, only for the meetup's Organizer (and Admin). Figures equal the responses; times are Vietnam time.
