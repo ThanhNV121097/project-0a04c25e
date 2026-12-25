@@ -61,6 +61,7 @@
   --text-h3: var(--size-h3);
   --text-body: var(--size-body);
   --text-fine: var(--size-small);
+  --text-caption: var(--size-caption);
   --text-figure: var(--size-figure);
 
   --font-display: var(--font-display), system-ui, sans-serif;
