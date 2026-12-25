@@ -38,7 +38,7 @@ The home screen an Organizer opens every day (figures, charts, what is next and 
 Behaviour:
 
 1. `/` has the title "Overview" (test id `overview-title`) and a "New meetup" button to `/meetups/new`.
-2. A row "Key figures" shows: "Upcoming meetups" (count of the organizer's meetups whose day is today or later and not settled, sub "Next: <name>, <date>" or "Nothing planned yet"); "Answers in" (answered as a percentage of invited, with a bar and sub "n of total invited have answered"); "Total to split" (sum of grand totals, sub "<amount> still to collect"); "Not paid yet" (count of unpaid payments, sub listing their names or "Everyone has paid").
+2. A row "Key figures" shows: "Upcoming meetups" (count of the organizer's meetups whose day is today or later and not settled, sub "Next: <name>, <date>" or "Nothing planned yet"); "Answers in" (responses as a percentage of N, where N is each meetup's displayed invited number max(invited, responses) summed over the organizer's unsettled-or-upcoming meetups' figures counted in "Upcoming meetups"; 0% when N is 0; with a bar and sub "n of N invited have answered"); "Total to split" (sum of grand totals, sub "<amount> still to collect"); "Not paid yet" (count of unpaid payments, sub listing their names or "Everyone has paid").
 3. Figures cover only the signed-in organizer's meetups and what they are owed. "Today" is the Vietnam day.
 4. Money is VND; dates `dd/mm/yyyy`.
 
