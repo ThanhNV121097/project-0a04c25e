@@ -59,8 +59,8 @@ function DrinksBody({ meetup }: { meetup: Meetup }) {
   return (
     <>
       {meetup.orders_locked && <LockedLine />}
-      {!meetup.orders_locked && meetup.organizer === viewer?.memberId && <T k="pages.drinks.lockHint" as="p" className="mb-6 max-w-[60ch] text-fine text-ink-soft" />}
-      <section className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4" aria-label={w("figures")}>
+      {!meetup.orders_locked && meetup.organizer === viewer?.memberId && <T k="pages.drinks.lockHint" as="p" className="mb-6 max-w-[60ch] text-caption text-ink-soft" />}
+      <section className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4" aria-label={w("figures")}>
         <FigureCard label={<T k="pages.drinks.fig.count" />} tone="accent" icon="coffee" count>{orders.reduce((s, o) => s + (o.qty || 1), 0)}</FigureCard>
         <FigureCard label={<T k="pages.drinks.fig.total" />} tone="success" icon="wallet">{formatPrice(orderTotal(orders, indexById(menu)))}</FigureCard>
         <FigureCard label={<T k="pages.drinks.fig.people" />} tone="info" icon="people" bar={going.length ? (100 * done) / going.length : 0}>{done} / {going.length}</FigureCard>
@@ -71,7 +71,7 @@ function DrinksBody({ meetup }: { meetup: Meetup }) {
       </section>
       <section className="mt-6">
         <OrderTotals meetup={meetup} menu={menu} orders={orders} isOrganizer={meetup.organizer === viewer?.memberId} />
-        <p className="mt-3 text-fine text-ink-soft">{fill(w("rule"), { n: orders.length })}</p>
+        <p className="mt-3 text-caption text-ink-soft">{fill(w("rule"), { n: orders.length })}</p>
       </section>
     </>
   );
