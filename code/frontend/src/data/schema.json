@@ -1,3 +1,115 @@
 {
-  "collections": {}
+  "collections": {
+    "meetups": {
+      "label": "Meetups",
+      "fields": [
+        {"key": "name", "label": "Name", "type": "text", "max": 80, "required": true},
+        {"key": "description", "label": "Description", "type": "longtext", "max": 600},
+        {"key": "status", "label": "Stage", "type": "text", "max": 12, "options": [["surveying", "Surveying"], ["locked", "Locked in"], ["ordering", "Ordering"], ["split", "Splitting"], ["settled", "Settled"]]},
+        {"key": "organizer", "label": "Organizer", "type": "ref:members"},
+        {"key": "venue", "label": "Venue", "type": "ref:venues"},
+        {"key": "venue_options", "label": "Venues proposed", "type": "list", "hidden": true},
+        {"key": "slots", "label": "Time slots proposed", "type": "list", "hint": "Local Vietnam time, 2026-12-30T15:00"},
+        {"key": "chosen_slot", "label": "Locked time", "type": "text", "max": 20},
+        {"key": "date", "label": "Day", "type": "text", "max": 10},
+        {"key": "invite_code", "label": "Invite code", "type": "text", "max": 24},
+        {"key": "invited", "label": "People invited", "type": "number"},
+        {"key": "guests", "label": "People who came", "type": "number"},
+        {"key": "orders_locked", "label": "Orders locked", "type": "bool"},
+        {"key": "bill_total", "label": "Bill total", "type": "price", "currency": "VND"},
+        {"key": "bill_shipping", "label": "Shipping", "type": "price", "currency": "VND"},
+        {"key": "bill_discount", "label": "Discount", "type": "price", "currency": "VND"},
+        {"key": "bill_tip", "label": "Tip", "type": "price", "currency": "VND"},
+        {"key": "split_mode", "label": "How it is split", "type": "text", "max": 12, "options": [["by_order", "By what each ordered"], ["equal", "Equal"], ["custom", "Custom"]]},
+        {"key": "paid_by", "label": "Paid by", "type": "ref:members"},
+        {"key": "updated_at", "label": "Updated", "type": "text", "max": 40, "readonly": true}
+      ]
+    },
+    "members": {
+      "label": "Members",
+      "fields": [
+        {"key": "name", "label": "Name", "type": "text", "max": 80, "required": true},
+        {"key": "email", "label": "Email", "type": "text", "max": 120, "private": true},
+        {"key": "avatar", "label": "Photo", "type": "image"},
+        {"key": "reminder_channel", "label": "Reminders by", "type": "text", "max": 8, "options": [["email", "Email"], ["zalo", "Zalo"]]},
+        {"key": "bank_bin", "label": "Bank", "type": "ref:banks", "private": true},
+        {"key": "account_no", "label": "Account number", "type": "text", "max": 24, "private": true},
+        {"key": "account_name", "label": "Account holder", "type": "text", "max": 80, "private": true},
+        {"key": "joined", "label": "Joined", "type": "text", "max": 10},
+        {"key": "updated_at", "label": "Updated", "type": "text", "max": 40, "readonly": true}
+      ]
+    },
+    "venues": {
+      "label": "Venues",
+      "fields": [
+        {"key": "name", "label": "Name", "type": "text", "max": 80, "required": true},
+        {"key": "area", "label": "Area", "type": "text", "max": 60},
+        {"key": "kind", "label": "Kind", "type": "text", "max": 8, "options": [["coffee", "Coffee"], ["tea", "Tea"]]},
+        {"key": "notes", "label": "Notes", "type": "longtext", "max": 300},
+        {"key": "updated_at", "label": "Updated", "type": "text", "max": 40, "readonly": true}
+      ]
+    },
+    "menu_items": {
+      "label": "Menu items",
+      "fields": [
+        {"key": "venue", "label": "Venue", "type": "ref:venues", "required": true},
+        {"key": "name", "label": "Drink", "type": "text", "max": 80, "required": true},
+        {"key": "kind", "label": "Kind", "type": "text", "max": 10, "options": [["coffee", "Coffee"], ["tea", "Tea"], ["milk_tea", "Milk tea"], ["other", "Other"]]},
+        {"key": "price_m", "label": "Price, size M", "type": "price", "currency": "VND"},
+        {"key": "price_l", "label": "Price, size L", "type": "price", "currency": "VND"},
+        {"key": "updated_at", "label": "Updated", "type": "text", "max": 40, "readonly": true}
+      ]
+    },
+    "responses": {
+      "label": "Survey answers",
+      "fields": [
+        {"key": "meetup", "label": "Meetup", "type": "ref:meetups", "required": true},
+        {"key": "member", "label": "Member", "type": "ref:members"},
+        {"key": "name", "label": "Name", "type": "text", "max": 80, "required": true},
+        {"key": "rsvp", "label": "Going?", "type": "text", "max": 10, "options": [["going", "Going"], ["not_going", "Not going"], ["pending", "No answer"]]},
+        {"key": "free_slots", "label": "Free at", "type": "list"},
+        {"key": "area", "label": "Convenient area", "type": "text", "max": 60},
+        {"key": "budget", "label": "Budget per drink", "type": "price", "currency": "VND"},
+        {"key": "favourites", "label": "Favourite drinks", "type": "text", "max": 120},
+        {"key": "allergies", "label": "Allergies or diet", "type": "text", "max": 120},
+        {"key": "token", "label": "Personal link token", "type": "text", "max": 40, "private": true, "hidden": true},
+        {"key": "updated_at", "label": "Updated", "type": "text", "max": 40, "readonly": true}
+      ]
+    },
+    "orders": {
+      "label": "Drink orders",
+      "fields": [
+        {"key": "meetup", "label": "Meetup", "type": "ref:meetups", "required": true},
+        {"key": "member", "label": "Member", "type": "ref:members"},
+        {"key": "name", "label": "Name", "type": "text", "max": 80, "required": true},
+        {"key": "item", "label": "Drink", "type": "ref:menu_items", "required": true},
+        {"key": "size", "label": "Size", "type": "text", "max": 2, "options": ["M", "L"]},
+        {"key": "sugar", "label": "Sugar", "type": "text", "max": 3, "options": [["0", "0%"], ["30", "30%"], ["50", "50%"], ["70", "70%"], ["100", "100%"]]},
+        {"key": "ice", "label": "Ice", "type": "text", "max": 8, "options": [["none", "No ice"], ["less", "Less ice"], ["regular", "Regular ice"]]},
+        {"key": "note", "label": "Note", "type": "text", "max": 120},
+        {"key": "qty", "label": "How many", "type": "number"},
+        {"key": "updated_at", "label": "Updated", "type": "text", "max": 40, "readonly": true}
+      ]
+    },
+    "payments": {
+      "label": "Payments",
+      "fields": [
+        {"key": "meetup", "label": "Meetup", "type": "ref:meetups", "required": true},
+        {"key": "member", "label": "Member", "type": "ref:members"},
+        {"key": "name", "label": "Name", "type": "text", "max": 80, "required": true},
+        {"key": "amount", "label": "Share", "type": "price", "currency": "VND", "readonly": true},
+        {"key": "status", "label": "Status", "type": "text", "max": 8, "options": [["unpaid", "Unpaid"], ["paid", "Paid"]]},
+        {"key": "paid_at", "label": "Marked paid", "type": "text", "max": 40, "readonly": true},
+        {"key": "updated_at", "label": "Updated", "type": "text", "max": 40, "readonly": true}
+      ]
+    },
+    "banks": {
+      "label": "Banks",
+      "fields": [
+        {"key": "name", "label": "Bank", "type": "text", "max": 60, "required": true},
+        {"key": "bin", "label": "VietQR bank code (BIN)", "type": "text", "max": 8, "required": true},
+        {"key": "updated_at", "label": "Updated", "type": "text", "max": 40, "readonly": true}
+      ]
+    }
+  }
 }
