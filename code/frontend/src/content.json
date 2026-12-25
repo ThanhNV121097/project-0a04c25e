@@ -57,18 +57,22 @@
       "line": "Times are Vietnam time (GMT+7). Amounts are in VND.",
       "links": [
         {
+          "icon": "returns",
           "label": "Cancellations and refunds",
           "to": "/policies/returns"
         },
         {
+          "icon": "shipping",
           "label": "Delivery",
           "to": "/policies/delivery"
         },
         {
+          "icon": "lock",
           "label": "Privacy",
           "to": "/policies/privacy"
         },
         {
+          "icon": "pages",
           "label": "Terms",
           "to": "/policies/terms"
         }
@@ -103,7 +107,7 @@
       "name": "Your name",
       "not_going": "Not going",
       "open": "Open",
-      "options": "{n} times to vote on",
+      "options": "Times to vote on: {n}",
       "owesLine": "Transfer this to {payer}, then tell them.",
       "own": "You can change only your own answers and your own drink.",
       "paidLine": "Paid. Thank you.",
@@ -230,6 +234,7 @@
       "menuSurvey": "Open the survey",
       "title": "Who is coming",
       "waiting": "{n} invited people have not answered yet.",
+      "waiting_one": "1 invited person has not answered yet.",
       "yours": "Your answer"
     },
     "public": {
@@ -489,7 +494,7 @@
         "title": "No café yet"
       },
       "pick": "Choose a meetup",
-      "rule": "{n} lines ordered. Each person edits only their own lines.",
+      "rule": "Lines ordered: {n}. Each person edits only their own lines.",
       "title": "Drinks"
     },
     "habits": {
@@ -499,13 +504,13 @@
       },
       "fig": {
         "drink": "Most ordered",
-        "drinkSub": "{n} orders",
+        "drinkSub": "Orders: {n}",
         "start": "Usual start",
         "startSub": "the hour most meetups began",
         "together": "Meetups together",
         "togetherSub": "that already happened",
         "venue": "Favourite café",
-        "venueSub": "{n} visits"
+        "venueSub": "Visits: {n}"
       },
       "figures": "Habit figures",
       "history": {
@@ -615,7 +620,7 @@
         "going": "Going",
         "goingSub": "{n} not going",
         "noVenue": "Venue not locked yet",
-        "slots": "{n} times proposed",
+        "slots": "Times proposed: {n}",
         "voting": "Voting open",
         "when": "When"
       },
@@ -699,7 +704,7 @@
       "title": "Meetups"
     },
     "signIn": {
-      "create": "Create one",
+      "create": "Sign up",
       "demo": "This is a sample build: any email works and the password is not checked.",
       "description": "Sign in to plan meetups, collect drink orders and split bills.",
       "email": "Email",
@@ -759,7 +764,7 @@
         "answered": "Answers in",
         "answeredSub": "of {n} invited",
         "area": "Easiest area",
-        "areaSub": "{n} people named it",
+        "areaSub": "Named by {n}",
         "budget": "Middle budget",
         "budgetSub": "{from} to {to}",
         "going": "Going",
