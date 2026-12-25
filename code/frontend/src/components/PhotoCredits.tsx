@@ -50,7 +50,7 @@ export default function PhotoCredits({ className = "" }: { className?: string })
   const label = useContent<string | undefined>("credits.label");
   if (shown.length === 0) return null;
   return (
-    <p className={`text-fine leading-relaxed ${className}`}>
+    <p className={`text-caption leading-relaxed ${className}`}>
       {label && (
         <>
           <T k="credits.label" />:{" "}
