@@ -40,7 +40,7 @@ export function LegalLine({ className = "" }: { className?: string }) {
   const label = useContent<string | undefined>("legal.registration_label");
   if (!name && !number) return null;
   return (
-    <p className={`text-fine leading-relaxed text-ink-soft ${className}`} data-legal>
+    <p className={`text-fine leading-relaxed ${className}`} data-legal>
       {name && <T k="legal.name" />}
       {name && number && " · "}
       {number && (
