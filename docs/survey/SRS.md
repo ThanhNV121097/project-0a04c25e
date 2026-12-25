@@ -165,6 +165,7 @@ Behaviour:
 | AC-2 | 3 Going, 2 by email, 1 by Zalo | The card renders | Each entry reads "2 by email · 1 by Zalo" |
 | AC-3 | No locked time | The card renders | The "scheduled once the time is locked in" line shows and no times |
 | AC-4 | Locked time on 1 Jan 00:30 | The card renders | The 1-day-before time is 31 Dec 00:30 (Vietnam time, no zone shift) |
+| AC-5 | Any state | The card renders | "Nothing has been sent yet: sending reminders is not switched on." is shown |
 
 ### 4.2 Survey results by time slot and lock final time and venue
 
