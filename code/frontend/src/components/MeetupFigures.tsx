@@ -18,7 +18,7 @@ export default function MeetupFigures({ meetup, venueName }: { meetup: Meetup; v
   const notGoing = responses.filter((r) => r.rsvp === "not_going").length;
   const answered = pct(responses.length, meetup.invited);
   return (
-    <section className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4" aria-label={w("figures")}>
+    <section className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4" aria-label={w("figures")}>
       <FigureCard label={<T k="pages.meetup.fig.when" />} tone="accent" icon="date" sub={slot ? `${formatTime(slot)} · ${venueName}` : fill(w("fig.slots"), { n: meetup.slots.length })}>{slot ? formatDate(slot, "medium") : w("fig.voting")}</FigureCard>
       <FigureCard label={<T k="pages.meetup.fig.answered" />} tone="success" icon="people" bar={answered} sub={fill(w("fig.answeredSub"), { n: responses.length, total: meetup.invited })}>{answered}%</FigureCard>
       <FigureCard label={<T k="pages.meetup.fig.going" />} tone="info" icon="check" count sub={fill(w("fig.goingSub"), { n: notGoing })}>{going}</FigureCard>
