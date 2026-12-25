@@ -45,6 +45,7 @@ Behaviour:
 4. A text field whose schema entry has `max` rejects a longer value.
 5. A seed inserts every record of every `src/data/<name>.json` exactly as it is. No collection starts empty (the brief names none that must).
 6. Records come back with the same field names the JSON used.
+7. `invited` and `guests` on meetups are real stored columns, seeded as in the file (m-14 has `invited` 7). `invited` can be larger than the number of responses; the app never rewrites it from the response count. Displayed N is derived, never stored: max(`invited`, responses) (`meetups` MEET-003).
 
 **Acceptance criteria**
 
