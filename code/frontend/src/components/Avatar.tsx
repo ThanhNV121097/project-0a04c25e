@@ -7,7 +7,7 @@ export default function Avatar({ name, src, size = 32, className = "" }: { name:
   if (src) {
     return (
       <span style={box} className={`inline-block shrink-0 overflow-hidden rounded-pill ${className}`}>
-        <Picture src={src} alt="" width={size} height={size} sizes={`${size}px`} className="h-full w-full object-cover" />
+        <Picture src={src} alt="" width={size} height={size} sizes={`${size}px`} loading="eager" className="h-full w-full object-cover" />
       </span>
     );
   }
