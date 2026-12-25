@@ -29,23 +29,26 @@ function Row({ person, payer, amount, paid, hasRow, mode, canEdit, custom, onCus
   onShow: () => void;
 }) {
   return (
-    <tr data-record={`payments:${person.id}`}>
-      <td className="px-5 py-3">
+    <tr data-record={`payments:${person.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3 sm:table-row sm:px-0 sm:py-0">
+      <td className="min-w-0 flex-1 sm:table-cell sm:px-5 sm:py-3">
         <span className="flex items-center gap-3 text-body font-semibold text-ink">
-          <Avatar name={person.name} size={32} />{person.name}
-          {payer && <span className="rounded-sm bg-accent/15 px-2 py-0.5 text-fine font-bold uppercase tracking-wider text-accent-text"><T k="pages.bill.who.payer" /></span>}
+          <Avatar name={person.name} size={32} />
+          <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="min-w-[6.5rem] break-words">{person.name}</span>
+            {payer && <span className="whitespace-nowrap rounded-sm bg-accent/15 px-2 py-0.5 text-fine font-bold uppercase tracking-wider text-accent-text"><T k="pages.bill.who.payer" /></span>}
+          </span>
         </span>
       </td>
-      <td className="px-3 py-3 text-right text-body font-bold tabular-nums text-ink">
+      <td className="text-right text-body font-bold tabular-nums text-ink sm:table-cell sm:px-3 sm:py-3">
         <Share person={person} amount={amount} editable={mode === "custom" && canEdit} value={custom} onChange={onCustom} />
       </td>
-      <td className="px-3 py-3">
-        <span className={`inline-flex items-center gap-1.5 rounded-sm px-2 py-0.5 text-fine font-bold uppercase tracking-wider ${paid ? TONES.success.badge : TONES.warning.badge}`}>
+      <td className="sm:table-cell sm:px-3 sm:py-3">
+        <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm px-2 py-0.5 text-fine font-bold uppercase tracking-wider ${paid ? TONES.success.badge : TONES.warning.badge}`}>
           <Icon name={paid ? "check" : "hours"} size={12} /><T k={paid ? "pages.bill.who.paid" : "pages.bill.who.unpaid"} />
         </span>
       </td>
-      <td className="px-5 py-3 text-right">
-        <span className="inline-flex flex-wrap justify-end gap-2">
+      <td className="w-full sm:table-cell sm:w-auto sm:px-5 sm:py-3 sm:text-right">
+        <span className="inline-flex flex-wrap gap-2 sm:flex-nowrap sm:justify-end">
           <button type="button" onClick={onShow} className={BTN_OUTLINE}><Icon name="qr" size={16} /><T k="pages.bill.who.qr" /></button>
           {canEdit && !payer && (
             <button type="button" onClick={onMark} disabled={!hasRow} data-testid={`mark-paid-${person.id}`} className={paid ? BTN_OUTLINE : BTN}>
@@ -76,8 +79,8 @@ export default function PayersTable({ people, shares, payer, mode, canEdit, cust
   const w = useWords("pages.bill");
   return (
     <ChartCard title={<T k="pages.bill.who.title" />} className="xl:col-span-8" bodyClassName="overflow-x-auto p-0" menu={[{ label: w("menu.drinks"), to: drinksTo }]}>
-      <table className="w-full min-w-[34rem]">
-        <thead>
+      <table className="block w-full sm:table">
+        <thead className="hidden sm:table-header-group">
           <tr className="border-b border-line text-left">
             <th className={`${TH} px-5`}>{w("who.person")}</th>
             <th className={`${TH} text-right`}>{w("who.share")}</th>
@@ -85,7 +88,7 @@ export default function PayersTable({ people, shares, payer, mode, canEdit, cust
             <th className="px-5 py-2"><span className="sr-only">{w("who.actions")}</span></th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-line">
+        <tbody className="block divide-y divide-line sm:table-row-group">
           {people.map((p) => (
             <Row key={p.id} person={p} payer={p.id === payer} amount={shares[p.id] ?? 0} paid={isPaid(p.id)} hasRow={hasRow(p.id)} mode={mode} canEdit={canEdit}
               custom={custom[p.id] ?? ""} onCustom={(v) => onCustom(p.id, String(digits(v)))} onMark={() => onMark(p.id, !isPaid(p.id))} onShow={() => onShow(p.id)} />
