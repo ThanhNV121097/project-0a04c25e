@@ -20,11 +20,15 @@ import { BTN } from "../lib/tone";
 
 const TABLES = ["meetups", "members", "venues", "menu-items", "responses", "orders", "payments", "banks"] as const;
 
+/** What anyone who is not an admin sees: no figures, no title of the platform page, no way into the tables. */
 function Denied() {
   return (
-    <ChartCard title={<T k="pages.admin.denied.title" />}>
-      <p className="max-w-[60ch] text-body"><T k="pages.admin.denied.line" /></p>
-    </ChartCard>
+    <>
+      <PageTitle k="pages.admin.denied.title" testid="admin-denied" />
+      <ChartCard title={<T k="pages.admin.denied.card" />}>
+        <p className="max-w-[60ch] text-body"><T k="pages.admin.denied.line" /></p>
+      </ChartCard>
+    </>
   );
 }
 
@@ -33,10 +37,12 @@ export default function Admin() {
   usePageMeta("pages.admin.title", "pages.admin.description");
   return (
     <AppShell>
-      <PageTitle k="pages.admin.title" testid="admin-title">
-        <Link to="/admin/data/meetups" className={BTN}><Icon name="folder" size={16} /><T k="pages.admin.manage" /></Link>
-      </PageTitle>
-      <RequireRole roles={["admin"]} fallback={<Denied />}><AdminBody /></RequireRole>
+      <RequireRole roles={["admin"]} fallback={<Denied />}>
+        <PageTitle k="pages.admin.title" testid="admin-title">
+          <Link to="/admin/data/meetups" className={BTN}><Icon name="folder" size={16} /><T k="pages.admin.manage" /></Link>
+        </PageTitle>
+        <AdminBody />
+      </RequireRole>
     </AppShell>
   );
 }
