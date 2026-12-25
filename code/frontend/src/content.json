@@ -41,6 +41,8 @@
       "menuNote": "The organizer keeps this menu up to date.",
       "noMenu": "This café has no menu yet. The organizer can add drinks under Order totals.",
       "note": "Note for the barista",
+      "others": "What the group ordered",
+      "othersLocked": "Only this person can change their order",
       "person": "Person",
       "pick": "Pick a drink",
       "priceL": "Size L",
