@@ -59,7 +59,7 @@ function Found({ m }: { m: Meetup }) {
         <button type="button" onClick={addToCalendar} disabled={!slot} className={BTN_OUTLINE} data-testid="add-to-calendar"><Icon name="date" size={16} /><T k="pages.meetup.addToCalendar" /></button>
       </PageTitle>
       <MeetupFigures meetup={m} venueName={venue?.name ?? ""} />
-      <section className="mt-6 grid gap-6 xl:grid-cols-12">
+      <section className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-12">
         <div className="min-w-0 space-y-6 xl:col-span-7">
           <MeetupJourney meetup={m} />
           <MeetupDetails meetup={m} organizer={members.find((x) => x.id === m.organizer)?.name ?? ""} venue={venue} proposed={proposed} />
@@ -76,7 +76,7 @@ function Found({ m }: { m: Meetup }) {
           <MeetupPeople meetup={m} />
         </div>
       </section>
-      <section className="mt-6 grid gap-6 lg:grid-cols-2">
+      <section className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <ChartCard title={<T k="pages.meetup.calendar.title" />}>
           <p className="mb-4 max-w-[60ch] text-body"><T k="pages.meetup.calendar.line" /></p>
           <AfterLaunch className="pt-9"><button type="button" className={BTN_OUTLINE}><Icon name="date" size={16} /><T k="pages.meetup.calendar.google" /></button></AfterLaunch>
