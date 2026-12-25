@@ -79,7 +79,7 @@ function Found({ m }: { m: Meetup }) {
       <section className="mt-6 grid gap-6 lg:grid-cols-2">
         <ChartCard title={<T k="pages.meetup.calendar.title" />}>
           <p className="mb-4 max-w-[60ch] text-body"><T k="pages.meetup.calendar.line" /></p>
-          <AfterLaunch><button type="button" className={BTN_OUTLINE}><Icon name="date" size={16} /><T k="pages.meetup.calendar.google" /></button></AfterLaunch>
+          <AfterLaunch className="pt-9"><button type="button" className={BTN_OUTLINE}><Icon name="date" size={16} /><T k="pages.meetup.calendar.google" /></button></AfterLaunch>
         </ChartCard>
         <RemindersCard meetup={m} />
       </section>
