@@ -70,7 +70,7 @@ Behaviour:
 
 | # | Given | When | Then |
 |---|---|---|---|
-| AC-1 | A registered Organizer | Correct credentials are submitted | The cookie is set httpOnly and secure and `/` opens with the "Overview" title |
+| AC-1 | A registered Organizer | Correct credentials are submitted | The cookie is set httpOnly (and `Secure` when served over https, so a local http run still signs in) and `/` opens with the "Overview" title |
 | AC-2 | A registered Admin | Correct credentials | `/admin` opens |
 | AC-3 | A registered email | A wrong password is submitted | An error is shown that names neither field, and no session exists |
 | AC-4 | An unknown email | Any password is submitted | The same error text as AC-3 |
