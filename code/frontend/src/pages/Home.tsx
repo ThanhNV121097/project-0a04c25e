@@ -8,13 +8,14 @@ import ChartCard from "../components/ChartCard";
 import LineChart from "../components/LineChart";
 import RingChart from "../components/RingChart";
 import ProgressRows from "../components/ProgressRows";
-import SwatchCards from "../components/SwatchCards";
+import StageLegend from "../components/StageLegend";
+import RemindersCard from "../components/RemindersCard";
 import AfterLaunch from "../components/AfterLaunch";
 import Icon, { type IconName } from "../components/Icon";
 import { formatDate, formatPrice, formatTime, businessNow } from "../lib/format";
 import { overview, monthlySpend } from "../lib/stats";
 import { useWords } from "../lib/words";
-import { STAGES, fill, stageOf, type Meetup, type Payment, type Response, type Venue } from "../lib/meetup";
+import { fill, stageOf, type Meetup, type Payment, type Response, type Venue } from "../lib/meetup";
 import { BTN, BTN_OUTLINE } from "../lib/tone";
 
 const RULE_ICONS: IconName[] = ["lock", "check", "hours"];
@@ -48,11 +49,6 @@ export default function Home() {
     const s = stageOf(m.status);
     return { key: m.id, label: m.name, value: s.pct, text: s.pct === 100 ? w("progress.complete") : undefined, tone: s.tone, to: `/meetups/${m.id}` };
   });
-  const count = (n: number) => fill(n === 1 ? w("legend.count_one") : w("legend.count"), { n });
-  const swatches = [
-    ...STAGES.map((s) => ({ key: s.key, name: a(`stage.${s.key}`), code: count(meetups.filter((m) => m.status === s.key).length), tone: s.tone, to: `/meetups?status=${s.key}` })),
-    { key: "all", name: w("legend.all"), code: count(meetups.length), tone: "secondary" as const, to: "/meetups" },
-  ];
   const when = next?.chosen_slot ?? next?.slots[0] ?? "";
 
   return (
@@ -87,7 +83,7 @@ export default function Home() {
           <ChartCard title={<T k="pages.home.progress.title" />} menu={[{ label: w("menu.meetups"), to: "/meetups" }]}>
             <ProgressRows rows={rows} />
           </ChartCard>
-          <SwatchCards items={swatches} />
+          <StageLegend max={2} />
         </div>
         <div className="min-w-0 space-y-6">
           <ChartCard title={<T k="pages.home.next.title" />} menu={next ? [{ label: w("menu.open"), to: `/meetups/${next.id}` }] : []}>
@@ -108,6 +104,7 @@ export default function Home() {
               </>
             )}
           </ChartCard>
+          {next && <RemindersCard meetup={next} />}
           <ChartCard title={<T k="pages.home.rules.title" />}>
             <ul className="space-y-3 text-body">
               {RULE_ICONS.map((name, i) => (
