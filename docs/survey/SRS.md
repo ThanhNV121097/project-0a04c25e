@@ -154,7 +154,7 @@ Behaviour:
 Behaviour:
 
 1. The "Reminders" card shows, once a time is locked, two entries: "1 day before" and "1 hour before" with their Vietnam times (the locked time minus 24 h and minus 1 h) and "n by email · n by Zalo" counted over the people who are Going; and "Due: <names of those Going>".
-2. Before a time is locked it shows "Reminders are scheduled once the time is locked in: one a day before and one an hour before." The card says nothing has been sent.
+2. Before a time is locked it shows "Reminders are scheduled once the time is locked in: one a day before and one an hour before." With a locked time the card also shows the line "Nothing has been sent yet: sending reminders is not switched on." (exact wording, shown in both states).
 3. A person's channel is their response's channel, else their account's, else email.
 
 **Acceptance criteria**
