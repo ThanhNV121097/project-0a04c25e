@@ -103,6 +103,7 @@ Behaviour:
 |---|---|---|---|
 | AC-1 | A valid bill | "Save the split" is pressed | The stage becomes Splitting and each person has a payment row |
 | AC-2 | The payer is one of the people | The split is saved | The payer's row is Paid and the others Not paid |
+| AC-2a | The payer ordered nothing | The split is saved | The payer still has a payment row, marked Paid, and "People paid" counts them |
 | AC-3 | Two people have been marked paid | The bill changes and "Update the split" is pressed | A confirmation is asked; on confirm the paid marks remain |
 | AC-4 | The same | The confirmation is declined | Nothing changes |
 | AC-5 | A grand total of 0 | The page renders | "Save the split" is disabled |
