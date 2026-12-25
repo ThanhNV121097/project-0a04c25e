@@ -206,7 +206,7 @@ Behaviour:
 1. The card "Lock in" shows "Time" (the selected slot, "—" when none) and "Café" (a choice among the proposed cafés, showing "name · area"; every venue when none was proposed) and the button "Lock in time and venue", plus the line "After locking, everyone can add it to their calendar and you can open drink orders."
 2. Pressing it sets the meetup's chosen time, venue and day and moves a surveying meetup to Locked; a green banner "Locked: <date, time> at <café>." appears and the button reads "Locked in", disabled; the slot choice and café choice are disabled.
 3. A non-organizer sees "Only the organizer can lock in the time and café." instead of the button.
-4. The server accepts only a slot among the proposed slots and a café among the proposed cafés (else 422). A second lock before orders are locked is accepted by the API and the previous values are recorded; the design offers no control for it, and after "Lock orders" it is refused.
+4. The server accepts only a slot among the proposed slots and a café among the proposed cafés (else 422). A second lock before orders are locked is accepted by the API and simply replaces the chosen time, café and day; nothing about the earlier values is recorded or shown, and the design offers no control for it. After "Lock orders" it is refused.
 5. The invite pages then show the locked time and café, and the guest's slot voting is closed (SURV-003).
 
 **Acceptance criteria**
