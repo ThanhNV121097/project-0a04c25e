@@ -46,7 +46,7 @@ Behaviour:
 3. The sidebar ends with the invite-link card labelled "Invite link, next meetup" with a "Copy link" button that reads "Copied" after it is pressed.
 4. A sticky white top bar (70px) holds: a menu toggle (below 1024px only), a search field (placeholder "Search for…", accessible name "Search meetups") with a submit button, a notification bell, the signed-in person's name and role (from 640px up) with their avatar linking to `/account`, and a sign-out icon button.
 5. Submitting the search with text goes to `/meetups?q=<text>`; submitting it empty goes to `/meetups`.
-6. The bell links to `/bill` and its accessible name is "Notifications, people who have not paid" followed by the count; a red count bubble shows the number of unpaid payments when it is above 0 and is absent at 0.
+6. The bell links to `/bill` and its accessible name is "Notifications, people who have not paid" followed by the count; a red count bubble shows the number of unpaid payments when it is above 0 and is absent at 0. The count covers only payments of the signed-in person's own meetups (the ones they organise or paid the venue for), never another organizer's, the same scope as `overview` OVER-001.3.
 7. Below 1024px the sidebar is hidden and the menu toggle opens a full-screen gradient menu with the same links; following a link closes it. The toggle's label reads "Open menu" / "Close menu".
 8. The main area is on `--ground`, at most 1440px wide, followed by the footer (SITE-002).
 9. A visitor who is not signed in and opens any page marked `auth` in `design/pages.json` is sent to `/sign-in`.
