@@ -249,7 +249,7 @@ Behaviour:
 
 | Open question | Proposed default | Who decides |
 |---|---|---|
-| Does the payer who is not an order-taker appear in the split? | The payer is included only if they ordered or hold a payment row | Stakeholder |
+| Does the payer who is not an order-taker appear in the split? | Yes: the payer always gets a payment row (share may be 0 ₫, marked paid) and takes the rounding, so shares always sum to the grand total | Stakeholder |
 
 ## 8. Traceability
 
