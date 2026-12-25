@@ -17,7 +17,7 @@ export default function AppFooter({ onGradient = false }: { onGradient?: boolean
           <Link key={l.to} to={l.to} className="underline-offset-2 hover:underline"><T k={`app.footer.links.${i}.label`} /></Link>
         ))}
       </nav>
-      <PhotoCredits className={`mt-2 ${onGradient ? "[&_*]:text-accent-ink" : ""}`} />
+      <PhotoCredits className="mt-2" />
     </footer>
   );
 }
