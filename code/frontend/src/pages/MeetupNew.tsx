@@ -83,7 +83,7 @@ export default function MeetupNew() {
               <input id="meetup-name" required value={name} onChange={(e) => setName(e.target.value)} maxLength={80} className={FIELD} />
             </div>
             <div>
-              <label htmlFor="meetup-description" className={LABEL}><T k="pages.meetupNew.description" /></label>
+              <label htmlFor="meetup-description" className={LABEL}><T k="pages.meetupNew.description_label" /></label>
               <textarea id="meetup-description" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={600} className={FIELD} />
             </div>
             <fieldset>
