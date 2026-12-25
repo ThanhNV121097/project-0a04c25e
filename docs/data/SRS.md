@@ -94,7 +94,7 @@ Behaviour:
 
 1. `GET /v1/<collection>/<id>` returns the record with the JSON's field names.
 2. An unknown id answers 404.
-3. Fields marked `private` in `schema.json` (members' email, bank, account number and holder; responses' reminder contact) are returned only as the owning modules allow (`auth` AUTH-007, `survey` SURV-007, `billing` BILL-006); to anyone else they are omitted.
+3. Fields marked `private` in `schema.json` (members' email, bank, account number and holder; responses' reminder contact) are returned only as the owning modules allow (`auth` AUTH-007, `survey` SURV-004, `billing` BILL-006); to anyone else they are omitted.
 
 **Acceptance criteria**
 
