@@ -48,7 +48,9 @@ Behaviour:
 |---|---|---|---|
 | AC-1 | 2 upcoming meetups, the next "Friday coffee" on 30/12/2026 | `/` opens | "Upcoming meetups" reads 2 with "Next: Friday coffee, 30/12/2026" |
 | AC-2 | No upcoming meetups | `/` opens | The figure is 0 with "Nothing planned yet" |
-| AC-3 | 6 of 8 invited answered | `/` opens | "Answers in" reads 75% with "6 of 8 invited have answered" |
+| AC-3 | One unsettled meetup with stored `invited` 8 and 6 responses | `/` opens | "Answers in" reads 75% with "6 of 8 invited have answered" |
+| AC-3a | One unsettled meetup with stored `invited` 0 and 2 responses | `/` opens | "Answers in" reads 100% with "2 of 2 invited have answered" (N = max(0, 2)) |
+| AC-3b | No unsettled meetup, or `invited` 0 and no responses | `/` opens | "Answers in" reads 0% with "0 of 0 invited have answered" and no division error |
 | AC-4 | Grand totals 470.000 and 300.000, 200.000 still unpaid | `/` opens | "Total to split" reads `770.000 ₫` with "200.000 ₫ still to collect" |
 | AC-5 | 2 unpaid people, Chi and Nam | `/` opens | "Not paid yet" reads 2 with "Chi, Nam" |
 | AC-6 | Everyone has paid | `/` opens | "Not paid yet" reads 0 with "Everyone has paid" |
