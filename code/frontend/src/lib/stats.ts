@@ -41,7 +41,7 @@ export function monthlySpend(meetups: readonly Meetup[], months: readonly string
   for (const m of meetups) {
     if (!(m.bill_total > 0) || !m.date) continue;
     const key = m.date.slice(0, 7);
-    byMonth.set(key, (byMonth.get(key) ?? 0) + grandTotal({ total: m.bill_total, shipping: m.bill_shipping, discount: m.bill_discount, tip: m.bill_tip }));
+    byMonth.set(key, (byMonth.get(key) ?? 0) + grandTotal({ total: m.bill_total, shipping: m.bill_shipping || 0, discount: m.bill_discount || 0, tip: m.bill_tip || 0 }));
   }
   return [...byMonth.keys()].sort().map((key) => ({ label: months[Number(key.slice(5, 7)) - 1] ?? key, value: byMonth.get(key) ?? 0 }));
 }
