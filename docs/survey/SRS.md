@@ -127,7 +127,7 @@ Behaviour:
 | AC-3 | Channel Email and "tuan@example.com" | "Save reminder" is pressed | "Reminder saved." shows and the response stores both values |
 | AC-4 | A stored contact | Another guest reads the response | `reminder_contact` is absent |
 | AC-5 | The same | The Organizer reads it | `reminder_contact` is present |
-| AC-6 | The calendar card | It renders | The line "We remind you one day and one hour before." is shown |
+| AC-6 | The calendar card | It renders | The line "Reminders are scheduled one day and one hour before." is shown |
 
 **Requirement SURV-005 — Invite page lower sections**
 
