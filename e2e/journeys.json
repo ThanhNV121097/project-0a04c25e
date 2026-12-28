@@ -75,6 +75,20 @@
         }
       ],
       "story": "Overview dashboard and admin platform figures"
+    },
+    {
+      "name": "A visitor without a session is shown the sign-in page on the bill",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/bill"
+        },
+        {
+          "action": "expect",
+          "text": "Welcome back"
+        }
+      ],
+      "story": "Split the bill: payments, transfer QR and mark who has paid"
     }
   ]
 }
