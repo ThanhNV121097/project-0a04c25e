@@ -1,6 +1,5 @@
 import { useParams } from "react-router-dom";
 import { T } from "../editable";
-import { useCollection } from "../data";
 import { useRecordMeta } from "../seo";
 import PublicShell from "../components/PublicShell";
 import ChartCard from "../components/ChartCard";
@@ -9,20 +8,21 @@ import JoinAnswers from "../components/JoinAnswers";
 import { JoinCalendar, JoinPay } from "../components/JoinExtras";
 import DrinkPicker from "../components/DrinkPicker";
 import Icon from "../components/Icon";
-import { useGuest } from "../lib/guest";
+import { meetupOf, rememberToken, useInvite, type Invite } from "../lib/guest";
 import { formatDate, formatTime } from "../lib/format";
 import { useWords } from "../lib/words";
-import { fill, type Meetup, type MenuItem, type Member, type Order, type Response, type Venue } from "../lib/meetup";
+import { fill, type Meetup, type MenuItem, type Response, type Venue } from "../lib/meetup";
 
 /** The invite page: one column, no sidebar, no account. A friend answers, picks a drink and finds their way back with a personal link. */
 export default function Join() {
-  const { code } = useParams();
-  const { items } = useCollection<Meetup>("meetups", { where: { invite_code: code ?? "-" }, pageSize: 1 });
-  const meetup = items[0];
-  useRecordMeta(meetup ? { name: meetup.name, description: meetup.description } : null);
+  const { code = "" } = useParams();
+  const { status, invite, reload } = useInvite(code);
+  useRecordMeta(invite ? { name: invite.meetup.name, description: invite.meetup.description } : null);
   return (
     <PublicShell width="max-w-[640px]">
-      {meetup ? <JoinBody meetup={meetup} /> : <ChartCard title={<T k="app.join.missing" />}><p className="text-body"><T k="app.join.missingLine" /></p></ChartCard>}
+      {status === "ready" && invite && <JoinBody invite={invite} code={code} reload={reload} />}
+      {status === "missing" && <ChartCard title={<T k="app.join.missing" />}><p className="text-body"><T k="app.join.missingLine" /></p></ChartCard>}
+      {status === "error" && <ChartCard title={<T k="app.join.loadError" />}><p className="text-body"><T k="app.join.loadErrorLine" /></p></ChartCard>}
     </PublicShell>
   );
 }
@@ -59,22 +59,32 @@ function Drinks({ meetup, response, menu }: { meetup: Meetup; response?: Respons
   return <ChartCard title={<T k="app.drinks.pick" />}><p className="text-body"><T k={meetup.venue ? "app.join.drinkAfter" : "app.join.drinkWait"} /></p></ChartCard>;
 }
 
-function JoinBody({ meetup }: { meetup: Meetup }) {
-  const { response, remember } = useGuest(meetup.id, meetup.invite_code);
-  const { items: venues } = useCollection<Venue>("venues", { pageSize: 50 });
-  const { items: members } = useCollection<Member>("members", { pageSize: 100 });
-  const { items: menu } = useCollection<MenuItem>("menu_items", { where: { venue: meetup.venue ?? "-" }, pageSize: 100 });
-  const { items: orders } = useCollection<Order>("orders", { where: { meetup: meetup.id }, pageSize: 200 });
+function JoinBody({ invite, code, reload }: { invite: Invite; code: string; reload: () => void }) {
   const w = useWords("app.join");
-  const ordered = orders.some((o) => (response?.member ? o.member === response.member : o.name === response?.name));
+  const meetup = meetupOf(invite, code);
+  const response = invite.me.response;
+  const venue: Venue | undefined = invite.venue ? { ...invite.venue, kind: "", notes: "" } : undefined;
+  const saved = (token: string | undefined) => {
+    if (token) rememberToken(code, token);
+    reload();
+  };
   return (
     <div className="space-y-6">
+<<<<<<< refs/heads/feature/split-the-bill-payments-transfer-qr-and-mark-who-h-ui
       <Banner meetup={meetup} organizer={members.find((m) => m.id === meetup.organizer)?.name ?? ""} venue={venues.find((v) => v.id === meetup.venue)} />
       <section><ChartCard title={<T k="app.join.steps" />}><ProgressRows rows={stepRows(w, Boolean(response), ordered, Boolean(meetup.chosen_slot))} /></ChartCard></section>
       <section><JoinAnswers meetup={meetup} response={response} onSaved={remember} /></section>
       {response?.rsvp !== "not_going" && <section><Drinks meetup={meetup} response={response} menu={menu} /></section>}
       <section><JoinCalendar key={response?.id ?? "none"} meetup={meetup} venue={venues.find((v) => v.id === meetup.venue)} response={response} /></section>
       <section><JoinPay meetup={meetup} /></section>
+=======
+      <Banner meetup={meetup} organizer={invite.meetup.organizer_name} venue={venue} />
+      <section><ChartCard title={<T k="app.join.steps" />}><ProgressRows rows={stepRows(w, Boolean(response), invite.me.orders.length > 0, Boolean(meetup.chosen_slot))} /></ChartCard></section>
+      <section><JoinAnswers meetup={meetup} response={response} onSaved={saved} /></section>
+      {response?.rsvp !== "not_going" && <section><Drinks meetup={meetup} response={response} menu={invite.menu} /></section>}
+      <section><JoinCalendar key={response?.id ?? "none"} meetup={meetup} venue={venue} response={response} /></section>
+      <section><JoinPay meetup={meetup} response={response} /></section>
+>>>>>>> refs/heads/main
     </div>
   );
 }
