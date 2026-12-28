@@ -83,7 +83,7 @@ export default function ListPage({
   const specs = fields ?? fieldsOf(collection);
   const where: Record<string, Filter | undefined> = {};
   for (const f of filters) where[f.key] = t.get(f.key);
-  const { items, total, pages, page, loading } = useCollection(collection, {
+  const { items, total, pages, page, loading, error } = useCollection(collection, {
     page: t.page, pageSize: t.size, sort: t.sort, q: t.q, where,
   });
 
@@ -137,15 +137,17 @@ export default function ListPage({
             ]}
           />
         )}
-        empty={
-          <Empty
-            title={t.filtering ? "Nothing matches those filters" : "Nothing here yet"}
-            note={t.filtering ? "Clear a filter to see more." : undefined}
-            action={t.filtering
-              ? <Button onClick={t.clear}>Clear filters</Button>
-              : addButton}
-          />
-        }
+        empty={error
+          ? <Empty title="These records could not be loaded" note={error.message} icon="alert" />
+          : (
+            <Empty
+              title={t.filtering ? "Nothing matches those filters" : "Nothing here yet"}
+              note={t.filtering ? "Clear a filter to see more." : undefined}
+              action={t.filtering
+                ? <Button onClick={t.clear}>Clear filters</Button>
+                : addButton}
+            />
+          )}
       />
 
       {/* Keyed on the record, so opening another one starts from ITS values
