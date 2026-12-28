@@ -67,18 +67,25 @@ function derive(bill: BillData, preview: Preview | null, custom: Record<string, 
 
 // The page never re-implements the split: once the typing pauses it asks the
 // server, and keeps the last figures on screen meanwhile.
-function usePreviewOf(enabled: boolean, meetupId: string, draftKey: string, show: (p: Preview) => void) {
+interface Answer {
+  key: string;
+  preview: Preview | null;
+}
+
+/** `stamp` asks again for the same figures after a save or a mark; the answer carries the key it was asked for. */
+function usePreviewOf(enabled: boolean, meetupId: string, draftKey: string, stamp: number, show: (a: Answer) => void) {
   useEffect(() => {
     if (!enabled) return undefined;
     let live = true;
+    const key = `${stamp}:${draftKey}`;
     const timer = window.setTimeout(() => {
-      previewSplit(meetupId, JSON.parse(draftKey) as SplitBody).then((p) => { if (live) show(p); }).catch(() => undefined);
+      previewSplit(meetupId, JSON.parse(draftKey) as SplitBody).then((p) => { if (live) show({ key, preview: p }); }).catch(() => { if (live) show({ key, preview: null }); });
     }, 250);
     return () => {
       live = false;
       window.clearTimeout(timer);
     };
-  }, [enabled, meetupId, draftKey, show]);
+  }, [enabled, meetupId, draftKey, stamp, show]);
 }
 
 /** Save and mark: one call each, and a failure leaves the page as it was. */
@@ -117,20 +124,26 @@ function BillView({ meetup, bill, refresh, set }: { meetup: Meetup; bill: BillDa
   const [mode, setMode] = useState<SplitMode>(meetup.split_mode || "by_order");
   const [payer, setPayer] = useState(meetup.paid_by || meetup.organizer);
   const [custom, setCustom] = useState<Record<string, string>>({});
-  const [preview, setPreview] = useState<Preview | null>(null);
+  const [answer, setAnswer] = useState<Answer | null>(null);
   const [shown, setShown] = useState("");
   const [revision, setRevision] = useState(0);
 
   const canEdit = meetup.organizer === viewer?.memberId;
   const typed = { total: digits(fields.total), shipping: digits(fields.shipping), discount: digits(fields.discount), tip: digits(fields.tip) };
   const grand = grandTotal(typed);
+  const preview = answer?.preview ?? null;
   const { rows, people, shares } = derive(bill, preview, custom, mode === "custom" && canEdit);
   const left = grand - Object.values(shares).reduce((s, v) => s + v, 0);
   const draftKey = JSON.stringify(bodyOf(typed, mode, payer, Object.fromEntries(people.map((p) => [p.key, shares[p.id] ?? 0]))));
-  usePreviewOf(canEdit && bill.has_orders, meetup.id, draftKey, setPreview);
+  const previewing = canEdit && bill.has_orders;
+  usePreviewOf(previewing, meetup.id, draftKey, revision, setAnswer);
+  // Shares worked out for other figures than the typed ones are not shown as shares.
+  const savedKey = JSON.stringify(bodyOf({ total: bill.bill_total, shipping: bill.bill_shipping, discount: bill.bill_discount, tip: bill.bill_tip }, bill.split_mode, bill.payer.member));
+  const pending = previewing && mode !== "custom" && (answer ? answer.key !== `${revision}:${draftKey}` || !answer.preview : savedKey !== draftKey);
+  const previewFailed = Boolean(answer && answer.key === `${revision}:${draftKey}` && !answer.preview);
 
   const stored = () => {
-    setPreview(null);
+    setAnswer(null);
     setRevision((n) => n + 1);
     changed("meetups");
     changed("payments");
@@ -138,6 +151,7 @@ function BillView({ meetup, bill, refresh, set }: { meetup: Meetup; bill: BillDa
   const { ask, setAsk, failed, persist, mark } = useSplitActions(meetup.id, draftKey, set, refresh, stored);
   const person = people.find((p) => p.id === shown);
   const { qr, failed: qrFailed, loading: qrLoading } = useQr(person?.payment, undefined, revision);
+  const storedShare = bill.people.find((r) => (r.member ?? r.person_key) === person?.id)?.share ?? 0;
   const empty = !bill.has_orders && !rows.some((r) => r.payment);
   const marked = bill.people.some((r) => r.status === "paid" && !r.is_payer);
   const chooseMode = (m: SplitMode) => {
@@ -151,14 +165,14 @@ function BillView({ meetup, bill, refresh, set }: { meetup: Meetup; bill: BillDa
       <BillFigures grand={grand} collected={bill.paid_so_far} paid={bill.people_paid} people={preview?.people.length ?? bill.people_total} />
       <section className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-12">
         <BillForm fields={fields} onField={(k, v) => setFields((f) => ({ ...f, [k]: v }))} mode={mode} onMode={chooseMode} payer={payer} onPayer={setPayer} members={members}
-          canEdit={canEdit} saved={bill.is_saved} onSave={() => (bill.is_saved && marked ? setAsk(true) : void persist(false))} canSave={grand > 0 && !empty && (mode !== "custom" || left === 0)} left={left} failed={failed} />
+          canEdit={canEdit} saved={bill.is_saved} onSave={() => (bill.is_saved && marked ? setAsk(true) : void persist(false))} canSave={grand > 0 && !empty && !pending && (mode !== "custom" || left === 0)} left={left} failed={failed || previewFailed} />
         <BillSummary bill={typed} grand={grand} collected={bill.paid_so_far} />
       </section>
       <section className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-12">
-        <PayersTable people={empty ? [] : people} shares={shares} payer={payer} mode={mode} canEdit={canEdit} custom={Object.fromEntries(people.map((p) => [p.id, String(shares[p.id] ?? 0)]))} drinksTo={`/drinks?m=${meetup.id}`}
+        <PayersTable people={empty ? [] : people} shares={shares} pending={pending} payer={payer} mode={mode} canEdit={canEdit} custom={Object.fromEntries(people.map((p) => [p.id, String(shares[p.id] ?? 0)]))} drinksTo={`/drinks?m=${meetup.id}`}
           onCustom={(id, v) => setCustom((c) => ({ ...c, [id]: v }))} isPaid={(id) => rows.some((r) => (r.member ?? r.person_key) === id && r.status === "paid")}
           hasRow={(id) => Boolean(people.find((p) => p.id === id)?.payment)} onMark={(id, paid) => void mark(people.find((p) => p.id === id)?.payment, paid)} onShow={setShown} />
-        <QrPanel person={person} share={shares[person?.id ?? ""] ?? 0} payer={bill.payer} qr={qr} loading={qrLoading} failed={qrFailed} viewerId={viewer?.memberId}
+        <QrPanel person={person} share={pending ? storedShare : shares[person?.id ?? ""] ?? 0} payer={bill.payer} qr={qr} loading={qrLoading} failed={qrFailed} viewerId={viewer?.memberId}
           bankMember={members.find((m) => m.id === bill.payer.member)} onBankSaved={() => { setRevision((n) => n + 1); void refresh(); }} />
       </section>
       <ConfirmSplit open={ask} onClose={() => setAsk(false)} onConfirm={() => void persist(true)} />
