@@ -13,7 +13,8 @@ import { BTN } from "../lib/tone";
 /** Asked only once the role is known to be admin, so the platform endpoint is never called for anyone else. */
 function AdminBody() {
   const { data, ready } = useAdminFigures();
-  return <div hidden={!ready}><PlatformFigures data={data} /></div>;
+  // Not drawn at all until the figures are in: zeros that then change would be read as the answer.
+  return ready ? <PlatformFigures data={data} /> : null;
 }
 
 /** The platform overview for the admin: how many meetups, members and dong have gone through, and the way into the data tables. */
