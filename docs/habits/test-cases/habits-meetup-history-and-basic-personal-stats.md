@@ -57,7 +57,7 @@ Check: render_url
 
 **Scenario**: Figures count only the caller's own meetups
 Traces: SC-7 (HAB-001 AC-7)
-**Given**: Member A organised 2 meetups and answered 1 meetup as a member; Member B organised 3 meetups at "Cà phê Muối" that Member A did not attend.
+**Given**: Member A organised 2 meetups and answered 1 meetup as a member, all 3 at "Trà Sữa Hẻm". Member B organised 3 meetups at "Cà phê Muối" that Member A did not attend.
 **When**: Member A opens `/habits`.
 **Then**: "Meetups together" reads `3` (A's 3 meetups, none of B's), and "Favourite café" reads `Trà Sữa Hẻm` with `Visits: 3`, never "Cà phê Muối".
 Check: render_url
