@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { T } from "../editable";
-import { saveRecord, useCollection } from "../data";
+import { useCollection } from "../data";
 import ChartCard from "./ChartCard";
 import Select from "./Select";
 import QrBox from "./QrBox";
 import Icon from "./Icon";
 import { buildIcs, downloadIcs } from "../lib/ics";
+import { saveReminder } from "../lib/guest";
 import { formatPrice } from "../lib/format";
 import { vietQrPayload } from "../lib/vietqr";
 import { useWords } from "../lib/words";
@@ -24,7 +25,7 @@ export function JoinCalendar({ meetup, venue, response }: { meetup: Meetup; venu
   const remind = async () => {
     if (!response) return;
     try {
-      await saveRecord("responses", { ...response, reminder_channel: channel, reminder_contact: contact.trim() });
+      await saveReminder(meetup.invite_code, response.id, { reminder_channel: channel, reminder_contact: contact.trim() });
       setFailed(false);
       setSaved(true);
     } catch {
