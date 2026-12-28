@@ -86,6 +86,10 @@ func setup(t *testing.T) *env {
 		t.Fatal(err)
 	}
 	t.Setenv("UPLOAD_DIR", t.TempDir())
+	// In public, so dropping this test's schema never takes the extension the other packages' tests rely on.
+	if _, err := admin.Exec(ctx, `CREATE EXTENSION IF NOT EXISTS unaccent SCHEMA public`); err != nil {
+		t.Fatal(err)
+	}
 	fixtures := []string{
 		`INSERT INTO members (id, position, name, email, role) VALUES
 			('m-linh', 0, 'Linh', 'linh@example.com', 'organizer'), ('m-chi', 1, 'Chi', 'chi@example.com', 'organizer'),
