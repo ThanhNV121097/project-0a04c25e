@@ -121,7 +121,8 @@ export function useHabitHistory({ page, limit, sort }: HistoryQuery): HistorySta
   useEffect(() => {
     if (!email) return undefined;
     let live = true;
-    setState((s) => ({ ...s, loading: true }));
+    // Rows of the old order must not stay under a header that already shows the new one.
+    setState((s) => ({ ...s, items: [], loading: true }));
     track(fetchHistory({ page, limit, sort }))
       .then((r) => { if (live) setState({ items: r.items, total: r.total, loading: false }); })
       .catch(() => { if (live) setState({ items: [], total: 0, loading: false }); });
