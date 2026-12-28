@@ -7,6 +7,7 @@ import RemindersCard from "./RemindersCard";
 import AfterLaunch from "./AfterLaunch";
 import Icon, { type IconName } from "./Icon";
 import { formatDate, formatTime } from "../lib/format";
+import { useSession } from "../lib/session";
 import { useWords } from "../lib/words";
 import { fill, stageOf } from "../lib/meetup";
 import type { OverviewFigures } from "../lib/overview";
@@ -17,6 +18,7 @@ const RULE_ICONS: IconName[] = ["lock", "check", "hours"];
 /** Meetups in progress with the stage legend, then what is next, its reminders and the house rules. */
 export default function HomePanels({ data }: { data: OverviewFigures }) {
   const w = useWords("pages.home");
+  const session = useSession();
   const next = data.next_meetup;
   const rows = data.in_progress.map((m) => {
     const s = stageOf(m.status);
@@ -50,7 +52,7 @@ export default function HomePanels({ data }: { data: OverviewFigures }) {
             </>
           )}
         </ChartCard>
-        {next && <RemindersCard meetup={{ id: next.id, chosen_slot: next.chosen_slot ?? undefined }} name={next.name} />}
+        {next && session && <RemindersCard meetup={{ id: next.id, organizer: session.id }} name={next.name} />}
         <ChartCard title={<T k="pages.home.rules.title" />}>
           <ul className="space-y-3 text-body">
             {RULE_ICONS.map((name, i) => (
