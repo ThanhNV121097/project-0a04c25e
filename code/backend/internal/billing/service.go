@@ -347,6 +347,6 @@ func restage(ctx context.Context, q querier, meetupID string, from ...string) er
 	if total > 0 && paid == total {
 		next = "settled"
 	}
-	_, err := q.Exec(ctx, `UPDATE meetups SET status = $2, updated_at = now() WHERE id = $1 AND status = ANY($3) AND status <> $2`, meetupID, next, from)
+	_, err := q.Exec(ctx, `UPDATE meetups SET status = $2, updated_at = $4::timestamptz WHERE id = $1 AND status = ANY($3) AND status <> $2`, meetupID, next, from, bizclock.Now())
 	return err
 }
