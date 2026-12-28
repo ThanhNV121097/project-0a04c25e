@@ -201,7 +201,7 @@ FROM meetups WHERE id = $1 FOR UPDATE`, id).
 		if err := access(ctx, tx, id, m.organizer, who); err != nil {
 			return err
 		}
-		slot, venue, err := s.checkValues(ctx, tx, &m, req)
+		slot, venue, err := checkValues(ctx, tx, &m, req)
 		if err != nil {
 			return err
 		}
@@ -244,7 +244,7 @@ type meetupRow struct {
 // checkValues is the 422 of the lock: both values given, the slot one of the
 // proposed slots, the café one of the proposed cafés (any café when none was
 // proposed). Every problem is reported, in the order slot, venue.
-func (s *Service) checkValues(ctx context.Context, q querier, m *meetupRow, req lockRequest) (slot, venue string, err error) {
+func checkValues(ctx context.Context, q querier, m *meetupRow, req lockRequest) (slot, venue string, err error) {
 	var details []apikit.Detail
 	if req.Slot != nil {
 		slot = strings.TrimSpace(*req.Slot)
