@@ -61,26 +61,31 @@ type Querier interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
+const (
+	selectByToken  = "SELECT " + columns + " FROM responses WHERE token_hash = $1 AND meetup = $2"
+	selectByMember = "SELECT " + columns + " FROM responses WHERE meetup = $1 AND member = $2"
+)
+
 // FindOwn is the caller's own answer in a meetup: the one a guest's token names,
-// else the one a signed-in member gave. nil, nil when there is none. A token
-// that names nothing is not an error, and a token never falls back to a session.
-func FindOwn(ctx context.Context, q Querier, meetup, token, member string) (*Row, error) {
+// else the one a signed-in member gave. found is false when there is none. A
+// token that names nothing is not an error, and a token never falls back to a
+// session.
+func FindOwn(ctx context.Context, q Querier, meetup, token, member string) (r Row, found bool, err error) {
 	var row pgx.Row
 	switch {
 	case token != "":
-		row = q.QueryRow(ctx, `SELECT `+columns+` FROM responses WHERE token_hash = $1 AND meetup = $2`, HashToken(token), meetup)
+		row = q.QueryRow(ctx, selectByToken, HashToken(token), meetup)
 	case member != "":
-		row = q.QueryRow(ctx, `SELECT `+columns+` FROM responses WHERE meetup = $1 AND member = $2`, meetup, member)
+		row = q.QueryRow(ctx, selectByMember, meetup, member)
 	default:
-		return nil, nil //nolint:nilnil // no caller identity is a normal answer, not a failure
+		return Row{}, false, nil
 	}
-	var r Row
-	err := r.scan(row)
+	err = r.scan(row)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil //nolint:nilnil // nothing answered yet is a normal answer, not a failure
+		return Row{}, false, nil
 	}
 	if err != nil {
-		return nil, err
+		return Row{}, false, err
 	}
-	return &r, nil
+	return r, true, nil
 }
