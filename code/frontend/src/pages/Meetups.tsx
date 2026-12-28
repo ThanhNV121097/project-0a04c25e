@@ -24,6 +24,10 @@ export default function Meetups() {
   const { items, total, pages, page, loading } = useCollection<Meetup>("meetups", {
     q: t.q, search: ["name", "description"], where: { status: status || undefined }, sort: t.sort || "-date", page: t.page, pageSize: t.size,
   });
+  // The default order is -date, so the shared toggle (which drops back to the default after a descending press) would never leave it.
+  const sort = t.sort || "-date";
+  const onSort = (field: string) =>
+    t.set("sort", sort === field ? `-${field}` : sort === `-${field}` ? (field === "date" ? field : "") : field);
   const w = useWords("pages.meetups");
   const a = useWords("app");
   const placeholder = useContent<string>("pages.meetups.search");
@@ -51,7 +55,7 @@ export default function Meetups() {
               options={STAGES.map((s) => [s.key, a(`stage.${s.key}`)] as const)} />
           </TableFilters>
           <DataTable<Meetup> columns={columns} rows={items} rowKey={(m) => m.id} total={total} page={page} pages={pages} size={t.size}
-            sort={t.sort || "-date"} onSort={t.toggleSort} onPage={t.setPage} onSize={t.setSize} sizes={[10, 20, 50]} loading={loading}
+            sort={sort} onSort={onSort} onPage={t.setPage} onSize={t.setSize} sizes={[10, 20, 50]} loading={loading}
             caption={w("caption")} exportName="meetups"
             empty={<div className="space-y-3"><p><T k="pages.meetups.empty" /></p><Link to="/meetups/new" className={BTN}><Icon name="plus" size={16} /><T k="pages.meetups.new" /></Link></div>} />
         </ChartCard>
