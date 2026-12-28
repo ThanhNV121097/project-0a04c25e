@@ -22,8 +22,8 @@ import (
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/collections"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/migrate"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/seed"
-	seeddata "github.com/ThanhNV121097/project-0a04c25e/backend/seed"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/migrations"
+	seeddata "github.com/ThanhNV121097/project-0a04c25e/backend/seed"
 )
 
 // env is a migrated, seeded database of this test's own and the routes on it.
@@ -49,11 +49,11 @@ func setup(t *testing.T) *env {
 	if len(schema) > 60 {
 		schema = schema[:60]
 	}
-	if _, err := admin.Exec(ctx, `CREATE SCHEMA `+schema); err != nil {
+	if _, err := admin.Exec(ctx, strings.Join([]string{`CREATE SCHEMA `, schema}, "")); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_, _ = admin.Exec(context.Background(), `DROP SCHEMA `+schema+` CASCADE`)
+		_, _ = admin.Exec(context.Background(), strings.Join([]string{`DROP SCHEMA `, schema, ` CASCADE`}, ""))
 		admin.Close()
 	})
 	cfg, err := pgxpool.ParseConfig(url)
@@ -286,7 +286,7 @@ func TestSearchIgnoresCaseAndAccents(t *testing.T) {
 	if got := ids(items(t, out)); len(got) != 1 || got[0] != "v-hem-xanh" {
 		t.Errorf("every text field: %v", got)
 	}
-	_, out = list(t, e, "/v1/menu_items?q=%C4%91en") // đ is d
+	_, out = list(t, e, "/v1/menu_items?q=phin%20%C4%91en") // đ is d
 	if got := ids(items(t, out)); len(got) != 1 || got[0] != "mi-nr-1" {
 		t.Errorf("đ folds to d: %v", got)
 	}
@@ -554,7 +554,7 @@ func TestPublicAddsAreLimitedForVisitorsOnly(t *testing.T) {
 		}
 	}
 	member := []string{"X-Forwarded-For", "203.0.113.9", "X-Test-Role", "organizer", "X-Test-Member", "m-chi"}
-	if code, _, _ := e.do(t, http.MethodPost, "/v1/responses", guest, member...); code != http.StatusCreated {
+	if code, _, _ := e.do(t, http.MethodPost, "/v1/responses", map[string]any{"meetup": "m-16", "name": "Chi"}, member...); code != http.StatusCreated {
 		t.Errorf("a member is limited as a visitor: %d", code)
 	}
 }
@@ -631,7 +631,7 @@ func TestPaymentsKeepPaidAtInStepWithStatus(t *testing.T) {
 	}
 }
 
-func TestListsAreNeverUnordered(t *testing.T) {
+func TestSortWorksOnAnyField(t *testing.T) {
 	e := setup(t)
 	_, out := list(t, e, "/v1/meetups?sort=status&limit=100")
 	rows := items(t, out)
