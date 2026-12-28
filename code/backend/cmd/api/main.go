@@ -23,6 +23,7 @@ import (
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/meetups"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/members"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/migrate"
+	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/orders"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/seed"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/migrations"
 )
@@ -73,17 +74,28 @@ func run() error {
 	})
 	api := collections.New(pool, sessions)
 	organizing := meetups.New(pool, sessions, api)
+<<<<<<< refs/heads/feature/habits-meetup-history-and-basic-personal-stats-ui
 	habitFigures := habits.New(pool, func(r *http.Request) (string, error) {
 		who, err := accounts.Identify(r)
 		return who.MemberID, err
 	})
+=======
+	drinks := orders.New(pool, func(r *http.Request) (orders.Caller, error) {
+		who, err := accounts.Identify(r)
+		return orders.Caller{MemberID: who.MemberID, Role: who.Role}, err
+	}, api)
+>>>>>>> refs/heads/main
 	srv := &http.Server{
 		Addr: ":" + port(),
 		Handler: handler(pool.Ping, func(mux *http.ServeMux) {
 			accounts.Register(mux)
 			api.Register(mux)
 			organizing.Register(mux)
+<<<<<<< refs/heads/feature/habits-meetup-history-and-basic-personal-stats-ui
 			habitFigures.Register(mux)
+=======
+			drinks.Register(mux)
+>>>>>>> refs/heads/main
 		}, accounts.Guard),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,

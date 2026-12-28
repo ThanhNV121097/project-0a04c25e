@@ -82,6 +82,27 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	mux.Handle("GET /v1/files/{name}", h.Store.Files())
 }
 
+// Fallback runs the generic route for one verb of one collection. A feature
+// route that owns the writes of a non-Admin hands an Admin back to the registry
+// through it, so the management area keeps working on the same path.
+func (h *Handler) Fallback(op, collection string, w http.ResponseWriter, r *http.Request) {
+	r.SetPathValue("collection", collection)
+	switch op {
+	case "list":
+		h.list(w, r)
+	case "one":
+		h.one(w, r)
+	case "create":
+		h.create(w, r)
+	case "update":
+		h.update(w, r)
+	case "remove":
+		h.remove(w, r)
+	default:
+		apikit.Write(w, r, apikit.NotFound())
+	}
+}
+
 func forbidden() *apikit.Error {
 	return apikit.E(http.StatusForbidden, apikit.CodeDenied, "Only an Admin can do this.")
 }
