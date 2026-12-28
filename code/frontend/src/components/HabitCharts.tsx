@@ -6,7 +6,8 @@ import ProgressRows from "./ProgressRows";
 import Avatar from "./Avatar";
 import { formatPrice } from "../lib/format";
 import { useWords } from "../lib/words";
-import type { Point, PayerRow } from "../lib/stats";
+import type { Point } from "../lib/stats";
+import type { PayerRow } from "../lib/habits";
 import type { Tone } from "../lib/meetup";
 
 const TONES: Tone[] = ["accent", "success", "info", "warning", "danger", "secondary"];
@@ -38,16 +39,16 @@ export function DrinksAndPayers({ drinks, payers }: { drinks: readonly Point[]; 
       <ChartCard title={<T k="pages.habits.payers.title" />} className="lg:col-span-7" bodyClassName="p-0">
         <table className="w-full">
           <thead><tr className="border-b border-line text-left text-fine font-bold uppercase tracking-wider text-ink-soft">
-            <th className="px-5 py-2"><T k="pages.habits.payers.person" /></th>
-            <th className="px-3 py-2 text-right"><T k="pages.habits.payers.paid" /></th>
-            <th className="px-5 py-2 text-right"><T k="pages.habits.payers.owes" /></th>
+            <th scope="col" className="px-5 py-2"><T k="pages.habits.payers.person" /></th>
+            <th scope="col" className="px-3 py-2 text-right"><T k="pages.habits.payers.paid" /></th>
+            <th scope="col" className="px-5 py-2 text-right"><T k="pages.habits.payers.owes" /></th>
           </tr></thead>
           <tbody className="divide-y divide-line">
             {payers.map((p) => (
-              <tr key={p.member.id} data-record={`members:${p.member.id}`}>
-                <td className="px-5 py-3"><span className="flex items-center gap-3 text-body font-semibold text-ink"><Avatar name={p.member.name} src={p.member.avatar} size={32} />{p.member.name}</span></td>
-                <td className="px-3 py-3 text-right text-body tabular-nums">{p.paid}</td>
-                <td className={`px-5 py-3 text-right text-body font-semibold tabular-nums ${p.owes > 0 ? "text-danger-text" : "text-ink-soft"}`}>{formatPrice(p.owes)}</td>
+              <tr key={p.key}>
+                <td className="px-5 py-3"><span className="flex items-center gap-3 text-body font-semibold text-ink"><Avatar name={p.name} size={32} />{p.name}</span></td>
+                <td className="px-3 py-3 text-right text-body tabular-nums">{p.timesPaid}</td>
+                <td className={`px-5 py-3 text-right text-body font-semibold tabular-nums ${p.stillOwes > 0 ? "text-danger-text" : "text-ink-soft"}`}>{formatPrice(p.stillOwes)}</td>
               </tr>
             ))}
           </tbody>

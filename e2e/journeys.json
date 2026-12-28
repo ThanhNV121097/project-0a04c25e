@@ -41,6 +41,21 @@
         }
       ],
       "story": "Invite page: guest survey answers, RSVP and reminder choice: responses"
+    },
+    {
+      "name": "Unsigned visitor is sent to sign-in from habits",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/habits"
+        },
+        {
+          "action": "expect",
+          "path": "/sign-in",
+          "text": "Welcome back"
+        }
+      ],
+      "story": "Habits: meetup history and basic personal stats"
     }
   ]
 }

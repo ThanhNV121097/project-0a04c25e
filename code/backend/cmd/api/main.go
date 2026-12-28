@@ -20,6 +20,7 @@ import (
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/apikit"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/billing"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/collections"
+	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/habits"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/invites"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/meetups"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/members"
@@ -85,6 +86,10 @@ func run() error {
 		who, err := accounts.Identify(r)
 		return survey.Identity{MemberID: who.MemberID, Role: who.Role}, err
 	})
+	habitFigures := habits.New(pool, func(r *http.Request) (string, error) {
+		who, err := accounts.Identify(r)
+		return who.MemberID, err
+	})
 	answers := responses.New(pool, sessions, api)
 	invite := invites.New(pool, sessions)
 	drinks := orders.New(pool, func(r *http.Request) (orders.Caller, error) {
@@ -98,7 +103,11 @@ func run() error {
 			surveys.Register(mux)
 			api.Register(mux)
 			organizing.Register(mux)
+<<<<<<< refs/heads/feature/split-the-bill-payments-transfer-qr-and-mark-who-h-ui
 			bills.Register(mux)
+=======
+			habitFigures.Register(mux)
+>>>>>>> refs/heads/main
 			answers.Register(mux)
 			invite.Register(mux)
 			drinks.Register(mux)
