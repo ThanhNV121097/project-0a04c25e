@@ -19,11 +19,8 @@ import (
 
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/apikit"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/collections"
-<<<<<<< refs/heads/feature/invite-page-guest-survey-answers-rsvp-and-reminder-ui
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/invites"
-=======
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/meetups"
->>>>>>> refs/heads/main
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/members"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/migrate"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/responses"
@@ -76,7 +73,7 @@ func run() error {
 		return collections.Caller{MemberID: who.MemberID, Role: who.Role}, err
 	})
 	api := collections.New(pool, sessions)
-<<<<<<< refs/heads/feature/invite-page-guest-survey-answers-rsvp-and-reminder-ui
+	organizing := meetups.New(pool, sessions, api)
 	answers := responses.New(pool, sessions, api)
 	invite := invites.New(pool, sessions)
 	srv := &http.Server{
@@ -84,15 +81,10 @@ func run() error {
 		Handler: handler(pool.Ping, func(mux *http.ServeMux) {
 			accounts.Register(mux)
 			api.Register(mux)
+			organizing.Register(mux)
 			answers.Register(mux)
 			invite.Register(mux)
 		}, accounts.Guard),
-=======
-	organizing := meetups.New(pool, sessions, api)
-	srv := &http.Server{
-		Addr:    ":" + port(),
-		Handler: handler(pool.Ping, func(mux *http.ServeMux) { accounts.Register(mux); api.Register(mux); organizing.Register(mux) }, accounts.Guard),
->>>>>>> refs/heads/main
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
