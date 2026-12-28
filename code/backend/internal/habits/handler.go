@@ -179,7 +179,7 @@ func parseHistory(v url.Values) (HistoryQuery, []apikit.Detail) {
 		}
 	}
 	if raw, ok := one("sort"); ok {
-		if _, known := historyOrder[raw]; !known || strings.TrimSpace(raw) != raw {
+		if _, known := historyOrder[raw]; !known {
 			bad("sort", "UNKNOWN_FIELD", "Sort by date, name or total, with a leading - for descending.")
 		} else {
 			q.Sort = raw
