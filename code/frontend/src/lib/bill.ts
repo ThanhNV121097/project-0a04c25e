@@ -1,4 +1,4 @@
-import { totalsByPerson, type MenuItem, type Order, type Payment, type Response } from "./meetup";
+import { totalsByPerson, type MenuItem, type Member, type Order, type Payment, type Response, type Stage } from "./meetup";
 
 export interface BillPerson {
   id: string;
@@ -14,9 +14,10 @@ export const digits = (s: string): number => Number(s.replace(/\D/g, "")) || 0;
 /**
  * Who shares the bill: everybody who ordered (weighted by what they ordered),
  * then anybody already on the payment list, then anybody who said they were
- * going and ordered nothing.
+ * going and ordered nothing. The one who paid the venue always has a row,
+ * even with nothing ordered.
  */
-export function buildPeople(orders: readonly Order[], menuBy: Record<string, MenuItem>, payments: readonly Payment[], responses: readonly Response[]): BillPerson[] {
+export function buildPeople(orders: readonly Order[], menuBy: Record<string, MenuItem>, payments: readonly Payment[], responses: readonly Response[], payer?: Member): BillPerson[] {
   const out = new Map<string, BillPerson>();
   for (const p of totalsByPerson(orders, menuBy)) {
     out.set(p.key, { id: p.key, name: p.name, member: orders.find((o) => (o.member || o.name) === p.key)?.member, weight: p.total });
@@ -29,5 +30,9 @@ export function buildPeople(orders: readonly Order[], menuBy: Record<string, Men
     const id = r.member || r.name;
     if (r.rsvp === "going" && !out.has(id)) out.set(id, { id, name: r.name, member: r.member, weight: 0 });
   }
+  if (payer && !out.has(payer.id)) out.set(payer.id, { id: payer.id, name: payer.name, member: payer.id, weight: 0 });
   return [...out.values()];
 }
+
+/** Everybody paid means settled; one unmarked puts it back to splitting. */
+export const stageAfter = (paid: number, people: number): Stage => (people > 0 && paid >= people ? "settled" : "split");
