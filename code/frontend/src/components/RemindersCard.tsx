@@ -17,7 +17,7 @@ const stamp = (at: string) => `${formatDate(at)} ${formatTime(at).padStart(5, "0
  * each, by email or by Zalo. It shows the schedule; nothing here claims a
  * reminder has been sent. The figures are the organizer's, so anyone else sees nothing.
  */
-export default function RemindersCard({ meetup }: { meetup: Meetup }) {
+export default function RemindersCard({ meetup, name }: { meetup: Pick<Meetup, "id" | "organizer">; name?: string }) {
   const session = useSession();
   const mine = Boolean(session && (session.role === "admin" || session.id === meetup.organizer));
   const schedule = useReminders(meetup.id, mine);
@@ -27,6 +27,7 @@ export default function RemindersCard({ meetup }: { meetup: Meetup }) {
   return (
     <ChartCard title={<T k="app.reminders.title" />}>
       <div data-testid="reminders">
+      {name && <p className="mb-3 text-body font-semibold text-ink">{fill(w("for"), { name })}</p>}
       {waiting ? (
         <p className="max-w-[60ch] text-body"><T k="app.reminders.waiting" /></p>
       ) : (

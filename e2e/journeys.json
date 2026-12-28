@@ -56,6 +56,25 @@
         }
       ],
       "story": "Habits: meetup history and basic personal stats"
+    },
+    {
+      "name": "Unsigned visitor opening /admin is sent to sign in",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/admin"
+        },
+        {
+          "action": "wait",
+          "ms": 2000
+        },
+        {
+          "action": "expect",
+          "path": "/sign-in",
+          "text": "Welcome back"
+        }
+      ],
+      "story": "Overview dashboard and admin platform figures"
     }
   ]
 }
