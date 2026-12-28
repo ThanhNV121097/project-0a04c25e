@@ -74,13 +74,14 @@ func run() error {
 		who, err := accounts.Identify(r)
 		return overview.Caller{MemberID: who.MemberID, Role: who.Role}, err
 	})
+	routes := func(mux *http.ServeMux) {
+		accounts.Register(mux)
+		figures.Register(mux)
+		api.Register(mux)
+	}
 	srv := &http.Server{
-		Addr: ":" + port(),
-		Handler: handler(pool.Ping, func(mux *http.ServeMux) {
-			accounts.Register(mux)
-			figures.Register(mux)
-			api.Register(mux)
-		}, accounts.Guard),
+		Addr:              ":" + port(),
+		Handler:           handler(pool.Ping, routes, accounts.Guard),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
