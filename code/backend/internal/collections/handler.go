@@ -233,6 +233,9 @@ func (h *Handler) one(w http.ResponseWriter, r *http.Request) {
 // fetch reads one record; pgx.ErrNoRows (a 404) when there is none.
 func fetch(ctx context.Context, q querier, c *Collection, id string, caller Caller, showAll bool) (map[string]any, error) {
 	fields := selectFields(c, caller)
+	if showAll {
+		fields = selectFields(c, Caller{Role: "admin"})
+	}
 	rows, err := q.Query(ctx, sqlOf(selectSQL(c, fields), ` WHERE "id" = $1`), id)
 	if err != nil {
 		return nil, err
