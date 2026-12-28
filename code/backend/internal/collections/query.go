@@ -103,6 +103,9 @@ func buildPlan(c *Collection, q url.Values, admin bool) (*plan, *apikit.Error) {
 			if vals[0] != "mine" && vals[0] != "all" {
 				return nil, fieldProblem(k, "NOT_ALLOWED_VALUE", "Must be mine or all.")
 			}
+			if vals[0] == "all" && !admin && scoped[c.Name] {
+				return nil, apikit.E(403, apikit.CodeDenied, "Only an Admin can read every record.")
+			}
 		case "sort":
 			name, desc := strings.TrimPrefix(vals[0], "-"), strings.HasPrefix(vals[0], "-")
 			f := c.Field(name)
