@@ -4,10 +4,12 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"image"
 	"image/png"
 	"io"
+	"io/fs"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -32,9 +34,33 @@ type env struct {
 	h    http.Handler
 }
 
-// setup makes a schema of its own, applies the migrations there and seeds it. The
-// test reads who is calling from X-Test-Role and X-Test-Member.
+// layered opens a name from the first of its file systems that has it.
+type layered []fs.FS
+
+func (l layered) Open(name string) (fs.File, error) {
+	for _, f := range l {
+		file, err := f.Open(name)
+		if err == nil || !errors.Is(err, fs.ErrNotExist) {
+			return file, err
+		}
+	}
+	return nil, &fs.PathError{Op: "open", Path: name, Err: fs.ErrNotExist}
+}
+
+// fixtures are the design's examples (internal/seed/testdata) and the banks the
+// production seed carries. The production seed itself holds no examples.
+var fixtures = layered{os.DirFS("../seed/testdata"), seeddata.Files}
+
+// setup is a database seeded with the fixtures.
 func setup(t *testing.T) *env {
+	t.Helper()
+	return setupWith(t, fixtures)
+}
+
+// setupWith makes a schema of its own, applies the migrations there and seeds it from
+// files (nil is the production seed). The test reads who is calling from X-Test-Role
+// and X-Test-Member.
+func setupWith(t *testing.T, files fs.FS) *env {
 	t.Helper()
 	url := os.Getenv("TEST_DATABASE_URL")
 	if url == "" {
@@ -69,7 +95,7 @@ func setup(t *testing.T) *env {
 	if _, err := migrate.Up(ctx, pool, migrations.Files); err != nil {
 		t.Fatal(err)
 	}
-	if err := seed.Run(ctx, pool, seed.Options{}); err != nil {
+	if err := seed.Run(ctx, pool, seed.Options{Files: files}); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("UPLOAD_DIR", t.TempDir())
@@ -132,7 +158,7 @@ func ids(rows []map[string]any) []string {
 
 func seedRecords(t *testing.T, name string) []map[string]any {
 	t.Helper()
-	raw, err := seeddata.Files.ReadFile(name + ".json")
+	raw, err := fs.ReadFile(fixtures, name+".json")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -172,6 +198,23 @@ func TestEveryCollectionIsSeededWithoutLoss(t *testing.T) {
 		}
 		if got := ids(items(t, out)); strings.Join(got, ",") != strings.Join(ids(want), ",") {
 			t.Errorf("%s: order %v, file order %v", name, got, ids(want))
+		}
+	}
+}
+
+func TestProductionSeedHoldsOnlyTheBanks(t *testing.T) {
+	e := setupWith(t, nil)
+	for _, name := range []string{"banks", "meetups", "members", "menu_items", "orders", "payments", "responses", "venues"} {
+		code, out := list(t, e, "/v1/"+name+"?limit=100")
+		if code != http.StatusOK {
+			t.Fatalf("%s: %d", name, code)
+		}
+		want := 0
+		if name == "banks" {
+			want = len(seedRecords(t, name))
+		}
+		if int(out["total"].(float64)) != want {
+			t.Errorf("%s: total %v, want %d", name, out["total"], want)
 		}
 	}
 }
