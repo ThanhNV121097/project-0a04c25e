@@ -70,23 +70,21 @@ func run() error {
 	sessions := collections.SessionFunc(func(r *http.Request) (collections.Caller, error) {
 		who, err := accounts.Identify(r)
 		return collections.Caller{MemberID: who.MemberID, Role: who.Role}, err
-<<<<<<< refs/heads/feature/drink-orders-pick-drinks-own-order-edit-totals-and-ui
-	}))
+	})
+	api := collections.New(pool, sessions)
+	organizing := meetups.New(pool, sessions, api)
 	drinks := orders.New(pool, func(r *http.Request) (orders.Caller, error) {
 		who, err := accounts.Identify(r)
 		return orders.Caller{MemberID: who.MemberID, Role: who.Role}, err
 	}, api)
 	srv := &http.Server{
-		Addr:    ":" + port(),
-		Handler: handler(pool.Ping, func(mux *http.ServeMux) { accounts.Register(mux); api.Register(mux); drinks.Register(mux) }, accounts.Guard),
-=======
-	})
-	api := collections.New(pool, sessions)
-	organizing := meetups.New(pool, sessions, api)
-	srv := &http.Server{
-		Addr:    ":" + port(),
-		Handler: handler(pool.Ping, func(mux *http.ServeMux) { accounts.Register(mux); api.Register(mux); organizing.Register(mux) }, accounts.Guard),
->>>>>>> refs/heads/main
+		Addr: ":" + port(),
+		Handler: handler(pool.Ping, func(mux *http.ServeMux) {
+			accounts.Register(mux)
+			api.Register(mux)
+			organizing.Register(mux)
+			drinks.Register(mux)
+		}, accounts.Guard),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
