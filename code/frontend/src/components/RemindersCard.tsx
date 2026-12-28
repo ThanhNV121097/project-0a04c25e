@@ -17,28 +17,18 @@ const stamp = (at: string) => `${formatDate(at)} ${formatTime(at).padStart(5, "0
  * each, by email or by Zalo. It shows the schedule; nothing here claims a
  * reminder has been sent. The figures are the organizer's, so anyone else sees nothing.
  */
-<<<<<<< refs/heads/feature/overview-dashboard-and-admin-platform-figures-ui
-export default function RemindersCard({ meetup, name }: { meetup: Pick<Meetup, "id" | "chosen_slot">; name?: string }) {
-  const { items: responses } = useCollection<Response>("responses", { where: { meetup: meetup.id }, pageSize: 100 });
-  const { items: members } = useCollection<Member>("members", { pageSize: 100 });
-=======
-export default function RemindersCard({ meetup }: { meetup: Meetup }) {
+export default function RemindersCard({ meetup, name }: { meetup: Pick<Meetup, "id" | "organizer">; name?: string }) {
   const session = useSession();
   const mine = Boolean(session && (session.role === "admin" || session.id === meetup.organizer));
   const schedule = useReminders(meetup.id, mine);
->>>>>>> refs/heads/main
   const w = useWords("app.reminders");
   if (!schedule) return null;
   const waiting = schedule.state === "waiting";
   return (
     <ChartCard title={<T k="app.reminders.title" />}>
-<<<<<<< refs/heads/feature/overview-dashboard-and-admin-platform-figures-ui
-      {name && <p className="mb-3 text-body font-semibold text-ink">{fill(w("for"), { name })}</p>}
-      {plan.length === 0 ? (
-=======
       <div data-testid="reminders">
+      {name && <p className="mb-3 text-body font-semibold text-ink">{fill(w("for"), { name })}</p>}
       {waiting ? (
->>>>>>> refs/heads/main
         <p className="max-w-[60ch] text-body"><T k="app.reminders.waiting" /></p>
       ) : (
         <ul className="space-y-4">
