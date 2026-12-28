@@ -102,8 +102,8 @@ FROM members WHERE id = $1 FOR UPDATE`, id).
 		if err != nil {
 			return err
 		}
-		if e := apply(ctx, tx, &m, id, body); e != nil {
-			return e
+		if err := apply(ctx, tx, &m, id, body); err != nil {
+			return err
 		}
 		if err := tx.QueryRow(ctx, `
 UPDATE members SET name = $2, avatar = $3, reminder_channel = $4, bank_bin = $5, account_no = $6, account_name = $7, updated_at = now()
@@ -158,7 +158,7 @@ func orNil(s string) *string {
 // an omitted key is unchanged, null or "" clears what may be cleared.
 // Problems come back in the order the contract gives them: a key the contract
 // does not define (422), then a changed email or joined (403), then values.
-func apply(ctx context.Context, q querier, m *memberRow, id string, body map[string]json.RawMessage) *apikit.Error {
+func apply(ctx context.Context, q querier, m *memberRow, id string, body map[string]json.RawMessage) error {
 	keys := make([]string, 0, len(body))
 	for k := range body {
 		keys = append(keys, k)
@@ -206,7 +206,7 @@ func apply(ctx context.Context, q querier, m *memberRow, id string, body map[str
 		}
 		d, err := set(ctx, q, m, k, v)
 		if err != nil {
-			return apikit.Classify(err)
+			return err
 		}
 		if d != nil {
 			details = append(details, *d)
