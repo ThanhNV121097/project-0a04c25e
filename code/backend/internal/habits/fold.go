@@ -116,7 +116,7 @@ func rank(items []ranked) {
 		switch {
 		case a.n != b.n:
 			return a.n > b.n
-		case strings.ToLower(a.name) != strings.ToLower(b.name):
+		case !strings.EqualFold(a.name, b.name):
 			return strings.ToLower(a.name) < strings.ToLower(b.name)
 		case a.name != b.name:
 			return a.name < b.name
@@ -251,7 +251,7 @@ func foldPayers(meetups []MeetupFact, paid map[string]int64, debts []Debt) []Pay
 			return a.StillOwes > b.StillOwes
 		case a.TimesPaid != b.TimesPaid:
 			return a.TimesPaid > b.TimesPaid
-		case strings.ToLower(a.Name) != strings.ToLower(b.Name):
+		case !strings.EqualFold(a.Name, b.Name):
 			return strings.ToLower(a.Name) < strings.ToLower(b.Name)
 		case a.Name != b.Name:
 			return a.Name < b.Name
