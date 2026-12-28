@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import Join from "../pages/Join";
@@ -29,7 +29,7 @@ function open(path: string) {
 }
 
 // jsdom has no IntersectionObserver; the page's reveal hooks only need it to exist.
-beforeAll(() => {
+beforeEach(() => {
   vi.stubGlobal("IntersectionObserver", class {
     observe() {}
     unobserve() {}
