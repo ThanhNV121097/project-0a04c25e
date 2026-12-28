@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { T } from "../editable";
-import { saveRecord } from "../data";
 import ChartCard from "./ChartCard";
 import ProductTabs from "./ProductTabs";
 import Avatar from "./Avatar";
@@ -9,6 +8,7 @@ import { formatPrice } from "../lib/format";
 import { useWords } from "../lib/words";
 import { indexById, orderTotal, totalsByItem, totalsByPerson, type Meetup, type MenuItem, type Order } from "../lib/meetup";
 import { BTN_OUTLINE, FIELD, LABEL } from "../lib/tone";
+import { addMenuItem } from "../lib/mock/drink-orders-pick-drinks-own-order-edit-totals-and";
 
 const CELL = "px-3 py-2 text-body";
 const HEAD = "px-3 py-2 text-fine font-bold uppercase tracking-wider text-ink-soft";
@@ -22,12 +22,18 @@ export default function OrderTotals({ meetup, menu, orders, isOrganizer }: { mee
   const [name, setName] = useState("");
   const [pm, setPm] = useState("");
   const [pl, setPl] = useState("");
+  const [failed, setFailed] = useState(false);
   const addItem = async () => {
     if (!name.trim() || !meetup.venue || !Number(pm)) return;
-    await saveRecord("menu_items", { id: "", venue: meetup.venue, name: name.trim(), kind: "other", price_m: Number(pm), price_l: Number(pl) || undefined, _source: "owner" });
-    setName("");
-    setPm("");
-    setPl("");
+    try {
+      await addMenuItem(meetup.id, meetup.organizer, { name, priceM: Number(pm), priceL: Number(pl) });
+      setFailed(false);
+      setName("");
+      setPm("");
+      setPl("");
+    } catch {
+      setFailed(true);
+    }
   };
   const none = <p className="text-body"><T k="app.drinks.totalsEmpty" /></p>;
   const grand = (
@@ -61,6 +67,7 @@ export default function OrderTotals({ meetup, menu, orders, isOrganizer }: { mee
                 <div className="w-28"><label htmlFor="menu-pm" className={LABEL}>{w("priceM")}</label><input id="menu-pm" inputMode="numeric" value={pm} onChange={(e) => setPm(e.target.value.replace(/\D/g, ""))} maxLength={7} className={FIELD} /></div>
                 <div className="w-28"><label htmlFor="menu-pl" className={LABEL}>{w("priceL")}</label><input id="menu-pl" inputMode="numeric" value={pl} onChange={(e) => setPl(e.target.value.replace(/\D/g, ""))} maxLength={7} className={FIELD} /></div>
                 <button type="button" onClick={addItem} className={BTN_OUTLINE}><Icon name="plus" size={16} /><T k="app.drinks.addToMenu" /></button>
+                {failed && <p role="alert" className="w-full text-body font-semibold text-danger-text"><T k="app.drinks.error" /></p>}
               </div>
             ) : (
               <p className="text-caption text-ink-soft"><T k="app.drinks.menuNote" /></p>
