@@ -120,9 +120,10 @@
       "qrAria": "Transfer QR code",
       "qrMissing": "{payer} has not added bank details yet. Ask them to.",
       "remindBy": "Remind me by",
-      "remindLine": "We remind you one day and one hour before.",
+      "remindLine": "Reminders are scheduled one day and one hour before.",
       "remindSave": "Save reminder",
       "remindSaved": "Reminder saved.",
+      "saveError": "Your answers could not be saved. Check your connection and try again.",
       "saved": "Your answers are saved",
       "step": {
         "answer": "Your answers",
@@ -248,6 +249,7 @@
       "due": "Due: {names}",
       "hour": "1 hour before",
       "line": "{email} by email · {zalo} by Zalo",
+      "notSent": "Nothing has been sent yet: sending reminders is not switched on.",
       "title": "Reminders",
       "waiting": "Reminders are scheduled once the time is locked in: one a day before and one an hour before."
     },
