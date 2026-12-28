@@ -1,10 +1,5 @@
 import { useState } from "react";
 import { T } from "../editable";
-<<<<<<< refs/heads/feature/split-the-bill-payments-transfer-qr-and-mark-who-h-ui
-import { saveRecord } from "../data";
-=======
-import { useCollection } from "../data";
->>>>>>> refs/heads/main
 import ChartCard from "./ChartCard";
 import Select from "./Select";
 import QrBox from "./QrBox";
