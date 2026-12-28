@@ -1499,3 +1499,945 @@ Only codes the project already defines are used: `MALFORMED_REQUEST` (`UNKNOWN_F
 | SURV-005 (lower sections) | §7 `Join.tsx`; the picker and the owed card are `drinks` / `billing` |
 | SURV-008 (schedule display) | §6 |
 
+
+<!-- story 6: Survey results by time slot and lock final time and venue -->
+# Service design extension — Survey results by time slot and lock final time and venue
+
+Story: `survey` · Requirements SURV-006, SURV-007 · UI PR #23. **Extends** the project contract (`_base.md`, §3.9 and §3.14 stand). Everything not restated here is as in the project file: the error envelope (§2.3), the error catalog, identities (§2.2), value shapes (§2.1). Paths carry no `/api` prefix.
+
+## 1. What this story adds to the project contract
+
+| # | Change | Why |
+|---|---|---|
+| 1 | `budget.median` is added to the §3.14 response: `integer \| null`, next to `min` and `max` | The "Middle budget" figure the approved UI shows is the median; the contract only had min and max. The mock added it; this is the decision that ratifies it. Additive, so no merged consumer breaks |
+| 2 | Aggregation rules, the 403 / 404 split and the page's reaction to each are settled (§3, §5) | SC-16 and SC-26 pull in different directions; resolved in §5 |
+| 3 | `POST /v1/meetups/{id}/lock` gains `409 STAGE_NOT_ALLOWED` for `split` / `settled` and a stated order of checks | §3.9 listed `ORDERS_LOCKED` only; once a bill is saved the stage is past locking even if the flag were somehow false |
+| 4 | Lock is idempotent for the same values and is explicit about the transaction (`FOR UPDATE`) | Pairs with the invite story's `FOR SHARE` and the drinks story's `order-lock` |
+
+No new endpoint, no new error code, no new `details[].code`, no new pagination scheme (neither endpoint is a list).
+
+## 2. `GET /v1/meetups/{id}/survey-results`
+
+**Purpose** — the Organizer's aggregate for `/survey`. **Traces to** — SURV-006 (AC-1…AC-11), SC-2…SC-18. **Auth** — a signed-in Member who is the meetup's organizer, or an Admin. A guest token is not an identity here.
+
+**Order of checks** (project §2.2): authenticate (`401`) → load the meetup and check the caller may read it (`404`) → check they organise it (`403`).
+
+Path: `{id}` the meetup id (text). No query string, no body. A query parameter is `422 VALIDATION_FAILED` with `details[0].code = UNKNOWN_FIELD`.
+
+**Success `200`** (`Cache-Control: no-store`; the figures change with every answer):
+
+```json
+{
+  "meetup_id": "m-14",
+  "invited_n": 7,
+  "responses": 4,
+  "going": 3,
+  "not_going": 1,
+  "easiest_area": { "area": "District 3", "count": 2 },
+  "budget": {
+    "min": 40000, "max": 60000, "median": 50000,
+    "bands": [
+      { "band": "under_45000", "count": 1 },
+      { "band": "from_45000_to_55000", "count": 1 },
+      { "band": "from_55000", "count": 1 }
+    ]
+  },
+  "slots": [
+    { "slot": "2026-12-30T15:00", "free": 3, "people": 3, "names": ["An", "Binh", "Chi"], "is_best_fit": true },
+    { "slot": "2026-12-31T09:00", "free": 0, "people": 3, "names": [], "is_best_fit": false }
+  ],
+  "areas": [ { "area": "District 3", "count": 2 }, { "area": "Binh Thanh", "count": 1 } ],
+  "preferences": [
+    { "response": "r-1", "name": "An", "favourites": "Cà phê muối", "allergies": "peanuts" }
+  ]
+}
+```
+
+| Field | Type | Null / empty | Meaning |
+|---|---|---|---|
+| `meetup_id` | string | never | |
+| `invited_n` | integer ≥ 0 | never | `max(invited, responses)` |
+| `responses`, `going`, `not_going` | integer ≥ 0 | never | counts as ERD ext. §2; `pending` is in none of going / not going |
+| `easiest_area` | `{area, count}` | `null` when no response named an area | most named area |
+| `budget.min`, `max`, `median` | Money | `null` when no response stated a budget | whole VND |
+| `budget.bands` | 3 objects | always 3, fixed order, `count` 0 allowed | the SRS thresholds |
+| `slots` | list | `[]` only if the meetup has no slots | the meetup's slots in stored order; `free` = 0 and `names` = `[]` for a slot nobody chose (UI shows "Nobody yet") |
+| `slots[].people` | integer | | answers that are not Not going; the denominator |
+| `slots[].is_best_fit` | boolean | | highest `free`, earliest on a tie; false on every slot when all `free` are 0 |
+| `areas` | list | `[]` when none | by `count` desc, then name; empty areas excluded |
+| `preferences` | list | `[]` when no response | one per response including Not going; `favourites` and `allergies` are strings, `""` when empty (never null) |
+
+Slot values are the stored Vietnam wall-clock text (`YYYY-MM-DDTHH:mm`), written byte for byte: no zone, no offset, no conversion (SC-29). Money is an integer. `reminder_contact`, `token_hash`, emails and member ids are **never** part of this response, so the Organizer's aggregate leaks nothing the invite contract hides.
+
+An empty meetup answers `200` with `responses: 0`, `going: 0`, `not_going: 0`, `invited_n = invited`, `easiest_area: null`, `budget` with `null` min/max/median and three zero bands, every slot with `free: 0`, and empty `areas` / `preferences` (SC-2). The UI shows its "Nobody has answered yet" card from `responses === 0`.
+
+| Code | HTTP | Trigger |
+|---|---|---|
+| `UNAUTHENTICATED` | 401 | No session or an ended session (SC-17) |
+| `NOT_FOUND` | 404 | The meetup does not exist, or the caller cannot read it at all: not its organizer, has no `responses` row with `member` = them, and is not Admin (SC-15). The id of a meetup and of a response are not interchangeable (§2.5) |
+| `PERMISSION_DENIED` | 403 | The caller may read the meetup (answered it as a member) but does not organise it and is not Admin (SC-16, SC-17) |
+| `VALIDATION_FAILED` | 422 | A query parameter was sent (`UNKNOWN_FIELD`) |
+| `INTERNAL` | 500 | A failed query |
+
+Performance: two indexed reads and an in-memory pass (ERD ext. §2); ≤ 500 ms p95 at 200 responses.
+
+## 3. `POST /v1/meetups/{id}/lock` (project §3.9, refined)
+
+**Purpose** — lock the final time and café. **Traces to** — SURV-007, SC-19…SC-28. **Auth** — the meetup's organizer, or an Admin.
+
+Request (exact; `Content-Type: application/json`):
+
+```json
+{ "slot": "2026-12-30T15:00", "venue": "v-3" }
+```
+
+| Field | Type | Required | Rule |
+|---|---|---|---|
+| `slot` | LocalDateTime text | yes | Must equal one of the meetup's `slots` exactly (string compare of the stored text) |
+| `venue` | string (venue id) | yes | Must be in `venue_options`; when `venue_options` is empty, must be the id of an existing venue |
+
+Success `200`: the updated `Meetup` as in `_base.md` §2.7 (`chosen_slot`, `venue`, `date` = the slot's first ten characters, `status`, `venue_name`, `venue_area`, `organizer_name`, `counts`, and `invite_code` since the caller is a participant). `Cache-Control: no-store`.
+
+**Order of checks** (project §2.2): authenticate → `400` on shape → in one transaction, `SELECT … FROM meetups WHERE id = $1 FOR UPDATE` → `404` not a participant → `403` not the organizer or Admin → `422` values → `409` state. A session is checked before the body is read.
+
+**Effect** (inside the same transaction, ERD ext. §3):
+
+- `chosen_slot = slot`, `venue = venue`, `date = slot[0:10]`, `updated_at = now()`.
+- `status`: `surveying → locked`. A meetup already `locked` or `ordering` keeps its stage.
+- A lock on a meetup whose `chosen_slot` and `venue` already equal the request answers `200` unchanged (idempotent, project §2.6).
+- A re-lock with other values while orders are open (`orders_locked = false`, stage `locked` or `ordering`) replaces the three values and records nothing earlier (SC-27). Responses are not touched: guests' `free_slots` stay as they were.
+- From this commit on, the invite contract's slot votes are refused with `409 SLOTS_CLOSED` and `GET /v1/invites/{code}` reports the locked slot and café (SC-23). That is the same row the lock wrote, so the page and the lock agree by construction.
+
+| Code | HTTP | Trigger |
+|---|---|---|
+| `UNAUTHENTICATED` | 401 | No session (SC-26) |
+| `MALFORMED_REQUEST` | 400 | Not JSON, wrong content type, body over 1 MiB, wrong type for a field, or a field outside `slot`, `venue` (`UNKNOWN_FIELD`) |
+| `NOT_FOUND` | 404 | Unknown meetup, or not a Participant |
+| `PERMISSION_DENIED` | 403 | A Participant who is not the organizer and not Admin (SC-26) |
+| `VALIDATION_FAILED` | 422 | `slot` or `venue` missing or empty (`REQUIRED`); `slot` not among the meetup's slots, or `venue` not among the proposed cafés / not a venue (`NOT_IN_SET`, `details[0].field` names which). Nothing changes (SC-24, SC-25) |
+| `CONFLICT` | 409 | `details[0].code = ORDERS_LOCKED`: `orders_locked` is true, a re-lock is refused, `message` is the sentence the SRS prints for locked orders (SC-28). `details[0].code = STAGE_NOT_ALLOWED`: the stage is `split` or `settled` |
+| `INTERNAL` | 500 | A failed query |
+
+`ORDERS_LOCKED` and `STAGE_NOT_ALLOWED` are checked after the values (a 422 beats a 409), so a caller learns first that their request is wrong, then that it is too late.
+
+## 4. What the frontend changes at the swap
+
+The UI PR (#23) is approved as a UI. These edits are all inside this story's files (`lib/survey-results.ts`, `pages/Survey.tsx`) and the deleted mock; no scaffold file, no `App.tsx`, no `theme.css`, no `index.css`.
+
+| File | Change | Reason |
+|---|---|---|
+| `lib/mock/survey-results-by-time-slot-and-lock-final-time-an.ts` | **Deleted** | The API replaces it |
+| `lib/survey-results.ts` | Keeps the existing types (they already match §2 exactly, including `budget.median`). Gains `useSurveyResults(meetupId)` → `{ status: "loading" \| "ready" \| "forbidden" \| "missing" \| "error", results, reload() }` and `lockMeetup(meetupId, slot, venue)` → the updated `Meetup`. It owns its `fetch` (base `import.meta.env.VITE_API_URL ?? "/api"`, `credentials: "include"`, JSON bodies, `Accept: application/json`), as `lib/guest.ts` does, because `data/index.ts` does not export its `call` and may not change in a story | Same pattern as the invite story; no new shared module |
+| `pages/Survey.tsx` | `useSurveyResults(meetup)` takes the id, not the whole record. `forbidden` (403) renders the same "No answers yet" no-meetup card as no meetup (SC-16). `missing` (404) on a `?m=` id falls back as if `?m=` were absent (SC-15); that fallback is already in the page's meetup choice, the change is that it also fires on this 404. `error` shows one plain line in the page body (§5, SC-30) and keeps the current slot and café selection. After `lockMeetup` resolves, the page refreshes the meetup (the `meetups` collection the page reads) so the banner, the "Locked in" button and the disabled radios come from the server's record, then calls `reload()` | SC-15, SC-16, SC-21, SC-22, SC-30 |
+| `pages/Survey.tsx` | `lockIn` no longer sends `date`; the server derives it | The server owns `date` (§3) |
+| `components/LockCard.tsx`, `SlotsCard.tsx`, `SurveyFigures.tsx`, `SurveyPreferences.tsx` | **No change** | They already take the aggregate in the contract's shape. `SlotsCard`'s bar width stays computed from `free / people` (the server sends no `pct`; two numbers are enough and the previous reviewer's nit is declined to avoid a field the contract does not need) |
+
+**Departures from the mock**, each with the frontend impact:
+
+| Mock behaviour | Contract | Impact |
+|---|---|---|
+| `lockMeetup` returned `void` and sent `date` | Returns the `Meetup`; request is `{slot, venue}` only (`date` is `UNKNOWN_FIELD`) | The page stops sending `date` (above) |
+| Area counts were exact-string | Grouped case- and space-insensitively, label from the earliest answer | None: the shape is unchanged; the figure and ring are only better at merging "district 3" with "District 3" |
+| A budget of `0` was excluded | Same: budgets `<= 0` or null excluded from min / max / median / bands | None |
+| The mock tallied `budget` from `useCollection("responses")`, which paged at 100 | The server reads every response | None |
+
+## 5. Decisions
+
+| # | Question | Decision | Rejected alternative |
+|---|---|---|---|
+| 1 | `budget.median` is absent from §3.14 (PR #23 point 1) | Add it (§1) | Compute the median in the browser from `bands`: impossible, bands lose the values |
+| 2 | **SC-16 vs SC-26.** SC-16: a participant who does not organise gets `403` on the aggregate and the page shows "No answers yet". SC-26: Organizer B sees "Only the organizer can lock in the time and café." | **The server stays strict**: aggregate `403` and lock `403` for a non-organizer (SURV-006.6, SURV-006 AC-9, SURV-007 AC-5). **The page follows SC-16**: a `403` aggregate gives the "No answers yet" card, so the figure row and the lock card are not drawn for B. The `LockCard` line "Only the organizer can lock in the time and café." and `isOrganizer` stay in the component as drawn by the approved design; with the real API they are reached only when the viewer's role changes after the page has loaded, and `lockMeetup` would then answer `403`. The test for SC-26 is the endpoint `403` / `401`; the line is covered by the component's unit test with `isOrganizer = false` | Make the aggregate readable by every participant so the line is reachable: contradicts SURV-006.6 and AC-9, and would show every guest-answered member the other guests' allergies |
+| 3 | An Admin counts as someone who can lock (UI change in PR #23) | Yes, matches §3.9 "the organizer or Admin" | |
+| 4 | SC-30 (error line when loading or locking fails) is not in the approved design | **Built**, as a single line of text in the existing danger text token, using the page's existing words file (a new key `pages.survey.error` is added by the backend story to `content.json`, the only content change). No new component, no new visual; the page keeps its selection. It is an acceptance criterion of the approved story, so omitting it would ship a page that fails silently when the server is down | Leave unbuilt pending a stakeholder yes: the failure case has no other handling |
+| 5 | Re-lock "is recorded" (plan item) vs "nothing recorded" (SRS) | The SRS wins: replaces values in place, no history (ERD ext. §1) | A `meetup_locks` table |
+| 6 | `ORDERS_LOCKED` before the `drinks` story ships | The check reads `meetups.orders_locked`, which exists and is `false` for every row until `drinks` writes it; nothing in this story depends on `drinks` code | A feature flag |
+
+## 6. Traceability
+
+| Acceptance | Covered by |
+|---|---|
+| SC-1, SC-2, SC-3…SC-12, SC-19…SC-22 | §2 response; the UI as built |
+| SC-13, SC-14, SC-15 | the page's meetup choice; `404` fallback (§4) |
+| SC-16, SC-17 | §2 errors, §5 #2 |
+| SC-18 | ERD ext. §2 aggregation rules and the single indexed read |
+| SC-23 | §3 effect (same row as `GET /v1/invites/{code}`) |
+| SC-24, SC-25 | §3 `422 NOT_IN_SET` |
+| SC-26 | §3 `403` / `401` |
+| SC-27, SC-28 | §3 effect and `409 ORDERS_LOCKED` |
+| SC-29 | text `YYYY-MM-DDTHH:mm`, never converted |
+| SC-30 | §4, §5 #4 |
+
+## 7. Migration and rollout
+
+No database migration (ERD ext. §4). Backend order: add the aggregate route and the lock route, then swap the frontend module in the same story's FE change; the mock file is deleted in that swap. A revert of the backend leaves the schema and the invite pages intact.
+
+
+<!-- story 7: Drink orders: pick drinks, own-order edit, totals and lock orders -->
+# Service contract extension — Drink orders: pick drinks, own-order edit, totals and lock orders
+
+Story: `drinks` · Requirements DRNK-001 … DRNK-005 · UI PR #24. Extends the project contract (`_base.md`): same error envelope (§2.3), catalog, offset pagination (§2.4), identities (§2.2), no `/api` prefix. The routes already exist there (§3.9 `order-lock`, §3.16 `/v1/orders`, §3.17 `order-summary`, §3.7 `menu_items`, §3.10 invite `menu`/`me.orders`); this file fixes what the base left open, **amends** four points and states the frontend swap. Where this file and the base differ, this file wins for the `drinks` routes.
+
+## 1. Routes at a glance
+
+| Need | Route | Auth | Defined |
+|---|---|---|---|
+| The café's menu (`/drinks`) | `GET /v1/menu_items?venue=<id>&limit=100` | any signed-in caller (open read) | base §3.7 |
+| The café's menu (invite page) | `menu` of `GET /v1/invites/{code}` | code / token | base §3.10 |
+| Everyone's lines of one meetup (`/drinks`, read-only list) | `GET /v1/orders?meetup=<id>&limit=100` | Participant, Admin `scope=all` | base §3.7 |
+| The caller's own lines (invite page) | `me.orders`, `me.order_total` of `GET /v1/invites/{code}` | token / session | base §3.10 |
+| Add / change / remove a line | `POST /v1/orders`, `PUT /v1/orders/{id}`, `DELETE /v1/orders/{id}` | Guest token or Member | §2 here |
+| Figures, "By person", "By drink" | `GET /v1/meetups/{id}/order-summary` | Participant | §4 here |
+| "Lock orders" | `POST /v1/meetups/{id}/order-lock` | organizer or Admin | §3 here |
+| "Add to menu" | `POST /v1/menu_items` | organizer of a meetup using the venue, for a venue they added | §5 here |
+
+## 2. Order lines — `POST /v1/orders`, `PUT /v1/orders/{id}`, `DELETE /v1/orders/{id}`
+
+Fields, defaults and the `amount` rule are exactly base §3.16 (`meetup`, `item`, `size` default `M`, `sugar` default `"50"`, `ice` default `regular`, `note` ≤ 120 default `""`, `qty` 1–9 default 1; `amount` accepted and discarded). `PUT` takes any of `item`, `size`, `sugar`, `ice`, `note`, `qty`; `meetup` is not in a `PUT` body (`400 UNKNOWN_FIELD`). A `PUT` re-prices the line at the **current** menu price.
+
+**`Order` response** (unchanged from base §2.7): `id`, `meetup`, `member` (null for a guest), `name`, `item`, `size`, `sugar` (string), `ice`, `note`, `qty`, `amount`, `created_at`, `updated_at`. `response` is never returned. `POST` → `201` + `Location: /v1/orders/{id}`; `PUT` → `200`; `DELETE` → `204`, no body.
+
+**Order of checks** (base §2.2): authenticate (before the body is read) → decode (`400`) → load meetup / line (`404`) → authorize (`403`) → validate values (`422`) → state (`409`) → write.
+
+| Check | Rule | Result |
+|---|---|---|
+| Identity | `X-Guest-Token` → that guest's response; else session → Member. A bad or missing token on a write is `403`, not `401` (base §2.2 precedence) | `401` no token and no session; `403` token matches no response |
+| Meetup exists | `meetup` unknown → `404`. A Member who is not a Participant of an existing meetup → `404`. A guest whose token belongs to **another** meetup → `403` | |
+| Owner | `PUT`/`DELETE`: the line's `member` = session member, or its `response` = the token's response. Anything else, **including the meetup's organizer** and a Member of the same meetup, is `403 PERMISSION_DENIED` and the line is unchanged (SC-23). An unknown line id → `404` | `403` |
+| Going | Create and change need `rsvp = going` on the caller's response. The organizer with no response row counts as Going. Not going or pending, or a Member with no response who is not the organizer, is `403` with `details[0].code = NOT_GOING`, message "Only people who are Going can order." (SC-20). `DELETE` does not need Going | `403` |
+| Café | The meetup has no `venue` → `409 VENUE_NOT_LOCKED` | `409` |
+| Item | An item id that does not exist → `404`; one of another venue → `422 REF_NOT_FOUND` on `item` | `404` / `422` |
+| Values | `size` not `M`/`L` → `NOT_ALLOWED_VALUE`; `size = L` with `price_l` null → `422 NOT_ALLOWED_VALUE` on `size`; `sugar`/`ice` outside the lists → `NOT_ALLOWED_VALUE`; `note` > 120 code points → `TOO_LONG` on `note` (120 accepted, SC-15); `qty` not an integer 1–9 → `OUT_OF_RANGE` on `qty` (a JSON string `"2"` is `400 INVALID_TYPE`); the person already has 50 lines in this meetup → `TOO_MANY` on `meetup` | `422` |
+| Locked | `meetups.orders_locked` → `409 ORDERS_LOCKED`, message exactly "Orders are locked. Ask the organizer if something has to change." for create, change and delete alike (SC-26). Checked after ownership, so another person's line on a locked meetup is still `403` | `409` |
+| Rate | Without a session: 20 creates/hour per address → `429 RATE_LIMITED` + `Retry-After` | `429` |
+
+Transaction (ERD ext. §3): `SELECT … FROM meetups WHERE id = $1 FOR NO KEY UPDATE`; the checks above that depend on state run on the locked row; the insert, the price lookup and the `locked → ordering` promotion happen before commit. The first line of a `locked` meetup also moves it to `ordering` with `orders_locked` still `false` (SC-30). A `PUT`/`DELETE` never changes the stage.
+
+Admin through the registry (base §3.7) keeps working on a locked meetup (SRS Admin row) and is priced by the same function.
+
+## 3. Lock orders — `POST /v1/meetups/{id}/order-lock`
+
+Exactly base §3.9: empty body `{}` (anything else `400`), organizer or Admin, `200` `Meetup` with `orders_locked = true` and `locked → ordering` (`ordering` stays `ordering`; `split`/`settled` stay). Idempotent. Not a Participant → `404`; a Participant who is not the organizer → `403 PERMISSION_DENIED` (SC-29); no café → `409 VENUE_NOT_LOCKED` (SC-28); unknown meetup → `404`. There is no unlock route.
+
+**Amendment 1 (what the frontend sees).** The returned `Meetup` is the whole record with its computed fields, so the page can replace its cached meetup with it and the "Lock orders" button disappears without a second read.
+
+## 4. `GET /v1/meetups/{id}/order-summary`
+
+Base §3.17 stands. This story fixes four details the base left open.
+
+```json
+{ "meetup_id": "m-14", "orders_locked": false, "lines": 6, "drinks_ordered": 8, "order_total": 140000,
+  "going": 5, "people_ordered": 3,
+  "still_to_order": [ { "person_key": "response:r-9", "name": "An", "member": "m-2" } ],
+  "by_person": [ { "person_key": "member:m-2", "name": "Linh", "member": "m-2", "drinks": 2, "amount": 90000 } ],
+  "by_drink":  [ { "item": "mi-1", "name": "Cà phê muối", "m": 3, "l": 1, "qty": 4, "amount": 190000 } ] }
+```
+
+| Field | Definition |
+|---|---|
+| `lines` | Number of `orders` rows of the meetup |
+| `drinks_ordered` | Σ `qty` |
+| `order_total` | Σ `orders.amount` (snapshots; never recomputed from today's menu) |
+| `going` | Responses with `rsvp = going`, **plus 1 for the organizer when the organizer has no response row** (ERD ext. §2 rule 4). This can exceed `counts.going` of the meetup record by that one person; the drinks page uses this one |
+| `people_ordered` | Distinct people in the going set who have at least one line, so `people_ordered ≤ going` always and the "3 / 5" bar never passes 100 % (people with lines who later went Not going are in `by_person` but not here) |
+| `still_to_order` | Going people with no line, in response order, the organizer-without-response last. **Amendment 2:** each entry gains `person_key` (`response:<id>` for a guest, `member:<id>` for a Member) so billing and the page key rows without guessing from the name; `member` is null for a guest. Empty means "Everyone has ordered" (SC-4); its length is the "Still to order" figure (SC-3) |
+| `by_person` | One row per `person_key` with a line; `drinks` = Σ `qty`; `amount` = Σ `amount`; sorted `amount DESC, name ASC, person_key ASC`. `name` = the name on that person's earliest line |
+| `by_drink` | One row per menu item that has a line; `m` / `l` = Σ `qty` at that size; `qty = m + l`; sorted `qty DESC, name ASC, item ASC`. The row's `name` is the item's current name |
+
+`Σ by_person.amount = Σ by_drink.amount = order_total` always (SC-34). With no orders: arrays `[]`, figures `0`, `going` as defined, `still_to_order` = every Going person (SC-33).
+
+Errors: `401`; `404` unknown meetup or one the caller does not take part in. No other error.
+
+## 5. Add to menu — `POST /v1/menu_items` (organizer)
+
+The generic route (base §3.7) with these rules for a non-Admin caller; an Admin keeps the registry's rules (price 0 allowed).
+
+| Field | Type | Required | Constraints |
+|---|---|---|---|
+| `venue` | string | yes | An existing venue id. Frontend sends `meetup.venue` |
+| `name` | string | yes | Trimmed, 1–80 code points |
+| `kind` | enum | no, default `other` | `coffee`, `tea`, `milk_tea`, `other` |
+| `price_m` | integer | yes | 1 … 9 999 999 whole VND (a 0 is `OUT_OF_RANGE`, SC-37) |
+| `price_l` | integer or null | no, default null | null or 1 … 9 999 999; null means "size L is not offered" |
+
+Success `201` + `Location: /v1/menu_items/{id}` → `MenuItem`. It is placed last in the venue's menu (`position`).
+
+| Code | HTTP | Trigger |
+|---|---|---|
+| `UNAUTHENTICATED` | 401 | No session (a Guest token alone is not enough) |
+| `PERMISSION_DENIED` | 403 | The venue was not added by the caller (`venues.created_by` ≠ caller, including seeded venues and venues added by an Admin), or the caller organises no meetup whose `venue` or `venue_options` holds that venue (SC-39) |
+| `NOT_FOUND` | 404 | Unknown `venue` |
+| `VALIDATION_FAILED` | 422 | `name` `REQUIRED`/`TOO_LONG`; `kind` `NOT_ALLOWED_VALUE`; `price_m` `REQUIRED`/`OUT_OF_RANGE`/`INVALID_TYPE`; `price_l` `OUT_OF_RANGE` |
+
+Adding a drink is allowed while orders are locked (it affects no existing line). `PUT`/`DELETE` of a menu item stay `403` for a non-Admin.
+
+## 6. Differences from the mock, and the frontend change each needs
+
+The mock (`lib/mock/drink-orders-pick-drinks-own-order-edit-totals-and.ts`) is unreviewed input. It is right about the rules and the error kinds; it differs in shape in these places. `src/lib/drink-orders.ts` replaces it and keeps `OrderError` and the four failure kinds so the components' `catch` blocks stay.
+
+| Mock | Real | Frontend change |
+|---|---|---|
+| `addOrder(meetupId, who, draft)`, `removeOrder(order, who)` take the viewer | The server takes the identity from the session or `X-Guest-Token`; `who` is never sent | Drop the `who` argument at the call sites. The client adds `X-Guest-Token` from the invite page's stored token (`?me=` / own storage); `credentials: "include"` for members |
+| `saveRecord("orders", {…, member, name, _source})` | `POST /v1/orders` body is only `meetup, item, size, sugar, ice, note, qty` | `member`, `name`, `_source` are not sent (they would be `400 UNKNOWN_FIELD`) |
+| `OrderError("locked" \| "not_going" \| "invalid" \| "forbidden")` | `409 ORDERS_LOCKED` → `locked`; `403` with `details[0].code = NOT_GOING` → `not_going`; any other `403` → `forbidden`; `422`, `404`, `409 VENUE_NOT_LOCKED` → `invalid` | The client maps the envelope to these four; `DrinkPicker`'s `fail()` is unchanged. Network and `500`/`503` surface as `app.drinks.error` |
+| `lockOrders(meetupId, memberId)` | `POST /v1/meetups/{id}/order-lock`, `{}` | Drop `memberId` from the call; replace the cached meetup with the answer |
+| `addMenuItem(meetupId, memberId, {name, priceM, priceL})`, `kind: "other"` | `POST /v1/menu_items` `{venue, name, price_m, price_l}` | Send `meetup.venue`, snake_case prices, `price_l` omitted or `null` when empty; drop `memberId` and `kind` |
+| Size L is always selectable; `unitPrice` falls back to `price_m` when `price_l` is null | `L` without `price_l` is `422` | `DrinkPicker` disables the L button (and never shows `L · …`) when `price_l` is null; `unitPrice`'s fallback is removed |
+| Totals computed in the browser by `lineTotal(o, menuBy[o.item])` at today's menu price; `totalsByPerson` keyed by `member \|\| name` | The line's own `amount`; `person_key` | `Your total`, line prices and "What the group ordered" use `order.amount`. The four figures, "By person" and "By drink" read `order-summary` and stop calling `totalsByPerson` / `totalsByItem` / `orderTotal` (the helpers are deleted when no other page uses them) |
+| `going` and "still to order" counted from the `responses` collection | `order-summary.going`, `still_to_order` | A Member who is only a participant cannot read other people's responses (base §3.7), so the page must not count them itself |
+| Reads from `useCollection("orders" \| "menu_items")` | `GET /v1/orders?meetup=<id>&limit=100` and `GET /v1/menu_items?venue=<id>&limit=100`; the list envelope is `{items,total,page,limit}` | The data story's hooks already speak this envelope. Both lists are bounded (≤ 50 lines per person) but `limit` clamps at 100, so the hook follows `page` until `items.length ≥ total` |
+| A refused save leaves the cart unchanged by not calling `saveRecord` | Same: nothing is written on any non-2xx | None; after a success the page refetches `orders` and `order-summary` (invite page: the invite) |
+| The organizer sees the "Add to menu" form for every café | `403` for a café the organizer did not add | Kept as the SRS draws it (DRNK-005.1); a refused add shows `app.drinks.error`. **Known wart:** on a seeded café the form always fails for a non-Admin. Rejected: a `can_add_menu` flag on the summary, which would hide the form against the SRS wording; to be raised with the owner if the demo shows it |
+
+## 7. Error catalog used by this story (no new code)
+
+| Code | HTTP | `details[].code` | Where |
+|---|---|---|---|
+| `MALFORMED_REQUEST` | 400 | `INVALID_TYPE`, `UNKNOWN_FIELD` | every body route |
+| `UNAUTHENTICATED` | 401 | | no token and no session on orders; no session on summary, menu add |
+| `PERMISSION_DENIED` | 403 | `NOT_GOING` (new use of an existing detail code) | another person's line, Not going, non-organizer lock, venue not yours |
+| `NOT_FOUND` | 404 | | unknown or invisible meetup, line, venue, or item id |
+| `VALIDATION_FAILED` | 422 | `REQUIRED`, `TOO_LONG`, `OUT_OF_RANGE`, `NOT_ALLOWED_VALUE`, `REF_NOT_FOUND`, `TOO_MANY` | order values, menu values |
+| `CONFLICT` | 409 | `ORDERS_LOCKED`, `VENUE_NOT_LOCKED` | create/change/delete when locked; no café |
+| `RATE_LIMITED` | 429 | | sessionless `POST /v1/orders` |
+| `INTERNAL` | 500 | | any failed query, including a deadlock that survives one retry |
+
+**Amendment 3 (rate limit).** Base §2.6 says a route behind "a guest token is never limited" while §3.16 and the story's assumption limit sessionless creates. Resolved: a guest-token create **is** limited, 20 per hour per address (a guest places a handful of lines), a signed-in Member and an Admin are not; `PUT` and `DELETE` are never limited.
+
+**Amendment 4 (lock mode).** Order writes take `FOR NO KEY UPDATE` on the meetup row, not `FOR SHARE` (ERD ext. §3): the in-transaction stage promotion would otherwise deadlock two simultaneous first orders. A `40P01`/`40001` is retried once by the handler before `500 INTERNAL`.
+
+## 8. Traceability
+
+| Requirement | Routes |
+|---|---|
+| DRNK-001 drinks page | `order-summary` §4; `GET /v1/meetups` (selector, base §3.7); lock button §3 |
+| DRNK-002 pick a drink | `GET /v1/menu_items`, invite `menu`, `POST /v1/orders` §2, `DELETE` §2, invite `me.orders` |
+| DRNK-003 own order and lock | `PUT`/`DELETE /v1/orders/{id}` §2, `order-lock` §3, `GET /v1/orders?meetup=` |
+| DRNK-004 totals | `order-summary` §4 |
+| DRNK-005 add a drink | `POST /v1/menu_items` §5 |
+
+| Story criterion | Where it is decided |
+|---|---|
+| SC-3, SC-4, SC-5, SC-8 | §4 (`going`, `people_ordered`, `still_to_order`, `drinks_ordered`, `order_total`, `lines`) |
+| SC-14 | §2 "amount is discarded", ERD ext. §2 rule 1 |
+| SC-15, SC-16 | §2 "Values" |
+| SC-20, SC-23, SC-26, SC-29, SC-30, SC-39, SC-40 | §2, §3, §5 |
+| SC-28 | §3 `VENUE_NOT_LOCKED` |
+| SC-31 … SC-34 | §4 sorting and the equal-sum invariant |
+| SC-36, SC-37 | §5 |
+
+
+<!-- story 8: Split the bill: payments, transfer QR and mark who has paid -->
+# Service contract extension — Split the bill: payments, transfer QR and mark who has paid
+
+Story: `billing` · Requirements BILL-001 … BILL-008 · UI PR #27. Extends the project contract (`_base.md`): same error envelope (§2.3), catalog, identities (§2.2), no `/api` prefix, a failed query is `500 INTERNAL`. The routes already exist there (§3.18 `GET bill`, `split-previews`, `PUT bill`, `PATCH /v1/payments/{id}`, `GET /v1/payments/{id}/qr`; §3.10 `me.payment`; §3.7 `payments`); this file fixes what the base left open, **amends** the points listed in §9 and states the frontend swap. Where this file and the base differ, this file wins for the `billing` routes. No new route and no new error code are added.
+
+## 1. Routes at a glance
+
+| Need | Route | Auth | Defined |
+|---|---|---|---|
+| Page data: figures, people, shares, paid marks (`/bill`) | `GET /v1/meetups/{id}/bill` | Participant, payer, or payment holder (session) | base §3.18, amended §2 |
+| Live shares while the organizer types | `POST /v1/meetups/{id}/split-previews` | organizer or Admin | base §3.18, amended §4 |
+| "Save the split" / "Update the split" | `PUT /v1/meetups/{id}/bill` | organizer or Admin | base §3.18, amended §5 |
+| "Mark paid" / "Mark unpaid" | `PATCH /v1/payments/{id}` | organizer or Admin | base §3.18, amended §6 |
+| Transfer QR of one share | `GET /v1/payments/{id}/qr` | organizer, Admin, the debtor (session or `X-Guest-Token`) | base §3.18, amended §7 |
+| Guest's "What you owe" | `me.payment` of `GET /v1/invites/{code}` + the QR route | code + `X-Guest-Token` | base §3.10, §7 here |
+| The meetup list, the "Who paid the venue" members | `GET /v1/meetups`, `GET /v1/members` | signed in | base §3.7, unchanged |
+| Admin edits in the management area | `PUT /v1/payments/{id}` | Admin | base §3.7, amended §8 |
+| "Add to my calendar" | **no route** — client-side `.ics` | n/a | §9 amendment 7 |
+
+A guest has no access to `/bill`; the guest's whole billing surface is `me.payment` and the QR route.
+
+## 2. `GET /v1/meetups/{id}/bill` — the page's data
+
+Shape of base §3.18, with these **additions** (all additive) and rulings:
+
+```json
+{ "meetup_id": "m-14", "stage": "split", "has_orders": true, "is_saved": true,
+  "bill_total": 500000, "bill_shipping": 20000, "bill_discount": 60000, "bill_tip": 10000,
+  "split_mode": "by_order", "paid_by": "m-2",
+  "payer": { "member": "m-2", "name": "Linh", "has_bank": true },
+  "grand_total": 470000, "paid_so_far": 100000, "still_to_collect": 370000,
+  "people_paid": 1, "people_total": 5,
+  "people": [ { "person_key": "member:m-3", "name": "Tuan", "member": "m-3", "ordered_amount": 90000,
+    "share": 125000, "payment": "p-9", "status": "unpaid", "paid_at": null, "is_payer": false } ] }
+```
+
+| Field | Definition |
+|---|---|
+| `stage` | **Added.** The meetup's stage (`surveying`…`settled`), so the page needs no second read after a save or a mark |
+| `has_orders` | **Added.** `true` when the meetup has at least one order line. When `false` the page shows "Nobody has ordered yet, so there is nothing to split." (BILL-002 AC-7) and "Save the split" is disabled |
+| `is_saved` | `paid_by IS NOT NULL` (ERD ext. §1) |
+| `paid_by`, `payer` | Before a save `paid_by` is `null` and `payer` names the organizer (BILL-001.2); `payer.member` is the member id (**added**: the page needs it to know the viewer *is* the payer and to show the bank form) |
+| `grand_total` | `max(0, bill_total + bill_shipping − bill_discount + bill_tip)` of the **stored** bill |
+| `paid_so_far` | Σ `share` of rows with `status = paid`, **the payer's own row included** (the page shows it as "Paid so far"/"Collected"); `0` before a save |
+| `still_to_collect` | `grand_total − paid_so_far`; before a save, the grand total |
+| `people_paid` / `people_total` | Count of `paid` rows / number of people. Before a save `people_paid = 0` and `people_total` = size of the computed set (it includes the payer) |
+| `people` | Sorted by `name` ascending (accent- and case-insensitive), then `person_key`, so the order does not change when a split is saved or marked. Saved: `share` is the stored amount. Unsaved: the live computation from the stored bill (all `0` for the zero default). `payment`, `status`, `paid_at` are `null` for a person with no row |
+| `people[].person_key` | `member:<id>` / `response:<id>` / `name:<name>` (ERD ext. §2 rule 1) |
+
+**Privacy (BILL-006).** The organizer and Admin get every row. Any other caller gets only their **own** row in `people` (the row whose `member` is the caller) but **all the aggregate figures** — so a debtor still reads "3 of 5 paid" and "Total to split" (SC-5). `payer` carries `has_bank` only; neither the account number, the bank nor the holder is in this response.
+
+Errors: `401 UNAUTHENTICATED` no session (a guest token alone is not enough: `401`); `404 NOT_FOUND` an unknown meetup or one the caller has no part in. A Participant is defined in base §2.2 (organizer, a `responses` row of the caller, a payment of the caller, or the payer; Admin is a participant of every meetup). No `403` exists on this route.
+
+## 3. How the shares are computed (the one place)
+
+`internal/billing` has one pure function `Split(bill, mode, payer, people, typed) → shares`. It is the only implementation: the frontend's `splitBill` is deleted (§10). All arithmetic is integer, with `math/big` for the products (a `pool × weight` can pass 2⁶³).
+
+Let `n` = number of people, `wᵢ` = ordered amount of person `i`, `W = Σ wᵢ`, `pool = max(0, bill_total − bill_discount + bill_tip)`, `grand = max(0, bill_total + bill_shipping − bill_discount + bill_tip)`.
+
+| Mode | Raw share of person `i` (an exact fraction) |
+|---|---|
+| `by_order` | `pool × wᵢ ÷ W + bill_shipping ÷ n`. Needs `W > 0`: otherwise `422 split_mode NOT_ALLOWED_VALUE` |
+| `equal` | `grand ÷ n` |
+| `custom` | the typed amount; no rounding |
+
+For `by_order` and `equal`:
+
+1. Every **non-payer** share is `raw` rounded to the nearest 1 000, ties **up**, exactly: `1000 × ⌊(2·num + 1000·den) ÷ (2000·den)⌋` for `raw = num/den`.
+2. Let `S` = Σ non-payer shares. **If `S > grand`** (rounding up many halves can overshoot: grand 2 000 over 4 people gives three others 1 000 each), repeat until `S ≤ grand`: among non-payers whose share is ≥ 1 000 pick the one with the largest `share − raw` (exact fraction comparison; a tie goes to the smaller `person_key`) and subtract 1 000. *This amends base §3.18 and the shipped `split.ts`, which clamped the payer at 0 and left the shares summing to more than the grand total.*
+3. The payer's share = `grand − S` (≥ 0 by step 2, and **not** necessarily a multiple of 1 000).
+
+Hence Σ shares = `grand` exactly in every mode (BILL-002 AC-9; SC-17). `custom` must sum to `grand` exactly or the save is `422 SHARES_MISMATCH`.
+
+Required table-driven tests (they replace `test/split.test.ts` and `test/bill.test.ts`): SC-9 to SC-12, SC-17, SC-18 (payer ordered nothing, By order and Equal), the overshoot case above, `by_order` with all weights 0, a property test that Σ = grand over random bills for 1–30 people in each mode, and rounding ties (raw 500 → 1 000, raw 1 499 → 1 000, raw 1 500 → 2 000).
+
+## 4. `POST /v1/meetups/{id}/split-previews` — live figures
+
+Auth organizer or Admin (`401`, `404` not a Participant, `403` a Participant who is not the organizer). Body is the body of §5 **without** `confirm_paid_changes`. Nothing is written and no lock is taken.
+
+```json
+{ "grand_total": 470000, "assigned": 470000, "unassigned": 0,
+  "payer": { "member": "m-2", "name": "Linh", "has_bank": true },
+  "people": [ { "person_key": "member:m-3", "name": "Tuan", "member": "m-3", "ordered_amount": 90000,
+    "share": 125000, "payment": "p-9", "status": "unpaid", "paid_at": null, "is_payer": false } ] }
+```
+
+Rulings against base §3.18:
+
+- `payer` is returned (**added**): a draft payer other than the stored one changes which person is the payer row and the `has_bank` that governs the QR frame; the page must not guess it.
+- The people are those of §3 for the **draft** payer, with `payment`/`status`/`paid_at` from storage; a draft payer with no row yet appears with `payment: null`.
+- **`custom` with a sum different from the grand total is not an error here** (`unassigned` is exactly that difference, the page's "n left to give out"). A `shares` omitted entirely, or omitting a person, counts that person as `0`. A stranger in `shares` is `422 SHARES_MISMATCH`, a person twice `422 DUPLICATE`. In `by_order`/`equal` a sent `shares` is accepted and discarded (§2.5 of the base).
+- `by_order` with `W = 0` answers `422 split_mode NOT_ALLOWED_VALUE`, as the save does. The page keeps its last good figures and shows nothing new; it does not call the preview while `has_orders` is `false`.
+- A grand total of `0` is **not** refused (the save refuses it; the page needs the figures to show `0 ₫`).
+
+Latency: the page calls the preview at most once per 250 ms of typing (debounced) and keeps showing the previous shares while a call is in flight, so the table never blanks. Two sums the page does itself, because they are arithmetic on what is typed and must not wait on the network: the grand total (`grandTotal` in `lib/split.ts`, kept) and, in `custom`, `grand − Σ typed` for "n left to give out".
+
+## 5. `PUT /v1/meetups/{id}/bill` — save or update the split
+
+Body, rulings and the transaction are base §3.18 with these changes.
+
+| Field | Constraint (changed ones in bold) |
+|---|---|
+| `bill_total`, `bill_shipping`, `bill_discount`, `bill_tip` | integer, whole VND, `0 … 1 000 000 000 000` (**10¹² each**, ERD ext. §2 rule 8; a larger value is `422 OUT_OF_RANGE`, a float or a string `400 INVALID_TYPE`) |
+| `split_mode`, `paid_by`, `shares`, `confirm_paid_changes` | as the base |
+
+Order of checks (base §2.2): authenticate → decode → load meetup and authorise → validate → state → write.
+
+**State rules (`409 STAGE_NOT_ALLOWED`)** — the base refused only `surveying`. Here a save needs `status ∈ {ordering, split, settled}`: a `surveying` or `locked` meetup has no orders yet. It also needs `has_orders` **or** at least one existing payment row; a meetup with neither answers `409 STAGE_NOT_ALLOWED` (message "Nobody has ordered yet, so there is nothing to split."). Saving does **not** require "Lock orders": the stored shares are a snapshot of the lines at the moment of the save, and the organizer presses "Update the split" to pick up a later change. (Reading the lines and the save take the meetup row lock, ERD ext. §3, so a save never sees half an order.)
+
+**What "paid shares would change" means.** `PAID_SHARES_WOULD_CHANGE` (`409`) is returned, with `details[]` = one `{ "field": "<person_key>", "code": "PAID_SHARES_WOULD_CHANGE" }` per affected person and nothing stored, when `confirm_paid_changes` is not `true` and any of these is true: a row that is `paid` and is **not** the new payer's would get a different `amount`; the **previous** payer's row (paid at once) would become unpaid because `paid_by` changed. The payer's own share changing because others changed is never a reason — their row is paid by definition. With `confirm_paid_changes = true` the amounts are applied, paid marks and `paid_at` stay (rule 6 of the ERD ext.).
+
+Transaction, after the checks (ERD ext. §3): lock the meetup `FOR UPDATE` → read the order weights → read the existing rows `FOR UPDATE` → compute (§3) → `meetups.SaveBill(tx, …)` (bill columns, mode, payer) → insert/update the rows → recount → `meetups.SetStage(tx, split|settled)` → check Σ shares = grand → commit.
+
+Success `200` → the `GET bill` body (§2) of the stored state, `is_saved: true`, `stage` as just set. The page replaces its bill with it, so there is no second read.
+
+| Code | HTTP | Trigger |
+|---|---|---|
+| `UNAUTHENTICATED` | 401 | No session. A **guest token alone** is `403` (§11 rule 1) |
+| `NOT_FOUND` / `PERMISSION_DENIED` | 404 / 403 | Not a Participant / a Participant who is not the organizer or Admin (BILL-003 AC-6; SC-23) |
+| `VALIDATION_FAILED` | 422 | Money field `REQUIRED` / `OUT_OF_RANGE` / `INVALID_TYPE`; `split_mode` `NOT_ALLOWED_VALUE`; `paid_by` `REF_NOT_FOUND`; grand total `0` → `bill_total` `OUT_OF_RANGE` (SC-22); `by_order` with `W = 0` → `split_mode` `NOT_ALLOWED_VALUE`; `custom`: `shares` missing, a stranger, a missing person (`SHARES_MISMATCH`), a duplicate (`DUPLICATE`), more than 100 (`TOO_MANY`), a negative or fractional amount (`OUT_OF_RANGE`), a sum different from the grand total (`SHARES_MISMATCH`) |
+| `CONFLICT` | 409 | `STAGE_NOT_ALLOWED` (above); `PAID_SHARES_WOULD_CHANGE` (above) |
+| `INTERNAL` | 500 | Any failed statement or a failed sum check; the whole transaction is rolled back, nothing is half-saved (SC-24) |
+
+Idempotent: the same body twice stores the same rows and the same paid marks.
+
+## 6. `PATCH /v1/payments/{id}` — mark paid / unpaid
+
+Auth organizer of the payment's meetup or Admin. Body `{ "status": "paid" | "unpaid" }`, required, nothing else (`400 UNKNOWN_FIELD`). Success `200` → `Payment` (base §2.7: `id`, `meetup`, `member`, `name`, `amount`, `status`, `paid_at`, `created_at`, `updated_at`).
+
+Transaction (ERD ext. §3): lock the meetup `FOR UPDATE`, re-read the payment `FOR UPDATE`, set the row — `paid`: `status = 'paid'`, `paid_at = now()` **unless it is already paid** (repeating keeps the first time, SC-29); `unpaid`: `status = 'unpaid'`, `paid_at = NULL` — then recount and `meetups.SetStage`: every row paid → `settled`; a row unpaid while the stage is `settled` → `split` (SC-25, SC-26). The stage moves only when the meetup is in `split` or `settled`. Amount is never changed here.
+
+| Code | HTTP | Trigger |
+|---|---|---|
+| `UNAUTHENTICATED` | 401 | No session |
+| `NOT_FOUND` | 404 | Unknown payment, or its meetup is not visible to the caller |
+| `PERMISSION_DENIED` | 403 | A Participant who is not the organizer or Admin — including the debtor of that very row (SC-28) |
+| `VALIDATION_FAILED` | 422 | `status` missing or not `paid`/`unpaid` (`REQUIRED`, `NOT_ALLOWED_VALUE`) |
+| `CONFLICT` | 409 | `IS_PAYER` — the row is the payer's (`payments.member = meetups.paid_by`); it has no mark button (SC-27) |
+
+**What the page does after it.** The answer is the one row; the page then reads `GET bill` again (one read, because `stage`, `people_paid`, `paid_so_far` and `still_to_collect` all move) and invalidates its cached `meetups` and `payments` collections so the meetup list, the journey bar and the sidebar bell follow.
+
+## 7. `GET /v1/payments/{id}/qr` and the guest's share
+
+Auth, request and the picture are base §3.18; rulings:
+
+- **Who may read** — checked in this order: no identity → `401`; the payment's meetup is not visible to the caller → `404`; the caller is the organizer, Admin, or the debtor (`payments.member` = session member, or `payments.response` = the token's response) → allowed; any other participant → `403 PERMISSION_DENIED` (BILL-006 AC-1). A guest's token for another meetup is `403`.
+- `409 IS_PAYER` for the payer's own row. The page therefore disables "Show QR" on that row (§10).
+- The QR needs the stored share, so it exists only for a person with a payment row. The page disables "Show QR" on a row whose `payment` is `null` (before the first save) and after an edit it shows the QR of the **saved** amount, which is exactly BILL-005.2 and SC-35: a code that differs from what the debtor sees on their own page would be a wrong transfer.
+- Payload: EMV/VietQR (NAPAS 247) as the shipped `lib/vietqr.ts` builds it — tag 00 `01`, tag 01 `12` when the amount is > 0 else `11` (a share of 0 gives a code with no amount), tag 38 → `A000000727` + `QRIBFTTA` with BIN `banks.bin` and account `members.account_no`, tag 53 `704`, tag 54 the amount, tag 58 `VN`, tag 62/08 the memo, CRC-16/CCITT-FALSE. Go port with the existing `vietqr.test.ts` vectors as its tests.
+- Memo: `"<meetup name> <person name>"`, accents folded (`đ → d`), only letters, digits and spaces, **≤ 50 characters**: the person's name is kept whole and the meetup name is cut first (base §3.18). The shipped client cut at 25; the server rule replaces it so the person's name survives a long meetup name (SC-32).
+- Image: `data:image/png;base64,…`, ≥ 400 px square with the 4-module quiet zone, error correction M. Suggested library `github.com/skip2/go-qrcode` (pure Go, MIT); any pure-Go encoder is acceptable. The payload is built in memory and **never** in a response field, a log line or an error message: the account number reaches a debtor only as pixels (BILL-006.2, SC-37).
+- `caption` = `"<holder>, <bank name>"`. `has_bank` is false (and `image`, `caption` null) unless the payer has a bank, an account number and a holder (SC-33).
+- The route is a read: no rate limit for a session or a guest token (base §2.6); the response is `Cache-Control: no-store`.
+
+**Guest's "What you owe" (BILL-008).** `me.payment` of `GET /v1/invites/{code}` (base §3.10) is `{ id, amount, status, payer_name, has_bank }`, `null` when the guest has no row. The guest's row is the one with `response` = their response; a signed-in member opening an invite sees the row with `member` = themself, or with the `response` of their own answer. `payer_name` and `has_bank` come from the meetup's `paid_by`; no bank detail is returned there. The invite card then:
+
+| State | What the page does |
+|---|---|
+| `me.payment` null | No "What you owe" card (SC-43) |
+| `status = unpaid`, `has_bank = true` | Shows `amount` (`join-owed`), "Transfer this to <payer>, then tell them.", and calls `GET /v1/payments/{id}/qr` with `X-Guest-Token` (SC-41) |
+| `status = unpaid`, `has_bank = false` | Shows the amount and the frame "<payer> has not added bank details yet. Ask them to." without calling the QR route (SC-44) |
+| `status = paid` | "Paid. Thank you." and no QR call (SC-42) |
+
+## 8. Generic `payments` routes (base §3.7)
+
+Reads are unchanged: the organizer sees every row of their meetups, a Member only rows with `member` = themself (`GET /v1/payments/{id}` of another's row is `404`, which BILL-006 AC-1 allows as "not returned"), Admin with `scope=all`; a guest has none. `POST` and `DELETE` stay `403`. **Amendment:** an Admin `PUT /v1/payments/{id}` may change `status` and `name`; a `status` change is executed by the same function as §6 (so `paid_at` and the meetup stage stay consistent and `ck_payments_paid_at_matches_status` can never fire), `amount`/`paid_at` in the body are discarded as the base says (§2.5), `meetup`, `member` are not writable. An Admin's unpaid → paid on the payer's own row is refused `409 IS_PAYER` like §6.
+
+## 9. Amendments to the base, in one list
+
+| # | Base said | This story | Why |
+|---|---|---|---|
+| 1 | Each bill money field ≤ 9 007 199 254 740 991 | ≤ 10¹² each | The sum of four such fields passes 2⁵³; the browser would round the grand total |
+| 2 | Payer's share = grand − others, "never below 0" | An overshoot of the others is first walked back in steps of 1 000 (§3 step 2) | The base formula can leave Σ shares > grand, breaking BILL-002 AC-9 |
+| 3 | `STAGE_NOT_ALLOWED` only for `surveying` | Also `locked`, and a meetup with no order line and no payment row | A `locked` meetup has no orders; "Nobody has ordered yet" is the SRS's own sentence |
+| 4 | `bill` shape | Adds `stage`, `has_orders`, `payer.member`; fixes the sort of `people` | The page needs them and would otherwise do a second read or guess |
+| 5 | Preview "errors as the save" | A custom sum ≠ grand is not an error; `payer` is returned | `unassigned` is that difference; the draft payer drives the QR frame |
+| 6 | `PATCH` answers `Payment` | Unchanged; the page re-reads `GET bill` | Keeps the base shape; one extra read of ≤ 100 rows |
+| 7 | §3.11 `GET /v1/invites/{code}/calendar.ics` | **Withdrawn: no route is mounted.** "Add to my calendar" is built in the browser by the shipped `lib/ics.ts` | Every input is public on the invite page and on the meetup page (`chosen_slot`, café name and area, description); the generator is already written and tested (`ics.test.ts`: `DTSTART` = 15:00 GMT+7 as a UTC instant); the guest button and the organizer's button then call one function, so SC-40 ("the same file") holds by construction. A server copy would be a second implementation of the same file. |
+| 8 | Admin `PUT` of payments "all except `amount`/`paid_at`" | `status`/`name` only, through the §6 function | A bare `status` write would leave `paid_at` and the stage wrong |
+| 9 | Memo ≤ 50 | Kept; the shipped client's 25-character cut is dropped | One rule, on the server |
+
+No error code, header, pagination rule or auth mechanism is added.
+
+## 10. The frontend swap and what changes
+
+There is **no mock module** in the UI PR: `/bill` and `JoinPay` read the shipped data layer (`useCollection`, `saveRecord`) and compute in the browser. That layer is evidence of what the screens render, not a contract; read and judged here. The shapes the components receive stay (`BillPerson`, `QrBox`'s label and missing state, `PayersTable`'s props) except where listed. `src/lib/split-the-bill.ts` is the API client (`getBill`, `previewSplit`, `saveSplit`, `markPayment`, `getQr`, a `useBill(meetupId)` hook with `refresh()`), written to the pattern of `drink-orders.ts`.
+
+| UI as built | Real | Frontend change |
+|---|---|---|
+| `BillBody` reads `orders`, `menu_items`, `responses`, `payments`, `banks` and `members` collections | One `GET bill`; the organizer's draft comes from `split-previews`; `members` is still read for the "Who paid the venue" list | Drop the five collection reads; `BillBody` renders `bill.people`. A Member who is only a participant cannot read other people's orders, responses or payments (base §3.7), so the page must not rebuild the set itself |
+| `buildPeople`, `stageAfter` (`lib/bill.ts`) | The server's people and stage | Delete both and their tests; keep `digits`. `BillPerson` becomes `{ id, name, member?, weight }` filled from `people[]` with `id = member ?? person_key` so `mark-paid-<id>` stays `mark-paid-m-3` for a member (SC-27) and `data-record` keeps working |
+| `splitBill` (`lib/split.ts`) | §3 on the server | Delete `splitBill`, `Person`, `Split` and their tests; keep `grandTotal`, `SplitMode`, `Bill` |
+| Save writes each payment, then the meetup | One `PUT bill` | `persist()` becomes one call with `confirm_paid_changes`. The existing dialog condition ("saved and someone other than the payer is marked") sends `true` after the user confirms; otherwise send `false`, and if the server answers `409 PAID_SHARES_WOULD_CHANGE` (somebody was marked meanwhile) open the same dialog and retry with `true`. Any other failure shows the `role="alert"` `saveFailed`. `403` → the "Only the organizer can change the bill." line |
+| `mark` writes a payment, then the meetup | `PATCH` then `GET bill` | Call `markPayment(payment id, status)`; replace the bill with the re-read; on failure the same alert |
+| QR payload built in the browser from the payer's `account_no` and `banks` | `GET /v1/payments/{id}/qr` returns a picture | `QrPanel` drops `bank`, `payloadFor` and `vietqr`; `QrBox` takes `src` (an `<img>` with the same `aria-label`, `data-testid="qr"`) instead of `payload`; the sentence "<name> pays <payer> <amount>" uses the stored `share`; the caption uses `caption`; the missing frame, `BankForm` for the viewer who is the payer (`payer.member === viewer`) and the "Add bank details on your account" link stay and key on `has_bank` |
+| "Show QR" on every row, from the live split | The route needs a stored row and refuses the payer's own | Disable "Show QR" when `payment` is `null` and on the payer's row. After `BankForm` saves, refetch the QR |
+| `JoinPay` finds its row among `payments`, `members` and `banks` collections | `me.payment` + the QR route with `X-Guest-Token` | `JoinPay` takes `me.payment` from the invite payload (the invite page's one read) and fetches the QR only for an unpaid row with `has_bank` |
+| `JoinCalendar`/`MeetupDetail` build the file from `meetup`, `venue` | Same function, data from the invite payload (`meetup.chosen_slot`, `venue.name/area`, `description`) or the meetup record | None to `lib/ics.ts` (kept, with its test). Only the source of `meetup`/`venue` changes with the invite story |
+| `lib/vietqr.ts`, `lib/qr.ts` and their tests | Go port | Delete after the swap when nothing else imports them (`vietQrPayload`, `qrMatrix` are used only by `QrPanel`, `QrBox`, `JoinExtras`); the vectors move to Go |
+| Money inputs unbounded | ≤ 10¹² | `maxLength={13}` on the four money inputs; the digit filter is unchanged (SC-8) |
+| A non-organizer sees every person | Only their own row (BILL-006) | The empty sentence "Nobody has ordered yet…" shows when `has_orders` is `false`, never because `people` is short; the rest of the page needs no change |
+| Custom mode starts from the live split | Start from `people[].share` (the stored amounts when saved, the preview otherwise) | `chooseMode("custom")` seeds `custom` from the latest `people[].share` |
+| Failed save partly written (payments, then meetup) | One transaction | The `persist()` comment about write order is deleted; SC-24 holds by construction |
+
+## 11. Notes that bind both sides
+
+1. **Identity on billing writes.** `X-Guest-Token`, when present, wins over the cookie (base §2.2), and a guest can never be the organizer. The billing client for `/bill` therefore **never sends `X-Guest-Token`**; only the invite page's QR call does.
+2. **Time.** `paid_at` is an Instant written with `+07:00` (base §2.1); `Date` display uses the shipped Vietnam-time helpers.
+3. **Money.** JSON integers, never floats; `formatPrice` on screen.
+4. **No online payment.** Nothing in this story contacts a bank or a gateway; the QR is a picture of a payload built locally. No credentials, no `request_secret`.
+5. **After launch.** The Google Calendar event and email invites stay in `<AfterLaunch>`; this story builds none of it.
+
+## 12. Error catalog used (no new code)
+
+| Code | HTTP | `details[].code` | Where |
+|---|---|---|---|
+| `MALFORMED_REQUEST` | 400 | `INVALID_TYPE`, `UNKNOWN_FIELD` | `PUT bill`, previews, `PATCH` |
+| `UNAUTHENTICATED` | 401 | | no session on `bill`, previews, `PUT`, `PATCH`; no identity on the QR |
+| `PERMISSION_DENIED` | 403 | | a Participant who is not the organizer/Admin on a write; another person's QR |
+| `NOT_FOUND` | 404 | | unknown or invisible meetup or payment |
+| `VALIDATION_FAILED` | 422 | `REQUIRED`, `INVALID_TYPE`, `OUT_OF_RANGE`, `NOT_ALLOWED_VALUE`, `REF_NOT_FOUND`, `SHARES_MISMATCH`, `DUPLICATE`, `TOO_MANY` | bill fields, mode, payer, shares, mark status |
+| `CONFLICT` | 409 | `STAGE_NOT_ALLOWED`, `PAID_SHARES_WOULD_CHANGE`, `IS_PAYER` | save, mark, QR |
+| `INTERNAL` | 500 | | any failed query or a failed sum check |
+
+## 13. Traceability
+
+| Requirement | Routes |
+|---|---|
+| BILL-001 enter the bill | `GET bill` §2 (figures, `has_orders`, `stage`), `GET /v1/meetups` (selector), `GET /v1/members` (payer list) |
+| BILL-002 how to split | §3, `split-previews` §4, `PUT bill` §5 |
+| BILL-003 save the split | `PUT bill` §5 |
+| BILL-004 who pays what, mark paid | `GET bill`, `PATCH` §6 |
+| BILL-005 transfer QR | `GET qr` §7 |
+| BILL-006 who may read | `bill` privacy §2, §7 read rule, generic reads §8 |
+| BILL-007 add to my calendar | none: `lib/ics.ts` (amendment 7) |
+| BILL-008 your share on the invite page | `me.payment` and `GET qr` §7 |
+
+| Story criterion | Where it is decided |
+|---|---|
+| SC-1, SC-15 | `has_orders` §2; `STAGE_NOT_ALLOWED` message §5 |
+| SC-2, SC-3 (grand total) | `grandTotal` in the browser §4; `grand_total` §2 |
+| SC-4, SC-23, SC-28 | §5, §6 `403`; the page's read-only state from `meetup.organizer` |
+| SC-5, SC-6, SC-25, SC-26 | `people_paid`/`people_total`/`paid_so_far`/`still_to_collect` §2; stage rule §6 |
+| SC-7, SC-8, SC-30 | frontend only (selector, digit filter, custom inputs) |
+| SC-9 … SC-12, SC-17, SC-18 | §3 and its required tests |
+| SC-13, SC-14 | `unassigned` §4 and the page's `grand − Σ typed` |
+| SC-16 | "`shares` discarded outside `custom`" §4, §5 |
+| SC-19 … SC-22 | §5 (stage, rows, payer paid, confirmation, grand total 0) |
+| SC-24 | one transaction §5; `INTERNAL` rolls back |
+| SC-27, SC-29 | `IS_PAYER`, `paid_at` §6 |
+| SC-31 … SC-35 | §7 (amount, memo, `has_bank`, saved amount) |
+| SC-36, SC-37 | §2 privacy, §7 read rule, §7 no text |
+| SC-38 … SC-40 | amendment 7 (`lib/ics.ts`) |
+| SC-41 … SC-44 | §7 guest table |
+
+
+<!-- story 9: Habits: meetup history and basic personal stats -->
+# Services — Habits: meetup history and basic personal stats
+
+Story: `docs/habits/stories/habits-meetup-history-and-basic-personal-stats.md` · Requirements: HAB-001 … HAB-004 · UI PR #30 · **Extends** `_base.md` §3.19 (`GET /v1/habits/stats`, `GET /v1/habits/history`); the cross-cutting rules (§2: errors, auth, shapes, pagination) apply unchanged and are not restated. Where this file and §3.19 differ, this file wins.
+
+Two endpoints, both read-only, both already named in §3.19. **No new route, no new error code, no new table.** This file fixes what §3.19 left open (§2–§5), lists the departures from the UI's mock (§6) and states the frontend swap (§7).
+
+Paths are written as the backend mounts them: `/v1/...`, no `/api` prefix (the browser calls `/api/v1/habits/...`); a failed query is `500 INTERNAL`, not `UNAVAILABLE`.
+
+## 1. Common to both endpoints
+
+| Aspect | Decision |
+|---|---|
+| Method | `GET` only. Any other method → `405` from the mux. |
+| Auth | **Member** session cookie, identified exactly as `GET /v1/overview` identifies it. No session, an ended session, or a request carrying only `X-Guest-Token` (a Guest is not a Member) → `401 UNAUTHENTICATED`. Admin and Organizer are treated alike; there is no `403` and no `404`: the resource is the caller's own aggregate. |
+| Scope | The caller's meetups: those they **organise** or have a `responses` row in (`member` = them) — ERD file §2 #1. **An Admin gets their own scope too**, not "every meetup" (ERD file §2 #2). The scope comes from the session only: **no endpoint takes a member id, an organizer or a meetup id**. |
+| Query string | `stats`: none accepted. `history`: only `page`, `limit`, `sort`. Any other name (`?member=m-2`, `?organizer=…`, `?id=…`, a misspelt `pagee`) → `422 VALIDATION_FAILED`, `details[0] = {field: <name>, code: "UNKNOWN_FIELD"}`, and nothing is read. This is how "Organizer A requesting B's meetups by id gets none of them" (SC-25) holds even for a hand-made call. |
+| Body | None. |
+| Order of checks | authenticate (`401`) → query-string check (`422`) → compute (`500` on a failed statement). |
+| Caching | `Cache-Control: no-store`. A payment marked in another tab shows on the next request; no ETag, no server cache. |
+| Clock | No "today" is involved. Every hour is read from the stored Vietnam wall-clock text (ERD file §2 #5), never from the server's UTC clock and never through a zone. |
+| Consistency | One `REPEATABLE READ READ ONLY` transaction per request. The two endpoints are separate requests and may disagree for the instant between them; the page does not depend on them agreeing. |
+| Latency | p95 ≤ 1 s for `stats` at 500 meetups (HAB §6), on a local database. |
+| Logging | The §7 line of the project (request id, route pattern, status, duration, member id). A failed statement logs its cause at error level with the request id; the body carries only `INTERNAL`. Names of people and amounts are not logged. |
+
+## 2. `GET /v1/habits/stats`
+
+**Traces to** HAB-001, HAB-002, HAB-003.
+
+### Response `200`
+
+```json
+{
+  "meetups_together": 3,
+  "usual_start_hour": 15,
+  "favourite_venue": { "venue": "v-3", "name": "Cà phê Muối", "visits": 3 },
+  "most_ordered": { "item": "mi-1", "name": "Cà phê muối", "orders": 7 },
+  "free_hours": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,0,0,1,0,0,0,0],
+  "venues": [ { "venue": "v-3", "name": "Cà phê Muối", "meetups": 3 } ],
+  "top_drinks": [ { "item": "mi-1", "name": "Cà phê muối", "orders": 7 } ],
+  "payers": [ { "name": "An", "member": "m-5", "times_paid": 2, "still_owes": 70000 } ]
+}
+```
+
+### Fields
+
+| Field | Type | Nullable | Rule |
+|---|---|---|---|
+| `meetups_together` | integer ≥ 0 | no | Scope meetups with `status` `split` or `settled` (SC-1). `0` with none; the page then draws "—" (the mock's `viewOf` already maps `0` to "—"). |
+| `usual_start_hour` | integer 0–23 | yes | The commonest hour of `chosen_slot` over the scope's meetups that have one; a tie goes to the **earlier** hour (SC-2). `null` with none. Hour = characters 12–13 of the stored text; the page writes it `HH:00`. |
+| `favourite_venue` | `{venue, name, visits}` | yes | The café with the most scope meetups (`visits`, SC-3); ties by lower-cased name, then name, then id. `null` when no scope meetup has a venue. |
+| `most_ordered` | `{item, name, orders}` | yes | The drink (menu item) with the most cups, `orders` = `Σ qty` (SC-4); ties as above. `null` with no order line. |
+| `free_hours` | integer[24] | no | Index = hour of day in Vietnam time; value = ticked free slots in that hour over the scope's responses **plus** the scope's meetups whose `chosen_slot` is in that hour (ERD file §2 #5, #6; SC-8, SC-9, SC-10). Always exactly 24 entries; zeros for empty hours. |
+| `venues[]` | `{venue, name, meetups}` | no | Café → number of scope meetups, descending, ties as above, **at most 10**. `[]` with none. The ring's segment sizes (SC-11). |
+| `top_drinks[]` | `{item, name, orders}` | no | Drink → cups, descending, ties as above, **at most 10** (SC-13). `[]` with none. |
+| `payers[]` | `{name, member, times_paid, still_owes}` | no | One row per person (ERD file §2 #9, #10) who either paid the venue in a scope meetup (`times_paid` ≥ 1) or has unpaid shares worth more than 0 ₫ in meetups the caller organised or paid for (`still_owes` > 0). Sorted by `still_owes` descending, then `times_paid` descending, then lower-cased name, then name; **at most 20**. `[]` with none. |
+| `payers[].member` | string | **yes** | The member id, **`null` for a person known only by name** (a guest, or a deleted member's share). *Departure from §3.19, which showed a string; see §6 #1.* |
+| `payers[].times_paid` | integer ≥ 0 | no | Scope meetups whose `paid_by` is that member; `0` for a name-only person (SC-14). |
+| `payers[].still_owes` | Money | no | Σ unpaid `payments.amount` of that person in meetups the caller **organised or paid for**; a debt in any other meetup is excluded (SC-15, SC-16). `0` for a person who only paid the venue (SC-17). The payer's own row is paid at once, so a payer does not owe themself. |
+
+A caller with no history gets `meetups_together: 0`, `usual_start_hour: null`, `favourite_venue: null`, `most_ordered: null`, 24 zeros and three empty arrays (SC-5). All five `Money` and count values are JSON integers, never floats.
+
+The 10/10/20 caps bound the answer; the **first** row of each list is always the true leader, so the four figures never depend on a cap.
+
+### Errors
+
+| Code | HTTP | Trigger |
+|---|---|---|
+| `UNAUTHENTICATED` | 401 | No session, ended session, or a Guest token only (SC-28). The shell then sends the visitor to `/sign-in` |
+| `VALIDATION_FAILED` | 422 | Any query parameter (`UNKNOWN_FIELD`) |
+| `INTERNAL` | 500 | A failed statement; the frontend draws figures "—" and the history with no rows (SC-29) |
+| `UNAVAILABLE` | 503 | The database refused the connection, or the process is draining |
+
+## 3. `GET /v1/habits/history`
+
+**Traces to** HAB-004. The list envelope is the project's (§2.4): `{items, total, page, limit}`.
+
+### Query
+
+| Name | Default | Rule |
+|---|---|---|
+| `page` | `1` | Integer ≥ 1. `0`, negative → `422` `page` `OUT_OF_RANGE`; not an integer (`abc`, `1.5`, empty-but-present is treated as absent) → `422` `page` `INVALID_TYPE`; larger than 1 000 000 → `422` `page` `OUT_OF_RANGE` (keeps `OFFSET` far from overflow). |
+| `limit` | `8` | Integer ≥ 1. `0`, negative → `422` `limit` `OUT_OF_RANGE`; non-integer → `422` `limit` `INVALID_TYPE`; **above 100 is clamped to 100 and the answer's `limit` says 100** (§2.4). The page sends `8` explicitly (HAB-004.1). |
+| `sort` | `-date` | One of `date`, `name`, `total`, optionally `-`-prefixed for descending. Anything else (`venue`, `-status`, `date,name`, `;drop`) → `422` `sort` `UNKNOWN_FIELD`; `sort` given twice → `422` `sort` `TOO_MANY`. Names are matched against a Go registry; a request value never reaches the `ORDER BY` text. The tiebreaker is always `id` ascending. |
+
+### Response `200`
+
+```json
+{ "items": [
+    { "id": "m-14", "date": "2026-12-30", "name": "Friday coffee", "venue_name": "Cà phê Muối",
+      "paid_by_name": "Linh Nguyen", "total": 470000, "status": "settled" },
+    { "id": "m-15", "date": "2026-12-27", "name": "Sunday drinks", "venue_name": null,
+      "paid_by_name": null, "total": null, "status": "surveying" } ],
+  "total": 11, "page": 1, "limit": 8 }
+```
+
+| Field | Type | Nullable | Rule |
+|---|---|---|---|
+| `items[].id` | string | no | The meetup id; the page links the name to `/meetups/{id}` (SC-23). The caller is a participant of every row, so the meetup page opens. |
+| `items[].date` | LocalDate | no | `meetups.date`, Vietnam calendar day. |
+| `items[].name` | string | no | `meetups.name`. |
+| `items[].venue_name` | string | yes | The locked café's name; `null` until the venue is locked (drawn empty). |
+| `items[].paid_by_name` | string | yes | The payer's name; `null` until a split is saved. |
+| `items[].total` | Money | yes | **The grand total** (`max(0, bill_total + bill_shipping − bill_discount + bill_tip)`) **when a split is saved** (`paid_by` set); otherwise `null`, drawn "—" (SC-19, SC-20; ERD file §2 #3, #4). |
+| `items[].status` | enum | no | `surveying`, `locked`, `ordering`, `split`, `settled`. |
+| `total` | integer ≥ 0 | no | The real number of the caller's meetups, independent of `page` and `limit`. |
+| `page`, `limit` | integer | no | Echoed; `limit` after clamping. |
+
+- **Default order**: `-date` — newest day first, then `id` ascending (SC-18). With 11 meetups, `page=1` returns 8 items and `page=2` returns 3 (SC-18).
+- **Sorting is the server's** (SC-22): `total` and `name` order the whole set, not the page. NULL totals sort as the lowest value (ERD file §2 #13).
+- **A page past the last** → `200`, `items: []`, the real `total`, the requested `page` echoed (SC-26). The page's own effect steps back onto the last page.
+- **No history** → `200`, `items: []`, `total: 0` (SC-21): the page draws the empty state.
+- **Only the caller's meetups** are ever listed (SC-25, SC-7).
+
+### Errors
+
+| Code | HTTP | Trigger |
+|---|---|---|
+| `UNAUTHENTICATED` | 401 | As §2 (SC-28) |
+| `VALIDATION_FAILED` | 422 | `page` / `limit` (`OUT_OF_RANGE`, `INVALID_TYPE`), `sort` (`UNKNOWN_FIELD`, `TOO_MANY`), any other query name (`UNKNOWN_FIELD`) |
+| `INTERNAL` | 500 | A failed statement (SC-29) |
+| `UNAVAILABLE` | 503 | Refused connection / draining |
+
+## 4. Differences from §3.19
+
+| # | §3.19 said | This file | Why |
+|---|---|---|---|
+| 1 | `payers[].member`: `"m-5"` | `string \| null` (null for a name-only person) | A guest's or a deleted member's share has no member id; an empty string would be a magic value the page must remember to test. |
+| 2 | `payers` uncapped, ties by name | Capped at 20; ties `still_owes`, `times_paid`, name | One organiser over years meets hundreds of people; the card is a table without paging. |
+| 3 | `venues`/`top_drinks` ties "by name" | Ties by lower-cased name, then name, then id, resolved in Go | Stable under any database collation (the story's tie assumption). |
+| 4 | "Scope = meetups the caller organises or has a response in" | Same; **an Admin's scope is their own**, not "every meetup" | Base §2.2's "Admin is a participant of every meetup" would make an Admin's habits the platform's. |
+| 5 | `422 UNKNOWN_FIELD` for a bad `sort` only | Every unknown query name is `422 UNKNOWN_FIELD`; `page`/`limit`/`sort` have the detail codes of §3 | One rule for a misspelt or hostile parameter (SC-25). |
+| 6 | History sorting of NULL totals unstated | NULL is the lowest value | The mock does the same; the order is then total and explicit. |
+| 7 | `meetups_together` "meetups in `split` or `settled`" | Unchanged | — |
+
+## 5. Rulings on points the story left open
+
+| Question | Ruling |
+|---|---|
+| "What you order most": the caller's own orders or the group's? | The **group's**: every order line of the caller's meetups (the SRS open question's default, and the one the chart titles — "your group" — assume). Cups (`Σ qty`), not lines. |
+| Does a not-yet-held meetup count as a "visit"? | Yes, once its café is locked: §3.19 counts "meetups with that `venue`" and SC-3/SC-11 state no stage condition. "Meetups together" is the one figure that needs a stage (`split`/`settled`). |
+| A person who paid the venue in a meetup the caller only answered | Counted in `times_paid` (scope = organised or answered) but their debts there are not (SC-14 vs SC-16). |
+| Two same-named people with no account | One row (grouped by lower-cased name): the page cannot tell them apart and neither can the payments. |
+| A malformed slot stored by an Admin edit | Skipped, never an error (ERD file §2 #5). |
+
+## 6. Departures from the mock, and what changes in the frontend
+
+The mock (`lib/mock/habits-meetup-history-and-basic-personal-stats.ts`) and `lib/habits.ts` were read and judged, not assumed. They match §3.19 almost everywhere; the differences:
+
+| # | Difference | Decision | Frontend change |
+|---|---|---|---|
+| 1 | Mock `payers[].member` is always a string; real answers can be `null` | `string \| null` (§4 #1) | In `HabitStats` change `member: string` to `member: string \| null`. `viewOf` already writes `key: p.member \|\| p.name`, so nothing else moves. |
+| 2 | Mock returns history only for two e-mail addresses and an empty page for everyone else | The server scopes by session; nothing in the request names the person | The `email` argument disappears from the two calls; `useViewer()?.email` stays only as the dependency that re-fetches when another person signs in. |
+| 3 | Mock history is never past the end and never fails | Past the end → `200` empty with the real total; a failure → `401`/`422`/`500` | None: `Habits.tsx` already steps back from an empty page and the hooks already draw "—" / no rows on any rejection (SC-29). |
+| 4 | Mock `limit` is echoed unclamped | Clamped at 100 | None: the page asks for 8. |
+| 5 | Mock hands `venues`, `top_drinks` uncapped | Capped at 10 | None: `ProgressRows` and `RingChart` take any length. |
+| 6 | Mock's 5 payers | Up to 20 | None. |
+
+Everything else in `lib/habits.ts` (field names, nesting, `HistoryRow`, `HistoryPage`, `viewOf`) is unchanged: **the swap is the two exported fetch calls plus one type line.**
+
+## 7. Frontend swap (Dev, backend step)
+
+| File | Change |
+|---|---|
+| `src/lib/habits.ts` | Remove the import of the mock. `fetchStats` becomes `GET /api/v1/habits/stats`; `fetchHistory` becomes `GET /api/v1/habits/history?page=&limit=&sort=` (`encodeURIComponent` on each value), both through the shared API client with `credentials: "include"`. A non-2xx answer rejects, so the existing `.catch` draws figures "—" and a history with no rows. A `401` also reaches the session guard, which sends the visitor to `/sign-in` (SC-28; the guard is the auth story's, nothing new is built here). Keep `track()` around both calls. Change `member: string` to `member: string \| null` in `HabitStats.payers`. |
+| `src/lib/mock/habits-meetup-history-and-basic-personal-stats.ts` | **Deleted.** |
+| Components, `Habits.tsx`, `content.json`, `theme.css`, `index.css`, `App.tsx` | Untouched. |
+
+`lib/stats.ts` helpers that `Habits` no longer uses stay: the overview story reads that file.
+
+## 8. Non-functional
+
+| Aspect | Target and how it is met |
+|---|---|
+| p95 ≤ 1 s for `stats` at 500 meetups | Four statements over one person's rows, all reached through the scope's existing indexes (ERD file §3.1); the fold is in memory over ≤ 500 narrow rows. Verified by a Go test that seeds 500 meetups with ~6 responses, ~8 orders and ~6 payments each in the test database and asserts a generous 1 s wall time (not a tuned figure). |
+| Money | Whole VND `int64`; no floats anywhere. |
+| Security | The scope is the session's member id and nothing else; no query value, header or body reaches SQL except as a `$n` value, and `sort` only through the registry; unknown parameters are refused; Guest tokens are not accepted; nothing private (email, bank detail, reminder contact) is selected, so none can be returned. Names that appear are those the caller can already read in their own meetups. |
+
+## 9. Test mapping (for TestLead and Dev)
+
+| SC | Level | What proves it |
+|---|---|---|
+| SC-1 … SC-6, SC-8 … SC-11, SC-13 … SC-17, SC-19, SC-20 | Go unit, table-driven over `fold(...)` and the history row builder | No database: the rows are the Given of each SC (`2026-12-30T00:30` → hour 0 for SC-10; debts of 50.000 and 20.000 → `70000` for SC-15; a debt outside organised/paid-for meetups is not in the `debts` input of the fold's test but is proved by the integration test below) |
+| SC-7, SC-16, SC-18, SC-22, SC-25, SC-26, SC-28 (API half) | Go integration against `TEST_DATABASE_URL` | Two organizers' meetups, 11 meetups for one caller (8 + 3 rows, newest first), a sort per key, `?member=` → 422, a page past the end, no cookie / guest token only → 401, a debt of B in a meetup A neither organised nor paid for is absent |
+| SC-5 | Go integration + unit | A member with no meetups: nulls, 24 zeros, empty arrays; history `items: []`, `total: 0` |
+| SC-12, SC-21, SC-23, SC-24, SC-27, SC-28 (UI half), SC-29 | Frontend tests and the running story | Already written against the data layer's shape; SC-29 mocks a rejected `fetch` and expects "—" figures and a history with no rows |
+| Performance (HAB §6) | Go test | The 500-meetup seed and a 1 s bound |
+
+
+<!-- story 10: Overview dashboard and admin platform figures -->
+# Services — Overview dashboard and admin platform figures
+
+Story: `docs/overview/stories/overview-dashboard-and-admin-platform-figures.md` · Requirements: OVER-001, OVER-002, OVER-003 · **Extends** `services.md` §3.19; the cross-cutting rules (§2: errors, auth, shapes) apply unchanged and are not restated.
+
+Two endpoints, both read-only, both already named in §3.19. This file **amends** their shapes (three additions, listed in §3) and fixes everything §3.19 left open. Where this file and §3.19 differ, this file wins.
+
+Paths are written as the backend mounts them: `/v1/...`, no `/api` prefix.
+
+## 1. Common to both endpoints
+
+| Aspect | Decision |
+|---|---|
+| Method | `GET` only. Any other method → `405` from the mux (no body contract). |
+| Query string | **None accepted.** Any query name (`?member=m-2`, `?pagee=1`) → `422 VALIDATION_FAILED`, `details[0] = {field, code: "UNKNOWN_FIELD"}`, per §2.4. No endpoint takes a member id: the scope is always the session's (SC-9). |
+| Body | None. |
+| Caching | `Cache-Control: no-store`. A figure changed in the database shows on the next request (SC-11); no ETag, no server cache. |
+| Clock | "Today" and every month come from `internal/bizclock` (Vietnam), never `time.Now()` in UTC and never a browser zone (SC-10). |
+| Consistency | Each request reads in one `REPEATABLE READ READ ONLY` transaction (ERD §3), so figures of one response agree. |
+| Pagination | None: both answers are bounded (≤ 12 months, ≤ 5 rows, ≤ 10 names, five stages). The §2.4 envelope does not apply; the body is the object itself. |
+| Latency | p95 ≤ 1 s at 1,000 meetups on a local database (SC-37). |
+| Logging | The §7 line (request id, route pattern, status, duration, member id). A failed query logs its cause at error level with the request id; the body carries only `INTERNAL` (SC-36). |
+
+## 2. `GET /v1/overview` — the organizer's figures
+
+**Traces to** OVER-001, OVER-002, SITE-001.3. **Auth** Member session (cookie). Scope = meetups the caller **organises** (`meetups.organizer = session member`). An Admin calling it gets their own meetups, not the platform's (story: "Admin's `/` shows only their own"). A request with only an `X-Guest-Token` is a Guest, not a Member → `401`.
+
+### Response `200`
+
+```json
+{
+  "upcoming": { "count": 2, "next": { "id": "m-14", "name": "Friday coffee", "date": "2026-12-30" } },
+  "answers": { "answered": 6, "invited_n": 8, "percent": 75 },
+  "total_to_split": 770000,
+  "still_to_collect": 200000,
+  "not_paid": { "count": 2, "names": ["Chi", "Nam"] },
+  "spending": [ { "month": "2026-10", "amount": 400000 }, { "month": "2026-11", "amount": 800000 } ],
+  "next_meetup": {
+    "id": "m-14", "name": "Friday coffee", "invite_code": "K3F9X2M8QAZB",
+    "date": "2026-12-30", "time": "15:00", "chosen_slot": null, "venue_name": null,
+    "going": 3, "not_going": 1, "no_answer": 1, "invited_n": 5
+  },
+  "in_progress": [ { "id": "m-14", "name": "Friday coffee", "status": "surveying" } ],
+  "stage_counts": { "surveying": 1, "locked": 0, "ordering": 0, "split": 0, "settled": 3 }
+}
+```
+
+### Fields
+
+| Field | Type | Nullable | Rule |
+|---|---|---|---|
+| `upcoming.count` | integer ≥ 0 | no | Meetups with `date >= today` (Vietnam) **and** `status <> 'settled'` (SC-1, SC-10). A meetup dated today counts. |
+| `upcoming.next` | `{id, name, date}` | yes | The first upcoming meetup ordered by `date`, then `COALESCE(chosen_slot, slots[1], '')`, then `id`. `null` when `count` is 0 (SC-2). `date` is a LocalDate; the frontend writes `30/12/2026`. |
+| `answers.answered` | integer ≥ 0 | no | Σ `count(responses)` over the caller's **unsettled** meetups, **including past-dated ones** (the rule is "not settled", not "upcoming"; OVER-001.2). |
+| `answers.invited_n` | integer ≥ 0 | no | Σ `GREATEST(invited, count(responses))` per unsettled meetup (SC-3, SC-4). |
+| `answers.percent` | integer 0–100 or above | no | `round(100 × answered ÷ invited_n)`, half up, integer arithmetic; `0` when `invited_n = 0` (SC-5). Never above 100: `invited_n ≥ answered` by construction. |
+| `total_to_split` | Money | no | Σ grand total of the caller's meetups with a saved split (`paid_by IS NOT NULL`), every stage (SC-6). |
+| `still_to_collect` | Money | no | Σ `payments.amount` where `status = 'unpaid'` in those meetups. The sum is over **all** unpaid rows, not the ten names. |
+| `not_paid.count` | integer ≥ 0 | no | Number of unpaid `payments` rows (SC-7). A person unpaid in two meetups counts twice; their name appears once. |
+| `not_paid.names` | string[] ≤ 10 | no | Distinct `payments.name` of those rows, case-insensitively alphabetical (`strings.ToLower`, then the exact string), at most 10. `[]` when everyone has paid (SC-8). |
+| `spending[]` | `{month: "YYYY-MM", amount: Money}` | no | Grand totals of saved splits grouped by `left(date, 7)`, ascending, the latest 12 months that have any (SC-13, SC-14). `[]` with none. |
+| `next_meetup` | object | yes | `upcoming.next` in detail; `null` when there is none (SC-19). |
+| `next_meetup.invite_code` | string | no | For the sidebar's invite card (`site`). Stored code as is (12 characters for app-made meetups, shorter for seed codes). |
+| `next_meetup.time` | `"HH:mm"` | no | `chosen_slot[12:16]`, else the first slot's, else `"00:00"` (ERD §2 #6). |
+| `next_meetup.chosen_slot` | LocalDateTime | yes | **Added by this story.** The locked slot, `null` until the time is locked. The Reminders card needs it (SURV-008): it shows "waiting for a locked time" while `null` and the schedule once set. |
+| `next_meetup.venue_name` | string | yes | The locked venue's name; `null` while none is locked (the page then reads "venue not locked yet", SC-18). |
+| `next_meetup.going`, `not_going` | integer ≥ 0 | no | Counts of `responses.rsvp` for that meetup. |
+| `next_meetup.no_answer` | integer ≥ 0 | no | `GREATEST(0, invited_n − going − not_going)` (SC-15). |
+| `next_meetup.invited_n` | integer ≥ 0 | no | `GREATEST(invited, count(responses))` for that meetup. |
+| `in_progress[]` | `{id, name, status}` ≤ 5 | no | Unsettled meetups ordered like `upcoming.next` (`date`, slot, `id`; **past-dated unsettled ones included**, they still need attention), at most 5; then, only if fewer than 5, the caller's latest settled meetup by `date` desc, then `id` (`status: "settled"`, drawn "Complete!") (SC-16, SC-17). |
+| `stage_counts` | `{surveying, locked, ordering, split, settled}` integers | no | Count over **all** the caller's organised meetups; all five keys always present, `0` when empty (SC-17 legend). Meetups the caller only answered are not counted here (unlike `GET /v1/meetup-stages`). |
+
+A caller with no meetups gets: `upcoming {0, null}`, `answers {0, 0, 0}`, money `0`, `not_paid {0, []}`, `spending []`, `next_meetup null`, `in_progress []`, all five stage counts `0` (SC-34).
+
+### Errors
+
+| Code | HTTP | Trigger |
+|---|---|---|
+| `UNAUTHENTICATED` | 401 | No session, ended session, or a Guest token only. The shell then sends the visitor to `/sign-in` |
+| `VALIDATION_FAILED` | 422 | Any query parameter (`UNKNOWN_FIELD`) |
+| `INTERNAL` | 500 | A failed query (logged with the request id; the body says only that something went wrong) |
+| `UNAVAILABLE` | 503 | The database refused the connection or the process is draining |
+
+No `403`: every Member may read their own figures. No `404`: the resource is the caller's own aggregate, which always exists.
+
+## 3. Differences from §3.19 and from the mock
+
+The mock (`lib/mock/overview-dashboard-and-admin-platform-figures.ts`) was read and judged, not assumed. It matches §3.19 almost everywhere; the differences, and what each changes in the frontend:
+
+| # | Difference | Decision | Frontend change |
+|---|---|---|---|
+| 1 | `next_meetup.chosen_slot` is in the mock and in `lib/overview.ts`, missing from §3.19 | **Added** to the contract (above) | None. `NextMeetup.chosen_slot: string \| null` is already right. |
+| 2 | `next_meetup.invite_code` is in §3.19, absent from the mock's `NextMeetup` | Kept (the sidebar's card reads it) | Add `invite_code: string` to `NextMeetup` in `lib/overview.ts`; the page ignores it. Additive. |
+| 3 | `GET /v1/admin/overview` returns `active_organizers`, `responses`, `orders` (OVER-003.4); the mock's `AdminFigures` omits them | Kept; defined in §4 | Add the three `number` fields to `AdminFigures`; nothing renders them (the design draws no card for them). |
+| 4 | The mock's `meetups_per_month` is uncapped | Capped at the latest 12 months that have any, like `spending` | None: the mock is deleted; `LineChart` already takes any number of points. |
+| 5 | The mock's `in_progress` and `upcoming` tie-break is `date`, slot, `id`; §3.19 said `date` only | The mock's rule is adopted and written down | None |
+| 6 | The mock treats a split as "stage `split`/`settled` **and** `paid_by`"; §3.19 said "saved split" | `paid_by IS NOT NULL` alone (ERD §2 #2) | None |
+| 7 | The mock returns zeros until its records arrive; a real fetch has a first-data wait | The hook keeps the first-data hold of up to 1.5 s (SC-35), then shows content without moving; on a failed fetch it returns the zero figures of §2 and logs the error to the console (SC-36). No failure screen. | The two hooks become `fetch('/api/v1/overview')` and `fetch('/api/v1/admin/overview')` through the shared API client; the mock file is deleted; `Home.tsx` and `Admin.tsx` keep importing hooks of the same names from `lib/overview.ts`. The admin hook still runs only inside `RequireRole`, so an organizer never calls it. |
+
+Everything else in `lib/overview.ts` (field names, nesting, `Record<Stage, number>`) is unchanged: the swap is one file plus the two imports.
+
+## 4. `GET /v1/admin/overview` — the platform's figures
+
+**Traces to** OVER-003. **Auth** Admin: the session's `members.role` is read from the database on the request (never from the cookie or a client value) and must be `admin`; checked before any figure is computed (SC-30).
+
+### Response `200`
+
+```json
+{
+  "meetups": 40, "members": 25, "active_organizers": 9, "responses": 180, "orders": 310,
+  "money_split": 4000000, "collected_percent": 75, "outstanding": 100000,
+  "meetups_per_month": [ { "month": "2026-10", "count": 8 }, { "month": "2026-11", "count": 12 } ],
+  "meetups_by_stage": { "surveying": 5, "locked": 3, "ordering": 4, "split": 8, "settled": 20 },
+  "busiest_organizers": [ { "member": "m-2", "name": "Linh Nguyen", "meetups": 9 } ]
+}
+```
+
+| Field | Type | Nullable | Rule |
+|---|---|---|---|
+| `meetups`, `members`, `responses`, `orders` | integer ≥ 0 | no | Row counts of the four tables, all rows (SC-24, SC-33). `orders` counts lines, not cups (ERD §2 #7). |
+| `active_organizers` | integer ≥ 0 | no | Distinct `meetups.organizer` (ERD §2 #8). |
+| `money_split` | Money | no | Σ grand totals of every meetup with a saved split (SC-25). |
+| `collected_percent` | integer 0–100 | no | `round(100 × paid ÷ all)` over **all** `payments.amount`, half up, integer arithmetic; `0` when there are no payments or their sum is 0 (SC-26). The payer's own auto-paid row counts as paid. |
+| `outstanding` | Money | no | Σ unpaid `payments.amount` = all − paid; `0` with no payments (SC-25, SC-26). |
+| `meetups_per_month[]` | `{month, count}` | no | Meetups grouped by `left(date, 7)`, ascending, the latest 12 months that have any; `[]` with none (SC-27). |
+| `meetups_by_stage` | five integers | no | All five keys, `0` when empty; the values sum to `meetups` (SC-27). |
+| `busiest_organizers[]` | `{member, name, meetups}` ≤ 5 | no | By `meetups` desc, then `lower(name)`, then member id (SC-28). The page scales the bars against the first row. |
+
+Platform-wide: `scope` does not exist here. Nothing private is returned: no email, bank detail or payment contact (names of organizers are public fields of `Member`).
+
+### Errors
+
+| Code | HTTP | Trigger |
+|---|---|---|
+| `UNAUTHENTICATED` | 401 | No session or a Guest token only. The shell redirects to `/sign-in` (SC-32) |
+| `PERMISSION_DENIED` | 403 | A signed-in Organizer (SC-30). Nothing of the figures is computed or leaked: the body is the §2.3 error only |
+| `VALIDATION_FAILED` | 422 | Any query parameter (`UNKNOWN_FIELD`), checked **after** the role (a non-admin gets 403 first) |
+| `INTERNAL` | 500 | A failed query |
+| `UNAVAILABLE` | 503 | Refused connection / draining |
+
+Order of checks (§2.2): authenticate → authorize (role) → query-string check → compute. The page's "Admins only" state is the frontend's `RequireRole` (AUTH-003); the 403 is the server's own guard, so a hand-made call is refused too.
+
+## 5. Non-functional
+
+| Aspect | Target and how it is met |
+|---|---|
+| p95 ≤ 1 s at 1,000 meetups (SC-37) | Organizer: two indexed statements over one caller's rows plus one venue lookup. Admin: five statements, full scans of tables of 10^3–10^4 rows. Verified by a Go benchmark/test seeding 1,000 meetups, 6,000 responses and payments in the test database; the assertion is a generous 1 s wall time, not a tuned figure. |
+| Money | Whole VND integers (`int64`); no floats anywhere, percentages by integer arithmetic. |
+| Security | Scope from the session only; role from the database row; no request value reaches SQL (the query string is rejected, there is no body, path or header input); all values are `$n` parameters. |
+
+## 6. Migration plan
+
+| Item | Forward | Backward | Safe on populated data |
+|---|---|---|---|
+| Database | None (see the ERD file §5). | n/a | Yes |
+| Backend | Add `internal/overview` (pure `figures` fold, admin queries) and mount the two routes in `main`. | Remove the two mounts. | Yes: read-only |
+| Frontend | Replace the two mock hooks with the API-backed hooks in `lib/overview.ts`; delete `lib/mock/overview-dashboard-and-admin-platform-figures.ts`; add the four fields of §3 #2–#3 to the types. | Restore the mock module and the two imports (git revert of the swap PR). | Yes |
+
+Deploy order: backend first (new routes only, nothing calls them), then the frontend swap. The two are not breaking for each other.
+
+## 7. Test mapping (for TestLead and Dev)
+
+| SC | Level | What proves it |
+|---|---|---|
+| SC-1 … SC-8, SC-10, SC-13 … SC-19, SC-34 | Go unit, table-driven over `figures(rows, unpaid, today, venueName)` | No database: the rows are the Given of each SC; "today" is a parameter, so SC-10 runs with `2026-12-30` |
+| SC-9, SC-11, SC-24 … SC-28, SC-33 | Go integration against `TEST_DATABASE_URL` | Two organizers' meetups, then each endpoint; a row updated by SQL and the call repeated (SC-11) |
+| SC-30, SC-32 (API half) | Go integration | Organizer cookie → 403, no cookie → 401, `?member=` → 422 for an Admin |
+| SC-12, SC-20 … SC-23, SC-29, SC-31, SC-32 (UI half), SC-35, SC-36 | Frontend tests and the running story | Already written against the data layer's shape; SC-36 mocks a rejected `fetch` and expects the zero figures and no error screen |
+| SC-37 | Go test | The 1,000-meetup seed and a 1 s bound |
+

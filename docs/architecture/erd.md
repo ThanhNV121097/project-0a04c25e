@@ -1003,3 +1003,534 @@ No backfill, no `CREATE INDEX`, no lock on any table.
 | 4 | The token is 192 bits. | 128 bits (the floor): saves 8 characters in a link. | A 32-character `?me=` value. |
 | 5 | Counts are not cached or stored on `meetups`. | Maintained `going`/`not_going` columns: drift on every guest write, Admin edit and cascade (project ERD §1). | One aggregate per page read, already budgeted by the `meetups` story. |
 
+
+<!-- story 6: Survey results by time slot and lock final time and venue -->
+# ERD extension — Survey results by time slot and lock final time and venue
+
+Story: `survey` · Requirements SURV-006, SURV-007 · UI PR #23. Extends the project ERD (`_base.md`); restates no table.
+
+## 1. Verdict: no schema change
+
+Everything this story reads or writes already has a column, a constraint and an index in the project ERD. Nothing is added, altered or dropped, so there is **no migration** for this story.
+
+| Need | Where it already lives | Used by |
+|---|---|---|
+| Proposed slots, proposed cafés | `meetups.slots text[]`, `meetups.venue_options text[]` (empty = every venue) | Lock validation (`NOT_IN_SET`) |
+| The lock's three values | `meetups.chosen_slot`, `meetups.venue` (FK `fk_meetups_venue`, RESTRICT), `meetups.date` (`ck_meetups_chosen_slot_format`, `ck_meetups_date_format`) | `POST /v1/meetups/{id}/lock` |
+| Stage | `meetups.status` (`ck_meetups_status`) | `surveying → locked`; a re-lock keeps `locked` / `ordering` |
+| Orders-locked flag | `meetups.orders_locked boolean` (written by the `drinks` story) | Refuse a re-lock with `ORDERS_LOCKED` (409). Until `drinks` lands the column is `false` for every row, so nothing is refused |
+| Invited count | `meetups.invited` | `invited_n = max(invited, responses)` |
+| Answers | `responses` (`rsvp`, `free_slots`, `area`, `budget`, `favourites`, `allergies`, `name`) | Aggregate |
+| "Voting closed after lock" | `meetups.chosen_slot IS NOT NULL` | `SLOTS_CLOSED` in the invite story's `PUT /v1/responses/{id}`; no new flag |
+
+**Rejected alternatives**
+
+- *A `meetup_locks` history table* (the plan item's "re-lock is recorded"): the SRS (SURV-007.4) and the story's "Assumptions decided here" say nothing is recorded or shown, and the design has no control for it. A table nobody reads is carrying cost. If history is wanted later it is an additive table.
+- *Storing the aggregate* (a `survey_results` table or cached columns): the figures must equal the stored responses at read time (SC-18), and a meetup has tens of responses, so a cache buys nothing and can go stale when a guest edits an answer.
+- *A `CHECK` that `chosen_slot ∈ slots` or `venue ∈ venue_options`*: a `CHECK` cannot reference another column's array membership for `venue_options` semantics (empty means all), and an Admin may legitimately edit `slots` in the management area. The handler validates under a row lock instead (§3).
+
+## 2. The aggregate is a read, not a table
+
+One read of the meetup row and one of its responses; both are range scans on existing indexes.
+
+| # | Query | Index | Notes |
+|---|---|---|---|
+| 1 | `SELECT id, organizer, slots, invited FROM meetups WHERE id = $1` | PK | Plus the participant check (`organizer = $me` or `EXISTS (SELECT 1 FROM responses WHERE meetup = $1 AND member = $me)`, or Admin) |
+| 2 | `SELECT id, name, rsvp, free_slots, area, budget, favourites, allergies FROM responses WHERE meetup = $1 ORDER BY position, id` | `idx_responses_meetup (meetup, position, id)` | The whole list of one meetup; the counts, slot tallies, area counts, bands, min/max/median and preferences are computed in Go from this single result set. No N+1 and no per-row subquery. At 200 rows this is a few hundred microseconds of SQL and a sub-millisecond loop, inside the 500 ms p95 target (SC-18) |
+
+No `LIMIT`: the set is bounded by the meetup's guests (the public add is rate limited, `_base.md` §2.6), and a truncated list would make "figures equal the responses" false. If a meetup ever passed ~5,000 responses this read would be revisited, not silently paged.
+
+**Aggregation rules** (the semantics the SQL/Go must reproduce exactly):
+
+| Figure | Rule |
+|---|---|
+| `responses` | number of rows |
+| `going` / `not_going` | rows with `rsvp = 'going'` / `'not_going'` (`pending` is in neither) |
+| `invited_n` | `max(meetups.invited, responses)` |
+| `slots[i].people` | rows with `rsvp <> 'not_going'` (going or pending) |
+| `slots[i].free` / `names` | of those, rows whose `free_slots` contains the slot; names in response order (`position, id`) |
+| `slots` order | the meetup's `slots` array order (stored sorted ascending, `meetups` ERD ext. #2) |
+| `is_best_fit` | the slot with the highest `free`, the earliest on a tie, none when every `free` is 0 |
+| `areas` | rows with a non-empty trimmed `area`, grouped by `lower(trim(area))`; the label is the spelling of the earliest response in that group; sorted `count DESC`, then label ascending |
+| `easiest_area` | first of `areas`, else `null` |
+| budget population | rows with `budget IS NOT NULL AND budget > 0` (a 0 or missing budget is "not stated") |
+| `budget.min` / `max` | min / max of that population, `null` when empty |
+| `budget.median` | median of that population; for an even count the mean of the two middle values rounded half up (`(a + b + 1) / 2`, integer division); `null` when empty |
+| `budget.bands` | always the three bands in this order: `under_45000` (`< 45000`), `from_45000_to_55000` (`>= 45000 AND < 55000`), `from_55000` (`>= 55000`), counts over the same population |
+| `preferences` | one entry per response, in response order, including Not going |
+
+## 3. Locking protocol for the lock write
+
+`POST /v1/meetups/{id}/lock` runs in one transaction:
+
+1. `SELECT id, organizer, status, slots, venue_options, orders_locked, chosen_slot, venue FROM meetups WHERE id = $1 FOR UPDATE`.
+2. Authorize and validate against **the locked row** (never against values read before the transaction).
+3. `UPDATE meetups SET chosen_slot = $slot, venue = $venue, date = substr($slot, 1, 10), status = CASE WHEN status = 'surveying' THEN 'locked' ELSE status END, updated_at = now() WHERE id = $1`.
+
+`FOR UPDATE` pairs with the invite story's `FOR SHARE` on the same row (`responses` edit, ERD ext. of the invite story): a slot vote that commits before the lock is kept, one that arrives after is refused with `SLOTS_CLOSED`, never half of each. It also pairs with `order-lock`'s `FOR UPDATE` (`drinks`): the lock and the order-lock serialize, so a re-lock can never slip in after orders were locked.
+
+Venue membership: `venue = ANY(venue_options)` when `venue_options` is non-empty, else `EXISTS (SELECT 1 FROM venues WHERE id = $venue)`. Both are inside the same transaction.
+
+## 4. Migration plan
+
+| Direction | Step | Safe on a populated table? |
+|---|---|---|
+| Forward | None. No migration file is added by this story | n/a |
+| Backward | None | n/a |
+
+The code is the only thing that rolls back: reverting the backend PR leaves a schema that the previous version also runs on. Rows written by a lock (`chosen_slot`, `venue`, `date`, `status = 'locked'`) are ordinary values of existing columns.
+
+## 5. Data ownership and retention
+
+- The package that writes `meetups` is `internal/meetups`. The lock handler lives there (project §1 table-owner rule). The aggregate reads `responses`; it is served by `internal/responses` (it owns that table) through an exported function that `internal/meetups` does not reach into SQL for — the HTTP route is registered once, under the meetup path, and calls the `responses` package.
+- Nothing about earlier locked values is retained (SURV-007.4). Locked values are overwritten in place.
+- Free-slot votes are left untouched by a lock or a re-lock: they remain readable in the aggregate after the lock (the aggregate keeps working on a locked meetup, SC-22).
+
+
+<!-- story 7: Drink orders: pick drinks, own-order edit, totals and lock orders -->
+# ERD extension — Drink orders: pick drinks, own-order edit, totals and lock orders
+
+Story: `drinks` · Requirements DRNK-001 … DRNK-005 · UI PR #24. Extends the project ERD (`_base.md`); restates no table.
+
+## 1. Verdict: no schema change
+
+`orders`, `menu_items`, `venues.created_by`, `meetups.orders_locked` and `meetups.status` already carry every column, constraint and index this story needs (project ERD §3.4, §3.5, §3.6, §3.8). Nothing is added, altered or dropped, so there is **no migration file**.
+
+| Need | Where it already lives |
+|---|---|
+| A line's owner | `orders.member` (signed-in) or `orders.response` (guest, by personal token); `ck`-free by design (§3.8) |
+| Server-priced amount | `orders.amount bigint` (snapshot, `ck_orders_amount_nonneg`) |
+| Option lists, qty, note | `ck_orders_size`, `ck_orders_sugar`, `ck_orders_ice`, `ck_orders_qty_range`, `ck_orders_note_length` |
+| Orders locked | `meetups.orders_locked boolean NOT NULL DEFAULT false` |
+| Stage `locked → ordering` | `meetups.status` (`ck_meetups_status`) |
+| "Is this venue mine" | `venues.created_by` + `idx_venues_created_by` |
+| Menu of a venue | `menu_items` + `idx_menu_items_venue_position` |
+
+**Rejected alternatives**
+
+- *A cached `order_totals` table or columns on `meetups`*: the totals must equal the stored lines at read time (SC-34) and a meetup holds tens of lines; a cache can only go stale.
+- *`UNIQUE (meetup, member, item, size, sugar, ice, note)` to merge identical lines*: the design lists each add as its own line with its own remove button (SC-13, SC-19); merging would change what the person sees.
+- *A `CHECK` that a Not-going person has no new line*: it depends on another table's row and on time; enforced in the handler under the meetup row lock (§3).
+- *An unlock column or `order_locked_by/at`*: DRNK-003.4 says locking is final and the SRS keeps who/when out of scope.
+
+## 2. Rules the application adds (no schema effect)
+
+| # | Rule | Where enforced |
+|---|---|---|
+| 1 | `orders.amount` = price of `size` from the item's row × `qty`, read **inside the order transaction**; the client's `amount` is discarded. `L` needs `menu_items.price_l IS NOT NULL` (otherwise 422), so a null `price_l` never silently prices at M | `internal/orders` |
+| 2 | The item must belong to `meetups.venue` of the line's meetup: unknown item id → 404; an item of another venue → 422 `REF_NOT_FOUND` | `internal/orders` |
+| 3 | Owner of a new line: a Member → `member` = session member (and `response` stays NULL); a Guest → `response` = the token's response (and `member` NULL). `name` is copied from the response, or from the member for the organizer without a response | `internal/orders` |
+| 4 | Who may create or change a line: the caller's response in that meetup has `rsvp = 'going'`. **Decision (conflict with the base contract's "no response → 403")**: the meetup's **organizer with no response row** is treated as Going, because creating a meetup writes no response (meetups ERD ext. §2) and the organizer must be able to order for the bill to include them; the mock already allowed this. A Member who is neither organizer nor responder is not a Participant at all (404) | `internal/orders` |
+| 5 | Delete is allowed to the owner whatever the RSVP is (a person who flipped to Not going must still be able to clear their lines); create and change need Going | `internal/orders` |
+| 6 | At most **50 lines per person per meetup** (`422 TOO_MANY`, field `meetup`). Members are not rate limited, so this is the bound that keeps `GET /v1/orders?meetup=` and the summary finite | `internal/orders`; counted by `idx_orders_member` / `idx_orders_response` |
+| 7 | `menu_items` add by an Organizer: `price_m` integer 1 … 9 999 999, `price_l` null or 1 … 9 999 999, `name` 1 … 80 trimmed, `kind` omitted → `other`. A `0` is refused (DRNK-005.1 "adds nothing"); only an Admin may store a 0 (`ck_menu_items_price_m_nonneg` allows it) | `internal/orders` (owner of `menu_items`) |
+| 8 | The grand total, every row of `by_person` and `by_drink` are `SUM(orders.amount)`; **no figure is recomputed from current menu prices**, so a later price edit never moves an old bill (project ERD §3.5 lifecycle) | `internal/orders` |
+
+## 3. Transactions and concurrency
+
+Every order write (create, change, delete) and the lock run in one transaction on the meetup row.
+
+| Writer | Lock taken | Why |
+|---|---|---|
+| `POST/PUT/DELETE /v1/orders` | `SELECT … FROM meetups WHERE id = $1 FOR NO KEY UPDATE` | **Amends** the base contract's `FOR SHARE`. The first line of a `locked` meetup runs `UPDATE meetups SET status = 'ordering' … WHERE id = $1 AND status = 'locked'` in the same transaction. With `FOR SHARE`, two people placing their first line at once would both hold a share lock and both try to upgrade it: a deadlock (`40P01`) that aborts one order. `FOR NO KEY UPDATE` is exclusive against itself, so such orders queue instead (a few milliseconds, one row), and it is still exclusive against `FOR SHARE` and `FOR UPDATE`, so the pairing below holds. It does not block foreign-key checks (`FOR KEY SHARE`) of concurrent `responses` inserts |
+| `POST /v1/meetups/{id}/order-lock` | `… FOR UPDATE` | As in the base contract |
+| `POST /v1/meetups/{id}/lock` (survey story) | `… FOR UPDATE` | As in the survey ERD extension |
+| `PUT /v1/responses/{id}` (invite story) | `… FOR SHARE` | Unchanged; it now also waits for an order transaction on the same meetup, never deadlocks with it (one lock each) |
+
+Result: an order that commits before the lock stands; one that starts after sees `orders_locked = true` and answers `409 ORDERS_LOCKED`. The same transaction reads the caller's `responses` row (`rsvp`) after the meetup lock, so the RSVP seen is the one at that moment. A flip to Not going **after** a line was stored does not remove the line (rule 5); the organizer still sees it and the bill split includes it.
+
+## 4. Queries this story runs (all on existing indexes)
+
+| # | Query | Index | Notes |
+|---|---|---|---|
+| 1 | Summary lines: `SELECT o.member, o.response, o.name, o.size, o.qty, o.amount, o.item, mi.name FROM orders o JOIN menu_items mi ON mi.id = o.item WHERE o.meetup = $1 ORDER BY o.position, o.id` | `idx_orders_meetup` (+ PK on `menu_items`) | One result set; `by_person`, `by_drink`, `lines`, `drinks_ordered`, `order_total` are folded in Go from it. No N+1 |
+| 2 | Going people: `SELECT id, member, name FROM responses WHERE meetup = $1 AND rsvp = 'going' ORDER BY position, id`, plus the organizer's `members.name` when the organizer has no response row in the meetup | `idx_responses_meetup` | `going` and `still_to_order` (Going people whose `person_key` has no line; a guest/member without lines is listed) |
+| 3 | Own lines of a guest: `WHERE response = $1` | `idx_orders_response` | Invite page `me.orders` and the per-person cap |
+| 4 | Own lines of a member: `WHERE meetup = $1 AND member = $2` | `idx_orders_member` then filter | Same, for a signed-in caller |
+| 5 | Venue ownership: `SELECT created_by FROM venues WHERE id = $1` and `EXISTS (SELECT 1 FROM meetups WHERE organizer = $me AND (venue = $v OR $v = ANY(venue_options)))` | PK, `idx_meetups_organizer_date` | Menu add (DRNK-005.2). A scan of one organizer's meetups |
+| 6 | Menu add: `INSERT INTO menu_items (venue, name, kind, price_m, price_l, position, …) SELECT … COALESCE(max(position), -1) + 1 FROM menu_items WHERE venue = $v` | `idx_menu_items_venue_position` | Two concurrent adds may share a `position` (documented, base §3.0); order is `position, id` |
+
+## 5. Migration plan
+
+| Direction | Step | Safe on a populated table? |
+|---|---|---|
+| Forward | None. No migration file is added by this story | n/a |
+| Backward | None | n/a |
+
+The code is the only thing that rolls back. Behaviour switches shipped in the backend PR (code, no data): the `orders` registry entry's non-Admin write policy changes from the `data` story's interim (anonymous generic `POST`) to the typed owner-checked routes; `menu_items` gains the Organizer `POST` rule above. Reverting returns the interim policies; no row is touched either way. Existing seeded `orders` have no `response`, and a `member` only when seeded with one: a seeded line with neither is editable only by an Admin, which is the intended meaning of "nobody edits another person's order".
+
+## 6. Data ownership and retention
+
+- `internal/orders` writes `orders` and `menu_items`; the `order-lock` route is registered under the meetup path but its `UPDATE meetups` lives in `internal/meetups` (table-owner rule), which `internal/orders` calls through an exported function. The first-line promotion (`locked → ordering`) is the one `meetups` write `internal/orders` needs inside its own transaction: it is exposed as `meetups.PromoteToOrdering(tx, id)` and takes the already-held transaction.
+- Orders are kept until the Admin deletes the meetup (cascade) or the member (the line stays, anonymised, `SET NULL`). The line's price is a snapshot and is never rewritten.
+
+## 7. Decisions
+
+| # | Decision | Rejected alternative | Why |
+|---|---|---|---|
+| 1 | No schema change | A `order_locks` table or per-line lock flag | Everything is one flag on the meetup row and `orders.amount` already snapshots the price |
+| 2 | Order writes lock the meetup row with `FOR NO KEY UPDATE` | `FOR SHARE` (base contract) | `FOR SHARE` + the in-transaction stage `UPDATE` deadlocks on two simultaneous first orders |
+| 3 | The organizer without a response may order, and counts as Going in the summary | Refuse (base contract wording) or auto-create a response for the organizer | Refusing makes the organizer's own cup impossible after creating a meetup; a hidden response row would change the survey counts (`counts.responses`, "Answered n of N") |
+| 4 | Delete of own line is allowed after Not going | Same rule as create | A stuck line would inflate the bill with no way to remove it |
+| 5 | 50 lines per person per meetup | No bound | Members are not rate limited and every list here is unpaged-by-nature |
+| 6 | Totals are `SUM(orders.amount)` snapshots | Re-price with today's menu | A later menu edit must not change a bill already split (and SC-34's "sum of lines" is then exact) |
+
+
+<!-- story 8: Split the bill: payments, transfer QR and mark who has paid -->
+# ERD extension — Split the bill: payments, transfer QR and mark who has paid
+
+Story: `billing` · Requirements BILL-001 … BILL-008 · UI PR #27. Extends the project ERD (`_base.md`); restates no table.
+
+## 1. What this story adds to the schema
+
+`meetups` (bill columns, `split_mode`, `paid_by`, `status`) and `payments` (`amount`, `status`, `paid_at`, the `member`/`response` owners, the two partial unique keys, the `paid_at` ⇔ `status` check) already carry everything the story stores (project ERD §3.6, §3.9). The only change is **one index**:
+
+| Name | Table | Columns | Type | Query it serves |
+|---|---|---|---|---|
+| `idx_payments_meetup` | `payments` | `(meetup, position, id)` | btree | Every billing read and write starts with "all payment rows of this meetup": `GET /v1/meetups/{id}/bill`, the save's `SELECT … FOR UPDATE`, the paid/total recount after "Mark paid", and the `ON DELETE CASCADE` of `fk_payments_meetup`. |
+
+**Why it is needed (a gap in project ERD §3.9).** §3.9 says `uq_payments_meetup_member` serves "BILL-004 table by meetup (the leading column)". It cannot: both unique keys are *partial* (`WHERE member IS NOT NULL`, `WHERE response IS NOT NULL`), and PostgreSQL uses a partial index only when the query's predicate implies the index's. `WHERE meetup = $1` implies neither, and it must also return guest rows and name-only rows. `idx_payments_unpaid_meetup` is partial too (`status = 'unpaid'`). `payments.meetup` is the only foreign key of its table with no usable index — `responses` and `orders` both have `idx_*_meetup`. Without it every bill read is a sequential scan of all payments.
+
+| Need | Where it already lives |
+|---|---|
+| The bill's four figures, mode, payer | `meetups.bill_total/_shipping/_discount/_tip`, `split_mode`, `paid_by` (`ck_meetups_bill_nonneg`, `ck_meetups_split_mode`, `fk_meetups_paid_by`) |
+| "Is a split saved" | `meetups.paid_by IS NOT NULL` (the same definition the overview story fixed; no extra flag) |
+| One share per person, the guest's share by token | `payments.member` / `payments.response`, `uq_payments_meetup_member`, `uq_payments_meetup_response` |
+| Paid mark and time | `payments.status`, `payments.paid_at`, `ck_payments_paid_at_matches_status` |
+| Who is the payer's own row | derived: `payments.member = meetups.paid_by` — no `is_payer` column (it would have to change in the same transaction as `paid_by`, with nothing to stop it drifting) |
+| Payer's bank | `members.bank_bin → banks.id`, `banks.bin`, `members.account_no`, `members.account_name` (project ERD §3.1–3.2) |
+
+**Rejected alternatives**
+
+- *A `payments.is_payer` column or a `payer_payment` column on `meetups`*: derivable from `paid_by`; a stored copy can disagree with it.
+- *A unique index `(meetup, name) WHERE member IS NULL AND response IS NULL`* for name-only rows: it would make the migration fail on boot if any dirty demo data holds two such rows, for rows that only imported or seeded data can create (every row written by the app has a member or a response). Name-only rows are matched in the save transaction under the meetup lock instead (§3).
+- *A `shares` table or a JSON column of the draft split*: the draft is never stored (the preview computes it, nothing is written), and the saved split is the `payments` rows.
+- *A column for the stored QR or its payload*: the QR is built on request from the payer's bank and the stored share (project ERD §1); a stored copy would hold the payer's account number in a second place.
+- *Storing the grand total*: it is `GREATEST(0, bill_total + bill_shipping − bill_discount + bill_tip)` everywhere (overview ERD ext. §2 rule 1); the billing package owns the one Go constant.
+
+## 2. Rules the application adds (no schema effect)
+
+| # | Rule | Where enforced |
+|---|---|---|
+| 1 | **A person's key** (`person_key`) is `member:<id>` when the row has a member; else `response:<id>` — except that a response whose `member` is set resolves to `member:<that id>`, so one human is never two people; else `name:<name>`. The same function (`orders.PersonKey`) keys `order-summary.by_person`, the split's people and payment rows | `internal/orders` exports it; `internal/billing` calls it |
+| 2 | **The people of a split** = every person with an order line, plus every person already holding a payment row of the meetup, plus the payer (BILL-002.4). The set never shrinks: someone whose lines were all deleted but who holds a row stays, with weight 0 | `internal/billing` |
+| 3 | A person's **weight** = Σ `orders.amount` of their lines (the snapshots), never re-priced from today's menu | `internal/billing` |
+| 4 | Shares are computed only on the server, by one pure function with integer (`math/big`) arithmetic; the algorithm is in services ext. §3 | `internal/billing` |
+| 5 | Every saved share is a whole VND ≥ 0 (`ck_payments_amount_nonneg`); Σ shares of the meetup = grand total **exactly**, checked in the save transaction before commit (a mismatch rolls back and is a 500, because the algorithm cannot produce it) | `internal/billing` |
+| 6 | The payer's row is `paid` with `paid_at = now()` when it is created or when `paid_by` changes to that person; every other new row is `unpaid`, `paid_at NULL`. An existing row keeps its status and `paid_at` on re-save, except the previous payer's row, which becomes `unpaid` (`paid_at` NULL) | `internal/billing` |
+| 7 | `meetups.status` after a save or a mark: `settled` when every payment row is `paid`, else `split` — and only for a meetup already in `ordering`, `split` or `settled`. Other writers never move it into or out of these two values | `internal/billing` through `meetups.SetStage` |
+| 8 | Money in the four bill columns is capped at 1 000 000 000 000 (10¹²) each, so the grand total (≤ 4·10¹²) stays an exactly representable JSON number in the browser; the table's `bigint` allows more, the handler does not | `internal/billing` validator |
+| 9 | `payments.name` is copied from the person (the member's name, the response's name, or the order line's name) at the first save and **not** rewritten on later saves | `internal/billing` |
+| 10 | Bank details are read by `members.BankOf(ctx, memberID)` — an exported function returning `{bin, account_no, holder, bank_name}` for the QR builder only; the billing package never selects from `members` or `banks` itself | `internal/members` (table owner) |
+
+## 3. Transactions and concurrency
+
+| Writer | Lock | Why |
+|---|---|---|
+| `PUT /v1/meetups/{id}/bill` | `SELECT … FROM meetups WHERE id = $1 FOR UPDATE`, then `SELECT … FROM payments WHERE meetup = $1 ORDER BY position, id FOR UPDATE` | The save reads the order lines and the existing rows and writes the same rows. `FOR UPDATE` conflicts with the drinks story's `FOR NO KEY UPDATE`, so an order write and a save queue and never interleave: the shares are computed from a stable set of lines. |
+| `PATCH /v1/payments/{id}` | find the payment's `meetup` (no lock), `… FROM meetups WHERE id = $1 FOR UPDATE`, then re-read the payment `FOR UPDATE` | Marking recounts `paid`/`total` and may move the stage; it must not interleave with a save. Lock order is always **meetup, then its payments**, so two writers cannot deadlock. |
+| Preview, `GET bill`, `GET qr` | none (a read of committed rows) | They write nothing; a preview that races a save simply shows one or the other. |
+
+Matching rows to people in the save: existing rows are read once and indexed by `person_key` in Go; a person with a row is `UPDATE`d by `id`, one without is `INSERT`ed. There is no `ON CONFLICT`: the meetup lock already excludes a concurrent writer, and the two partial unique keys remain the backstop (a violation would be mapped to 409 `CONFLICT` by `apikit.Classify`). Two name-only rows with the same name in one meetup (possible only in imported data) collapse to one person: the first by `(position, id)` is that person's row, the others are left untouched and are not counted.
+
+The save is one transaction: bill columns + mode + payer + stage on `meetups` (through `internal/meetups`' exported functions, which take the open `tx`), then the payment rows, then the sum check, then commit. A failure at any point rolls back everything: **no partial split is ever visible** (SC-24).
+
+## 4. Queries this story runs
+
+| # | Query | Index | Notes |
+|---|---|---|---|
+| 1 | `SELECT … FROM payments WHERE meetup = $1 ORDER BY position, id [FOR UPDATE]` | `idx_payments_meetup` (new) | `GET bill`, the save, the recount after a mark |
+| 2 | Order weights: the fold of `orders` by `PersonKey` for one meetup, `SELECT member, response, name, amount FROM orders WHERE meetup = $1` plus a left join of `responses.member` for rule 1 | `idx_orders_meetup`, PK of `responses` | One result set; folded in Go (the same fold `order-summary` uses) |
+| 3 | The payer's bank: `SELECT m.name, m.account_no, m.account_name, b.name, b.bin FROM members m LEFT JOIN banks b ON b.id = m.bank_bin WHERE m.id = $1` | PK of `members`, PK of `banks` | One row; `has_bank` = bin, account number and holder all non-empty |
+| 4 | Payment by id with its meetup's organizer and payer: `SELECT p.*, mt.organizer, mt.paid_by, mt.name FROM payments p JOIN meetups mt ON mt.id = p.meetup WHERE p.id = $1` | PK of `payments`, PK of `meetups` | Authorisation of `PATCH` and `GET qr` |
+| 5 | The caller's right to read a meetup's bill: `EXISTS` of organizer, a `responses` row with `member = $me`, a `payments` row with `member = $me`, or `paid_by = $me` | PK of `meetups`, `idx_responses_meetup`, `idx_payments_member` | One query, returns the role |
+| 6 | Guest's own row for `me.payment` (invite story): `WHERE meetup = $1 AND response = $2` | `uq_payments_meetup_response` (the query repeats its predicate, so the partial index applies) | Written in the invite package, listed because the share is this story's |
+| 7 | Stage recount: `SELECT count(*) FILTER (WHERE status = 'paid'), count(*) FROM payments WHERE meetup = $1` | `idx_payments_meetup` | Inside the lock, on ≤ 100 rows |
+
+Volume: ≤ 100 rows per meetup (`shares` ≤ 100), ≤ 50 lines per person; 20 people save in well under 2 s (≈ 25 statements, no per-person query beyond the insert/update).
+
+## 5. Migration plan
+
+| # | Migration | Forward | Backward | Safe on a populated table? |
+|---|---|---|---|---|
+| 1 | `20261228000500_payments_meetup_index` | `CREATE INDEX IF NOT EXISTS idx_payments_meetup ON payments (meetup, position, id);` | `DROP INDEX IF EXISTS idx_payments_meetup;` | Yes. It only adds an index; no row or column changes. A plain `CREATE INDEX` takes a short write lock on `payments`, which is acceptable: the table holds at most a few thousand rows, and a payments write during the build waits milliseconds. `CONCURRENTLY` is not used: the table is small, and the data story's own plain `CREATE INDEX` migrations set the convention. The down loses only speed. |
+
+The file is numbered after the data story's `…000200` (tables) and `…000400` (`seed_runs`) so it applies after the table exists on every database, including one that has not run the earlier migrations yet. Behaviour switches in the backend PR (code, no data): the `payments` registry entry stops allowing the data story's interim anonymous generic writes and routes Admin `PUT` of `status` through `billing.SetStatus` (services ext. §8); nothing is rewritten.
+
+## 6. Data ownership and retention
+
+- `internal/billing` writes `payments` only; `meetups`' bill columns, `paid_by`, `split_mode` and `status` are written through `meetups.SaveBill(tx, …)` and `meetups.SetStage(tx, …)` (table owner rule, same as drinks' `PromoteToOrdering`).
+- Payments are kept until the Admin deletes the meetup (cascade) or the member (the row stays on its `name`, `SET NULL`). The app never deletes a payment; "Mark unpaid" clears `paid_at`.
+- Bank numbers are never copied into payments, the QR is never stored, and the QR picture is not logged.
+
+## 7. Decisions
+
+| # | Decision | Rejected alternative | Why |
+|---|---|---|---|
+| 1 | Add `idx_payments_meetup`, nothing else | No migration (as drinks) | The only route from a meetup to its payments is a scan without it; the project ERD's claim that a partial unique key serves it is wrong |
+| 2 | `is_saved` = `paid_by IS NOT NULL`, the payer is the row whose `member = paid_by` | Extra flag or column | Two sources of truth that a transaction would have to keep equal |
+| 3 | Match name-only rows in Go under the meetup lock; no unique index on `(meetup, name)` | A third partial unique index | A migration that can fail on boot for rows the app never creates |
+| 4 | Bill money fields ≤ 10¹² each | The base contract's 9 007 199 254 740 991 each | Four such fields sum past 2⁵³, and the browser would round the grand total |
+| 5 | Re-save never rewrites `payments.name` | Refresh the name each save | A renamed member would silently change a settled bill's row text |
+
+
+<!-- story 9: Habits: meetup history and basic personal stats -->
+# ERD — Habits: meetup history and basic personal stats
+
+Story: `docs/habits/stories/habits-meetup-history-and-basic-personal-stats.md` · Requirements: HAB-001 … HAB-004 · Extends the project ERD; restates no table.
+
+## 1. Verdict: no schema change
+
+**No new entity, column, constraint or index, and no migration.** Every figure, chart and history row on `/habits` is a read over `meetups`, `responses`, `orders`, `payments`, `menu_items`, `venues` and `members`, computed at request time and never stored (project ERD §1: habits are "computed by queries, never stored"). A stored figure would have to be rewritten by every guest answer, order, payment mark and Admin edit made by other stories, and would drift from the records the data tables show.
+
+| Figure | Source columns | Existing object that serves it |
+|---|---|---|
+| The caller's meetups ("scope") | `meetups.organizer`; `responses.member` → `responses.meetup` | `idx_meetups_organizer_date (organizer, date DESC, id)`, `idx_responses_member` |
+| Meetups together | `meetups.status IN ('split','settled')` | scope rows |
+| Usual start | `meetups.chosen_slot` (characters 12–13 = hour) | scope rows |
+| Favourite café, "Where you go" | `meetups.venue`, `venues.name` | scope rows, `venues` PK |
+| Free hours | `responses.free_slots` (`unnest`), hour = characters 12–13 of each slot, over the scope's responses | `idx_responses_meetup (meetup, position, id)` |
+| Most ordered, "What you order most" | `orders.item`, `orders.qty`, `menu_items.name` | `idx_orders_meetup`, `menu_items` PK |
+| Times paid | `meetups.paid_by` | `idx_meetups_paid_by` (partial) |
+| Still owes | `payments.amount`, `payments.status = 'unpaid'`, `payments.member`/`name`, `meetups.organizer` or `meetups.paid_by` = caller | `idx_payments_unpaid_meetup (meetup) WHERE status = 'unpaid'`, `idx_meetups_organizer_date`, `idx_meetups_paid_by` |
+| History rows | `meetups.id/date/name/status/venue/paid_by/bill_*`, `venues.name`, `members.name` | scope rows, PKs |
+
+`code/backend/migrations/` is untouched by this story.
+
+## 2. Definitions the queries fix (no schema effect)
+
+| # | Definition | Why it is stated here |
+|---|---|---|
+| 1 | **Scope** = `SELECT id FROM meetups WHERE organizer = $1 UNION SELECT meetup FROM responses WHERE member = $1`, `$1` = the session's member id. It is the only way any row is chosen. No request value (id, member, organizer) ever enters it. | SC-7, SC-25: A's figures and history never contain B's meetups. `UNION` removes the duplicate when the caller organises a meetup and also answered it. |
+| 2 | An **Admin** has the same scope as an Organizer (their own meetups and answers). Base `services.md` §2.2 says an Admin counts as a participant of *every* meetup; **habits is the exception**, because the story says "an Admin sees the same for their own participation" and platform figures belong to `overview`. | Without this, an Admin's "Meetups together" would be the whole platform. |
+| 3 | **Grand total** of a meetup = `GREATEST(0, bill_total + bill_shipping - bill_discount + bill_tip)`, the same expression as `services.md` §3.18, reused (not re-typed) from the Go constant the billing and overview stories share. If it is not yet in `main` when this lands, add it to `internal/meetups` as an exported constant and import it from the others. | History "Total", billing and overview must agree to the dong (SC-19). |
+| 4 | **A saved split** = `meetups.paid_by IS NOT NULL` (overview ERD §2 #2). The history `total` is the grand total of a saved split and NULL otherwise ("—", SC-20); a bill typed by an Admin without a payer is not a split. | One definition of "has a bill" across history, overview and admin. |
+| 5 | **Hour** of a `LocalDateTime` text = `substr(value, 12, 2)::int` (`2026-12-30T00:30` → 0, SC-10). Only values matching `^\d{4}-\d{2}-\d{2}T([01]\d\|2[0-3]):\d{2}$` are counted: `responses.free_slots` has no format `CHECK` (only `chosen_slot` has one), and an Admin edit in the management area can store a malformed slot, which must be skipped and never fail the whole page. No `timestamptz` cast, no `AT TIME ZONE`, no server or browser zone is involved. | HAB-002 AC-3, "never converted through a zone". |
+| 6 | **Free hours** `h` = (number of `free_slots` entries of the scope's responses in hour `h`) + (number of scope meetups whose `chosen_slot` is in hour `h`). A person who ticked two slots in the same hour on different days counts twice: the unit is a ticked slot, as the page's line says ("each bar counts the hours people said they were free"). The meetup's own chosen hour counts once per meetup (SC-8, SC-9). | The chart's explanatory line. |
+| 7 | **Drink count** = `sum(orders.qty)` per `orders.item` over **every** order line of the scope's meetups (the group's lines, not only the caller's own; HAB §7 open question, default decided in the SRS). Grouped by `menu_items.id`: the same drink name at two cafés is two products with two prices and stays two rows. Cups, not lines (the admin figure counts lines, overview ERD §2 #7). | SC-4, SC-13: "7 orders" = 7 cups. |
+| 8 | **Visits** to a café = number of scope meetups whose `venue` is that café (`venue IS NOT NULL`, any stage: a meetup has a venue from the lock onward). | SC-3, SC-11. |
+| 9 | **Times paid** of a member = number of scope meetups with `paid_by` = that member. **Still owes** of a person = Σ `payments.amount` of their `unpaid` rows in meetups the **caller organised or paid for** (`organizer = $1 OR paid_by = $1`) — a different scope from #1 on purpose: a meetup the caller merely answered is the organizer's business, not a debt owed to the caller (SC-16). | HAB-003. |
+| 10 | **Person identity** in the payers table = `payments.member` / `meetups.paid_by` when set, else the payment's `name` (lower-cased for grouping). The displayed name is `members.name` for a member, the stored `payments.name` for a name-only line. | "by member, else name" (`services.md` §3.19). A deleted member's share (`SET NULL`) keeps its name and groups by name. |
+| 11 | **Ties** are broken the same way everywhere, in Go (so they do not depend on the database collation): higher count first, then `strings.ToLower(name)` ascending, then exact name, then id. For "Usual start" the earlier hour wins. | The story's stable-results assumption. |
+| 12 | **Newest first** = `date DESC`, then `id ASC`. `date` is the meetup's day, not its time; two meetups on one day order by id, which is stable and is what the mock does. | SC-18. |
+| 13 | **Sorting `total`**: a NULL total sorts as the lowest value (ascending: NULLs first; descending: NULLs last), explicit `NULLS FIRST` / `NULLS LAST` because PostgreSQL's defaults are the opposite. A saved split's total is always ≥ 1 (the save refuses a zero grand total), so NULL < every real total. | Matches the mock and makes "highest total first" put real bills on top. |
+
+## 3. Queries this story runs (all read-only)
+
+Each endpoint runs its statements in **one** `BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY` transaction, so the figures, charts and tables of one response describe one instant. `$1` is the session member's id and is the only identity input. Column and `ORDER BY` names come only from a Go registry; every value is a `$n` parameter.
+
+### 3.1 Stats (`GET /v1/habits/stats`)
+
+```sql
+-- Q1: one narrow row per scope meetup (≤ hundreds; the NFR is 500). Folded in Go into
+--     meetups_together, usual_start_hour, favourite_venue, venues[], times_paid per member.
+SELECT m.id, m.status, m.venue, v.name AS venue_name, m.chosen_slot, m.paid_by, pm.name AS paid_by_name
+FROM meetups m
+LEFT JOIN venues  v  ON v.id  = m.venue
+LEFT JOIN members pm ON pm.id = m.paid_by
+WHERE m.id IN (SELECT id FROM meetups WHERE organizer = $1
+               UNION SELECT meetup FROM responses WHERE member = $1);
+
+-- Q2: free hours of the scope's responses (≤ 24 rows)
+SELECT substr(f.slot, 12, 2)::int AS hour, count(*) AS n
+FROM responses r
+CROSS JOIN LATERAL unnest(r.free_slots) AS f(slot)
+WHERE r.meetup IN (SELECT id FROM meetups WHERE organizer = $1
+                   UNION SELECT meetup FROM responses WHERE member = $1)
+  AND f.slot ~ '^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):\d{2}$'
+GROUP BY 1;
+-- The chosen_slot hours of Q1 are added to these counts in Go.
+
+-- Q3: cups per drink (rows = distinct drinks ordered in the scope)
+SELECT o.item, mi.name, sum(o.qty)::bigint AS orders
+FROM orders o
+JOIN menu_items mi ON mi.id = o.item
+WHERE o.meetup IN (SELECT id FROM meetups WHERE organizer = $1
+                   UNION SELECT meetup FROM responses WHERE member = $1)
+GROUP BY o.item, mi.name;
+
+-- Q4: unpaid shares of the meetups the caller organised or paid for, one row per person
+SELECT p.member, min(COALESCE(mem.name, p.name)) AS name, sum(p.amount)::bigint AS owes
+FROM payments p
+JOIN meetups m ON m.id = p.meetup
+LEFT JOIN members mem ON mem.id = p.member
+WHERE p.status = 'unpaid' AND (m.organizer = $1 OR m.paid_by = $1)
+GROUP BY p.member, CASE WHEN p.member IS NULL THEN lower(p.name) END;
+```
+
+The pure function `fold(meetups, hours, drinks, debts)` in `internal/habits` produces the response of `services/habits-meetup-history-and-basic-personal-stats.md` §2: every rule of §2 above is a table-driven unit test with no database. `sum(bigint)` and `sum(integer)` are `numeric`/`bigint` in PostgreSQL, hence the `::bigint` casts; money is whole VND, far below 2⁶³. Q1 uses `idx_meetups_organizer_date` and `idx_responses_member`; Q2/Q3 use `idx_responses_meetup` / `idx_orders_meetup` after the scope; Q4 uses `idx_payments_unpaid_meetup` joined to `idx_meetups_organizer_date` / `idx_meetups_paid_by`. No per-row query, no N+1.
+
+### 3.2 History (`GET /v1/habits/history`)
+
+```sql
+-- H1: the real total of the caller's meetups (also answers a page past the end)
+SELECT count(*) FROM meetups m
+WHERE m.id IN (SELECT id FROM meetups WHERE organizer = $1
+               UNION SELECT meetup FROM responses WHERE member = $1);
+
+-- H2: one page. {order} is one of the three registry strings below; $2 = limit, $3 = offset
+SELECT m.id, m.date, m.name, v.name AS venue_name, pm.name AS paid_by_name,
+       CASE WHEN m.paid_by IS NOT NULL
+            THEN GREATEST(0, m.bill_total + m.bill_shipping - m.bill_discount + m.bill_tip) END AS total,
+       m.status
+FROM meetups m
+LEFT JOIN venues  v  ON v.id  = m.venue
+LEFT JOIN members pm ON pm.id = m.paid_by
+WHERE m.id IN (SELECT id FROM meetups WHERE organizer = $1
+               UNION SELECT meetup FROM responses WHERE member = $1)
+ORDER BY {order}
+LIMIT $2 OFFSET $3;
+```
+
+| `sort` | `{order}` (dir = `ASC`/`DESC` from the leading `-`) |
+|---|---|
+| `date` | `m.date {dir}, m.id ASC` |
+| `name` | `lower(m.name) {dir}, m.id ASC` |
+| `total` | `total {dir} NULLS {FIRST if ASC, LAST if DESC}, m.id ASC` |
+
+`OFFSET = (page − 1) × limit`, computed in Go as int64 after `page` was bounded (see the service file §3). The scope subselect is a few hundred rows at most; the sorts run in memory over that set, so no index on `date`, `name` or the total expression is added (an index on an expression of four columns would add write cost to every bill save for a page that reads one person's rows).
+
+## 4. Lifecycle and referential behaviour
+
+Nothing is written; no row is locked beyond the snapshot. `venue`, `paid_by` and `organizer` are `RESTRICT` foreign keys, so a history row's café and payer names always resolve (the `LEFT JOIN`s only cover the NULL "not locked yet" and "no split yet" states). A deleted member's responses, orders and payments survive as named rows (`SET NULL`): they still count in drinks, free hours and debts, grouped by name. A deleted meetup (Admin only) cascades away and drops out of every figure on the next request.
+
+## 5. Migration plan
+
+| Item | Forward | Backward | Safe on a populated table |
+|---|---|---|---|
+| Schema | **None.** | Not applicable | Yes: nothing runs |
+| Code | Add `internal/habits` (pure `fold`, the two read handlers, the sort registry) and mount `GET /v1/habits/stats` and `GET /v1/habits/history` in `main`. | Unmount the two routes; the frontend must be reverted with them (its hooks would otherwise call a missing route and draw "—"). | Yes: read-only, no row is read for update or rewritten |
+| Frontend | In `lib/habits.ts` replace the two mock calls with `fetch`; delete `lib/mock/habits-meetup-history-and-basic-personal-stats.ts` (details in the service file §7). | Restore the mock module and the two imports (git revert of the swap PR). | Yes |
+
+No `CREATE INDEX`, no backfill, no lock. Deploy order: backend first (new routes nobody calls), then the frontend swap; neither breaks the other.
+
+## 6. Decisions
+
+| # | Decision | Rejected alternative | Cost |
+|---|---|---|---|
+| 1 | No stored figure, no new table, no new index. | A `member_habits` table refreshed on every write: five other stories would have to maintain it, and an Admin edit in the management area would leave it stale. | Four statements for the stats and two for the history, each over one person's rows. |
+| 2 | Meetup facts (stage, café, chosen hour, payer) are read as narrow rows and folded in Go; free hours, drinks and debts are grouped in SQL. | Everything in SQL: eight near-identical `GROUP BY ... ORDER BY ... LIMIT` statements that each re-derive the scope and cannot break ties independent of the database collation. | The caller's meetup rows are held in memory (≤ 500 narrow rows at the NFR). |
+| 3 | One `REPEATABLE READ READ ONLY` transaction per request. | Autocommit statements: a payment marked between two statements could make "Still owes" disagree with "Times paid". | One extra round trip for `BEGIN`/`COMMIT`; no locks. |
+| 4 | Hours are `substr` of the stored Vietnam-local text, malformed values skipped. | `::timestamp`/`::timestamptz` casts with a zone: a malformed slot would fail the whole page, and a zone mistake is exactly the shift HAB-002 AC-3 forbids. | A slot that does not match the pattern is silently not counted (it can only come from an Admin edit). |
+| 5 | Drinks are grouped by menu item id and counted in cups. | Grouping by name (merges two cafés' same-named drinks with different prices) or counting lines (a 3-cup line would count once). | The same name can appear twice when two cafés both serve it. |
+| 6 | A NULL history total sorts as the lowest value. | NULLs last in both directions: sorting "total, highest first" would still be right, but "lowest first" would hide the bill-less meetups at the end of 11 rows. | Explicit `NULLS FIRST/LAST` in the registry. |
+
+
+<!-- story 10: Overview dashboard and admin platform figures -->
+# ERD — Overview dashboard and admin platform figures
+
+Story: `docs/overview/stories/overview-dashboard-and-admin-platform-figures.md` · Requirements: OVER-001, OVER-002, OVER-003 · Extends the project ERD; restates no table.
+
+## 1. Verdict: no schema change
+
+**No new entity, column, constraint or index.** Every figure on `/` and `/admin` is a read over `meetups`, `responses`, `orders`, `payments` and `members`, computed at request time and never stored (project ERD §1: "computed by queries, never stored"). A stored figure would have to be rewritten by every guest answer, order, payment mark and Admin edit in the management area, and would drift from the records the data tables show (OVER-001 AC-9: a figure changed in the database must change on reload).
+
+| Figure | Source columns | Existing object that serves it |
+|---|---|---|
+| Upcoming meetups, next meetup, in progress, stage counts | `meetups.organizer`, `date`, `status`, `chosen_slot`, `slots[1]`, `name` | `idx_meetups_organizer_date (organizer, date DESC, id)` |
+| Answers in (answered, invited_n) | `meetups.invited`, count of `responses` per meetup | `idx_responses_meetup (meetup, position, id)` |
+| Who is coming (going, not going, no answer) | `responses.rsvp` of the next meetup | `idx_responses_meetup` |
+| Total to split, spending per month | `meetups.bill_total/bill_shipping/bill_discount/bill_tip`, `paid_by IS NOT NULL`, `date` | `idx_meetups_organizer_date` |
+| Still to collect, Not paid yet | `payments.amount`, `payments.name`, `status = 'unpaid'` | `idx_payments_unpaid_meetup (meetup) WHERE status = 'unpaid'` |
+| Venue name of the next meetup | `venues.name` | primary key |
+| Platform totals: meetups, members, responses, orders | `count(*)` of each table | none needed (full count) |
+| Active organizers, busiest organizers | `meetups.organizer` grouped, `members.name` | `idx_meetups_organizer_date` / full aggregate |
+| Money split, collected %, outstanding | `meetups` bill columns, `payments.amount/status` | full aggregate |
+| Meetups per month, per stage | `left(meetups.date, 7)`, `meetups.status` | full aggregate |
+
+## 2. Definitions the queries fix (no schema effect)
+
+| # | Definition | Why it is stated here |
+|---|---|---|
+| 1 | **Grand total** of a meetup = `GREATEST(0, bill_total + bill_shipping - bill_discount + bill_tip)`, the same expression as `services.md` §3.18, written once in a Go constant and reused by overview, admin and habits. | Three endpoints must agree to the dong. |
+| 2 | **A saved split** = `meetups.paid_by IS NOT NULL`. A meetup in stage `split` or `settled` always has it (the bill save sets both); `bill_total` alone, typed by an Admin in the data tables, does not make a split. | The mock used `status IN ('split','settled') AND paid_by`; stage is implied by `paid_by`, and `paid_by` is the column `HAB` and `BILL` already test. |
+| 3 | **Today** = the Vietnam day from `internal/bizclock`, passed to the query as `$2 text` (`YYYY-MM-DD`). `date >= $2` compares fixed-width text, which sorts as dates (project ERD §1). | A server in UTC would call 30/12 00:30 Vietnam time "29/12" (SC-10). |
+| 4 | **Month** of a meetup = `left(date, 7)` (`2026-10`): the meetup's `date`, not `paid_at`, not `created_at` (SC-14). | `date` is Vietnam local text, so no zone can shift a meetup across a month end. |
+| 5 | **invited_n** per meetup = `GREATEST(invited, count(responses))`, as `meetups` ERD §2 #6. | Same N as the meetups list. |
+| 6 | **Time of the next meetup** = `chosen_slot[12:16]` when locked, else `slots[1]` (arrays are 1-based, stored ascending), else `"00:00"` when a meetup edited in the management area has no slot at all. | `slots` may be `{}` (project ERD §1 `NOT NULL DEFAULT '{}'`). See decision 4. |
+| 7 | **Orders total** on `/admin` = `count(*)` of `orders` rows (order lines), not `sum(qty)`. | It equals the number of rows in the "Drink orders" data table the Admin opens from the same page. Cups are `habits`' figure. |
+| 8 | **Active organizers** = `count(DISTINCT meetups.organizer)`: members who organise at least one meetup, an Admin included when they do. | The contract named the figure without a definition. |
+| 9 | Ties: next meetup and in-progress order by `date`, then `COALESCE(chosen_slot, slots[1], '')`, then `id`. Busiest organizers by meetups desc, then `lower(members.name)`, then `members.id`. | Stable output, so a reload never reorders equal rows. |
+
+## 3. Queries this story runs (all read-only)
+
+Each endpoint runs its queries in **one** `BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY` transaction, so the four figures and the charts of one response describe the same instant (a payment marked between two statements cannot make "Not paid yet" disagree with "Total to split"). `$1` is the session's member id, never a request value.
+
+### 3.1 Organizer overview (`GET /v1/overview`)
+
+```sql
+-- Q1: one narrow row per meetup the caller organises (bounded by one person's meetups)
+SELECT m.id, m.name, m.status, m.date, m.chosen_slot, m.slots[1] AS first_slot,
+       m.venue, m.invite_code, m.invited, (m.paid_by IS NOT NULL) AS has_split,
+       GREATEST(0, m.bill_total + m.bill_shipping - m.bill_discount + m.bill_tip) AS grand_total,
+       COALESCE(r.n, 0) AS responses, COALESCE(r.going, 0) AS going, COALESCE(r.not_going, 0) AS not_going
+FROM meetups m
+LEFT JOIN (SELECT meetup, count(*) AS n,
+                  count(*) FILTER (WHERE rsvp = 'going')     AS going,
+                  count(*) FILTER (WHERE rsvp = 'not_going') AS not_going
+           FROM responses
+           WHERE meetup IN (SELECT id FROM meetups WHERE organizer = $1)
+           GROUP BY meetup) r ON r.meetup = m.id
+WHERE m.organizer = $1;
+
+-- Q2: the unpaid shares of those meetups
+SELECT p.name, p.amount
+FROM payments p JOIN meetups m ON m.id = p.meetup
+WHERE m.organizer = $1 AND m.paid_by IS NOT NULL AND p.status = 'unpaid';
+
+-- Q3: the next meetup's venue name (only when it has a venue)
+SELECT name FROM venues WHERE id = $1;
+```
+
+The figures are folded **in Go** from Q1/Q2 by a pure function `figures(rows, unpaid, today, venueName)`: upcoming, answers, spending, in-progress and stage counts are rules over a set the caller owns (hundreds of rows at most, 1,000 at the NFR), and as a pure function each SC in the story is a table-driven unit test with no database. Q1 uses `idx_meetups_organizer_date` and `idx_responses_meetup`; Q2 uses `idx_payments_unpaid_meetup` joined by the meetup key. No N+1, no per-row query.
+
+### 3.2 Platform overview (`GET /v1/admin/overview`)
+
+Platform-wide, so everything is aggregated **in SQL** (the row set is unbounded):
+
+```sql
+SELECT (SELECT count(*) FROM meetups)   AS meetups,
+       (SELECT count(*) FROM members)   AS members,
+       (SELECT count(*) FROM responses) AS responses,
+       (SELECT count(*) FROM orders)    AS orders,
+       (SELECT count(DISTINCT organizer) FROM meetups) AS active_organizers,
+       (SELECT COALESCE(sum(GREATEST(0, bill_total + bill_shipping - bill_discount + bill_tip)), 0)::bigint
+          FROM meetups WHERE paid_by IS NOT NULL) AS money_split,
+       (SELECT COALESCE(sum(amount), 0)::bigint FROM payments) AS payments_all,
+       (SELECT COALESCE(sum(amount) FILTER (WHERE status = 'paid'), 0)::bigint FROM payments) AS payments_paid;
+
+SELECT status, count(*) FROM meetups GROUP BY status;
+
+SELECT left(date, 7) AS month, count(*) FROM meetups GROUP BY 1 ORDER BY 1 DESC LIMIT 12;   -- reversed to ascending in Go
+
+SELECT m.organizer, mem.name, count(*) AS meetups
+FROM meetups m JOIN members mem ON mem.id = m.organizer
+GROUP BY m.organizer, mem.name
+ORDER BY count(*) DESC, lower(mem.name), m.organizer LIMIT 5;
+```
+
+`sum(bigint)` is `numeric` in PostgreSQL, hence the `::bigint` casts (money is whole VND, far below 2^63). `collected_percent` and `outstanding` are derived in Go: `outstanding = payments_all - payments_paid`; percent as integer arithmetic `(200*paid + all) / (2*all)` (round half up, no float), `0` when `all = 0`. These are full scans of tables of ~10^3–10^4 rows on an admin-only page; at 1,000 meetups (≈ 6,000 payments, ≈ 6,000 responses) they are a few milliseconds each, inside the 1 s p95 target. An index on `meetups(date)` or `meetups(status)` was considered for the two group-bys and rejected: the group-bys read every row anyway, so an index would only add write cost.
+
+## 4. Lifecycle and referential behaviour
+
+Nothing is written. No transaction mutates, no row is locked beyond the snapshot. A member deleted by the Admin disappears from the figures only after `RESTRICT` allows it (a member who organises a meetup cannot be deleted), so `busiest_organizers` always joins to an existing member.
+
+## 5. Migration plan
+
+| Item | Forward | Backward | Safe on a populated table |
+|---|---|---|---|
+| Schema | **None.** | Not applicable | Yes: nothing runs |
+| Code | Two read handlers registered under `/v1/overview` and `/v1/admin/overview`; one package `internal/overview` with the pure `figures` function and the admin queries. | Unregister the routes; the frontend's data layer then has nothing to call, so revert the frontend swap together with it. | Yes. No row is read for update or rewritten. |
+
+No `CREATE INDEX`, no backfill, no lock.
+
+## 6. Decisions
+
+| # | Decision | Rejected alternative | Cost |
+|---|---|---|---|
+| 1 | No stored figure, no new index. | A materialised `meetup_stats` table: rewritten by five other stories' writes and stale after any Admin edit (breaks OVER-001 AC-9). | Two queries per organizer page load, a handful of aggregates per admin page load. |
+| 2 | Organizer figures folded in Go over one narrow row set; admin figures aggregated in SQL. | Everything in SQL for the organizer too: eight queries each re-deriving "upcoming", "unsettled" and N, which the story's SC table then has to test through a database. | The caller's rows are read into memory (≤ 1,000 narrow rows). |
+| 3 | One `REPEATABLE READ READ ONLY` transaction per request. | Autocommit statements: a figure and its sub-line could disagree within one response. | One extra round trip for `BEGIN`/`COMMIT`; no locks. |
+| 4 | `time` of a meetup with no slot at all is `"00:00"`. | `null`: forces a second copy line in `content.json` ("on 30/12/2026, time not set") for a state the app cannot create (every app-made meetup has ≥ 1 slot, MEET-001); only an Admin edit in the data tables can produce it. | Such a meetup reads "at 00:00". |
+| 5 | `orders` on `/admin` counts lines. | `sum(qty)`: disagrees with the row count of the "Drink orders" table linked from the same page. | Cups are not on this page. |
+
