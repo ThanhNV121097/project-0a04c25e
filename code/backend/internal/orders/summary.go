@@ -2,6 +2,7 @@ package orders
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"sort"
 
@@ -235,10 +236,8 @@ WHERE mb.id = $1 AND NOT EXISTS (SELECT 1 FROM responses r WHERE r.meetup = $2 A
 		org := m.Organizer
 		// The organizer has no answer, so no response key: member and name only.
 		out = append(out, goingPerson{Member: &org, Name: name})
-	case !isNoRows(err):
+	case !errors.Is(err, pgx.ErrNoRows):
 		return nil, err
 	}
 	return out, nil
 }
-
-func isNoRows(err error) bool { return err == pgx.ErrNoRows }
