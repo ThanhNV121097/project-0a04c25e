@@ -619,6 +619,11 @@
       },
       "title": "Overview"
     },
+    "join": {
+      "pay": {
+        "qrAria": "Transfer QR code for this share"
+      }
+    },
     "meetup": {
       "addToCalendar": "Add to my calendar",
       "all": "All meetups",
