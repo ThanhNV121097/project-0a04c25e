@@ -20,6 +20,10 @@ const (
 	maxWords     = 8
 )
 
+// scoped are the collections whose lists take scope=all, an Admin's read of
+// every record (services.md §3.7); anyone else asking for it is refused.
+var scoped = map[string]bool{"meetups": true, "responses": true, "orders": true, "payments": true}
+
 // plan is a list request turned into SQL: every column name in it comes from
 // the registry and every value is a $n parameter.
 type plan struct {
