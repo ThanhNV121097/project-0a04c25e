@@ -380,7 +380,7 @@ Check: fetch_url
 | SC-34 | Empty database shows zero figures and empty charts |
 | SC-35 | Figures are hidden while loading and then shown |
 | SC-36 | Figures endpoint failure reads zero; endpoint answers 500 INTERNAL |
-| SC-37 | Not checked here (load timing) |
+| SC-37 | Admin platform figures answer within one second with 1,000 meetups (one sample; p95 not checked here) |
 
 ---
 
