@@ -39,9 +39,17 @@ func testPool(t *testing.T) *pgxpool.Pool {
 		t.Fatal(err)
 	}
 	schema := "habits_" + hex.EncodeToString(b[:])
-	if _, err := admin.Exec(ctx, `CREATE SCHEMA `+schema); err != nil {
+	schemaDDL := func(verb string) string {
+		var ddl string
+		if err := admin.QueryRow(ctx, `SELECT format($1::text, $2::text)`, verb, schema).Scan(&ddl); err != nil {
+			t.Fatal(err)
+		}
+		return ddl
+	}
+	if _, err := admin.Exec(ctx, schemaDDL("CREATE SCHEMA %I")); err != nil {
 		t.Fatal(err)
 	}
+	drop := schemaDDL("DROP SCHEMA IF EXISTS %I CASCADE")
 	cfg, err := pgxpool.ParseConfig(dsn)
 	if err != nil {
 		t.Fatal(err)
@@ -53,7 +61,7 @@ func testPool(t *testing.T) *pgxpool.Pool {
 	}
 	t.Cleanup(func() {
 		pool.Close()
-		_, _ = admin.Exec(ctx, `DROP SCHEMA IF EXISTS `+schema+` CASCADE`)
+		_, _ = admin.Exec(ctx, drop)
 		admin.Close()
 	})
 	up, err := fs.ReadFile(migrations.Files, "20261228000200_create_site_tables.up.sql")
@@ -294,7 +302,7 @@ func TestAMemberWithNoHistoryGetsEmptyFigures(t *testing.T) {
 	if rec.Code != http.StatusOK || !strings.HasPrefix(rec.Header().Get("Content-Type"), "application/json; charset=utf-8") || rec.Header().Get("Cache-Control") != "no-store" {
 		t.Fatalf("%d %v", rec.Code, rec.Header())
 	}
-	for _, want := range []string{`"usual_start_hour":null`, `"favourite_venue":null`, `"most_ordered":null`, `"venues":[]`, `"top_drinks":[]`, `"payers":[]`, `"free_hours":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]`} {
+	for _, want := range []string{`"usual_start_hour":null`, `"favourite_venue":null`, `"most_ordered":null`, `"venues":[]`, `"top_drinks":[]`, `"payers":[]`, `"free_hours":[` + strings.TrimSuffix(strings.Repeat("0,", 24), ",") + `]`} {
 		if !strings.Contains(rec.Body.String(), want) {
 			t.Fatalf("missing %s in %s", want, rec.Body)
 		}
@@ -376,7 +384,7 @@ func TestHistorySortsOnTheServer(t *testing.T) {
 		t.Fatalf("-total: %v", got)
 	}
 	asc := historyOf(t, h, "?sort=total&limit=100", "m-a")
-	if asc.Items[0].Total != nil || asc.Items[8].Total != nil || asc.Items[9].ID != "m-01" || asc.Items[10].ID != "m-04" || asc.Items[10].Total == nil {
+	if asc.Items[0].Total != nil || asc.Items[7].Total != nil || asc.Items[8].ID != "m-01" || asc.Items[9].ID != "m-04" || asc.Items[10].ID != "m-03" {
 		t.Fatalf("total ascending puts the bill-less meetups first: %v", ids(asc))
 	}
 	if got := ids(historyOf(t, h, "?sort=date&limit=2", "m-a")); !reflect.DeepEqual(got, []string{"m-01", "m-02"}) {
@@ -462,11 +470,9 @@ func TestAFailedStatementIs500NotUnavailable(t *testing.T) {
 	seedGroup(t, pool)
 	h := server(pool)
 	exec(t, pool, `ALTER TABLE orders RENAME TO orders_away`)
-	for _, target := range []string{"/v1/habits/stats"} {
-		rec := get(h, target, "m-a")
-		if rec.Code != http.StatusInternalServerError || problemOf(t, rec).Error.Code != "INTERNAL" || strings.Contains(rec.Body.String(), "orders") {
-			t.Fatalf("%s: %d %s", target, rec.Code, rec.Body)
-		}
+	rec := get(h, "/v1/habits/stats", "m-a")
+	if rec.Code != http.StatusInternalServerError || problemOf(t, rec).Error.Code != "INTERNAL" || strings.Contains(rec.Body.String(), "orders") {
+		t.Fatalf("stats: %d %s", rec.Code, rec.Body)
 	}
 	exec(t, pool, `ALTER TABLE meetups RENAME TO meetups_away`)
 	if rec := get(h, "/v1/habits/history", "m-a"); rec.Code != http.StatusInternalServerError || problemOf(t, rec).Error.Code != "INTERNAL" {
@@ -505,7 +511,7 @@ SELECT 'pp-' || g || '-' || k, 0, 'p-' || g, 'Guest ' || k, 20000, 'unpaid' FROM
 	if s.MeetupsTogether != 504 || s.MostOrdered == nil || s.MostOrdered.Orders != 4007 {
 		t.Fatalf("figures: %+v", s)
 	}
-	if len(s.Payers) == 0 || s.Payers[0].StillOwes != 500*20000 && s.Payers[0].StillOwes != 500*20000+70000 {
+	if len(s.Payers) == 0 || s.Payers[0].StillOwes != 500*20000 {
 		t.Fatalf("payers: %+v", s.Payers)
 	}
 }
