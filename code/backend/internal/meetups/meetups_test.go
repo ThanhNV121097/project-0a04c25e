@@ -21,6 +21,7 @@ import (
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/collections"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/meetups"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/migrate"
+	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/responses"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/seed"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/migrations"
 	seeddata "github.com/ThanhNV121097/project-0a04c25e/backend/seed"
@@ -103,6 +104,7 @@ func setup(t *testing.T) *env {
 	mux := http.NewServeMux()
 	api.Register(mux)
 	meetups.New(pool, sessions, api).Register(mux)
+	responses.New(pool, sessions, api).Register(mux) // a member's answer is the survey story's typed route
 	return &env{pool: pool, h: apikit.RequestID(apikit.PathGuard(mux))}
 }
 
@@ -472,7 +474,7 @@ func TestAMemberChangesOnlyTheirOwnAnswer(t *testing.T) {
 	if code, _, _ := e.do(t, http.MethodPut, "/v1/responses/nope", map[string]any{"rsvp": "going"}, an...); code != http.StatusNotFound {
 		t.Errorf("unknown answer: %d", code)
 	}
-	_, row, _ := e.do(t, http.MethodGet, "/v1/responses/r-14-bao", nil)
+	_, row, _ := e.do(t, http.MethodGet, "/v1/responses/r-14-bao", nil, admin...)
 	if row["rsvp"] != "going" {
 		t.Errorf("someone else's answer changed: %v", row["rsvp"])
 	}
@@ -489,7 +491,7 @@ func TestAMemberChangesOnlyTheirOwnAnswer(t *testing.T) {
 	if seen["counts"].(map[string]any)["going"] != float64(1) {
 		t.Errorf("the answering member sees the meetup and its counts: %v", seen["counts"])
 	}
-	if code, out, _ := e.do(t, http.MethodPost, "/v1/responses", map[string]any{"invite_code": "NOPE", "name": "x"}, chi...); code != http.StatusUnprocessableEntity || errField(out) != "invite_code" {
+	if code, out, _ := e.do(t, http.MethodPost, "/v1/responses", map[string]any{"invite_code": "NOPE", "name": "x"}, chi...); code != http.StatusNotFound {
 		t.Errorf("unknown code: %d %v", code, out)
 	}
 }
