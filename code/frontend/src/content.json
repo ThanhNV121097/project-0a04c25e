@@ -713,7 +713,7 @@
       "email": "Email",
       "errors": {
         "generic": "Something went wrong on our side. Try again in a moment.",
-        "invalid": "That email and password do not match. Check them and try again.",
+        "invalid": "The email or password is not right.",
         "wait": "Too many tries. Wait a minute, then try again."
       },
       "headline": "Welcome back",
@@ -736,6 +736,7 @@
         "email": "Your email can be at most 120 characters.",
         "generic": "Something went wrong on our side. Try again in a moment.",
         "name": "Your name can be at most 80 characters.",
+        "password": "Your password is too long. Use a shorter one.",
         "taken": "That email already has an account. Sign in instead.",
         "wait": "Too many tries. Wait a while, then try again."
       },
