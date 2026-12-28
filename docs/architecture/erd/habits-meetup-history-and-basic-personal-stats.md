@@ -47,9 +47,10 @@ Each endpoint runs its statements in **one** `BEGIN ISOLATION LEVEL REPEATABLE R
 ```sql
 -- Q1: one narrow row per scope meetup (≤ hundreds; the NFR is 500). Folded in Go into
 --     meetups_together, usual_start_hour, favourite_venue, venues[], times_paid per member.
-SELECT m.id, m.status, m.venue, v.name AS venue_name, m.chosen_slot, m.paid_by
+SELECT m.id, m.status, m.venue, v.name AS venue_name, m.chosen_slot, m.paid_by, pm.name AS paid_by_name
 FROM meetups m
-LEFT JOIN venues v ON v.id = m.venue
+LEFT JOIN venues  v  ON v.id  = m.venue
+LEFT JOIN members pm ON pm.id = m.paid_by
 WHERE m.id IN (SELECT id FROM meetups WHERE organizer = $1
                UNION SELECT meetup FROM responses WHERE member = $1);
 
@@ -72,19 +73,15 @@ WHERE o.meetup IN (SELECT id FROM meetups WHERE organizer = $1
 GROUP BY o.item, mi.name;
 
 -- Q4: unpaid shares of the meetups the caller organised or paid for, one row per person
-SELECT p.member, COALESCE(mem.name, min(p.name)) AS name, min(p.name) AS line_name,
-       sum(p.amount)::bigint AS owes
+SELECT p.member, min(COALESCE(mem.name, p.name)) AS name, sum(p.amount)::bigint AS owes
 FROM payments p
 JOIN meetups m ON m.id = p.meetup
 LEFT JOIN members mem ON mem.id = p.member
 WHERE p.status = 'unpaid' AND (m.organizer = $1 OR m.paid_by = $1)
-GROUP BY p.member, mem.name, CASE WHEN p.member IS NULL THEN lower(p.name) END;
-
--- Q5: names of the members who paid a venue (Q1's paid_by values)
-SELECT id, name FROM members WHERE id = ANY($2);
+GROUP BY p.member, CASE WHEN p.member IS NULL THEN lower(p.name) END;
 ```
 
-The pure function `fold(meetups, hours, drinks, debts, payers)` in `internal/habits` produces the response of `services/habits-…md` §3: every rule of §2 above is a table-driven unit test with no database. `sum(bigint)` and `sum(integer)` are `numeric`/`bigint` in PostgreSQL, hence the `::bigint` casts; money is whole VND, far below 2⁶³. Q1 uses `idx_meetups_organizer_date` and `idx_responses_member`; Q2/Q3 use `idx_responses_meetup` / `idx_orders_meetup` after the scope; Q4 uses `idx_payments_unpaid_meetup` joined to `idx_meetups_organizer_date` / `idx_meetups_paid_by`. No per-row query, no N+1.
+The pure function `fold(meetups, hours, drinks, debts)` in `internal/habits` produces the response of `services/habits-…md` §3: every rule of §2 above is a table-driven unit test with no database. `sum(bigint)` and `sum(integer)` are `numeric`/`bigint` in PostgreSQL, hence the `::bigint` casts; money is whole VND, far below 2⁶³. Q1 uses `idx_meetups_organizer_date` and `idx_responses_member`; Q2/Q3 use `idx_responses_meetup` / `idx_orders_meetup` after the scope; Q4 uses `idx_payments_unpaid_meetup` joined to `idx_meetups_organizer_date` / `idx_meetups_paid_by`. No per-row query, no N+1.
 
 ### 3.2 History (`GET /v1/habits/history`)
 
@@ -134,7 +131,7 @@ No `CREATE INDEX`, no backfill, no lock. Deploy order: backend first (new routes
 
 | # | Decision | Rejected alternative | Cost |
 |---|---|---|---|
-| 1 | No stored figure, no new table, no new index. | A `member_habits` table refreshed on every write: five other stories would have to maintain it, and an Admin edit in the management area would leave it stale. | Five aggregate statements and two for the history, each over one person's rows. |
+| 1 | No stored figure, no new table, no new index. | A `member_habits` table refreshed on every write: five other stories would have to maintain it, and an Admin edit in the management area would leave it stale. | Four statements for the stats and two for the history, each over one person's rows. |
 | 2 | Meetup facts (stage, café, chosen hour, payer) are read as narrow rows and folded in Go; free hours, drinks and debts are grouped in SQL. | Everything in SQL: eight near-identical `GROUP BY ... ORDER BY ... LIMIT` statements that each re-derive the scope and cannot break ties independent of the database collation. | The caller's meetup rows are held in memory (≤ 500 narrow rows at the NFR). |
 | 3 | One `REPEATABLE READ READ ONLY` transaction per request. | Autocommit statements: a payment marked between two statements could make "Still owes" disagree with "Times paid". | One extra round trip for `BEGIN`/`COMMIT`; no locks. |
 | 4 | Hours are `substr` of the stored Vietnam-local text, malformed values skipped. | `::timestamp`/`::timestamptz` casts with a zone: a malformed slot would fail the whole page, and a zone mistake is exactly the shift HAB-002 AC-3 forbids. | A slot that does not match the pattern is silently not counted (it can only come from an Admin edit). |
