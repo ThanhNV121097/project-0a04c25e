@@ -152,12 +152,12 @@ func buildPlan(c *Collection, q url.Values, admin bool) (*plan, *apikit.Error) {
 		}
 		for _, w := range words {
 			n := arg(w)
-			var any []string
+			var ors []string
 			for _, f := range searchIn {
-				any = append(any, "strpos(unaccent(lower(coalesce("+quote(f.Key)+", ''))), unaccent(lower("+n+"))) > 0")
+				ors = append(ors, "strpos(unaccent(lower(coalesce("+quote(f.Key)+", ''))), unaccent(lower("+n+"))) > 0")
 			}
-			if len(any) > 0 {
-				conds = append(conds, "("+strings.Join(any, " OR ")+")")
+			if len(ors) > 0 {
+				conds = append(conds, "("+strings.Join(ors, " OR ")+")")
 			}
 		}
 	}
