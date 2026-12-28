@@ -12,6 +12,7 @@ import BillSummary from "../components/BillSummary";
 import PayersTable from "../components/PayersTable";
 import QrPanel from "../components/QrPanel";
 import ConfirmSplit from "../components/ConfirmSplit";
+import StatusBadge from "../components/StatusBadge";
 import { Skeleton } from "../components/ui/skeleton";
 import { useFocusMeetup, useViewer } from "../lib/app";
 import { digits, personOf } from "../lib/bill";
@@ -146,6 +147,7 @@ function BillView({ meetup, bill, refresh, set }: { meetup: Meetup; bill: BillDa
 
   return (
     <>
+      <p className="mb-4 flex items-center gap-2 text-body"><span className="text-ink-soft"><T k="pages.bill.stage" /></span><StatusBadge stage={bill.stage} /></p>
       <BillFigures grand={grand} collected={bill.paid_so_far} paid={bill.people_paid} people={preview?.people.length ?? bill.people_total} />
       <section className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-12">
         <BillForm fields={fields} onField={(k, v) => setFields((f) => ({ ...f, [k]: v }))} mode={mode} onMode={chooseMode} payer={payer} onPayer={setPayer} members={members}
