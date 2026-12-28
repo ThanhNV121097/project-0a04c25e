@@ -24,7 +24,7 @@ The owner's description, as they wrote it:
 
 ## Status
 
-The design is approved and the foundation is written. Being built: 1 of 10 stories done.
+Finished — 10 of 10 stories done — but not online yet.
 
 ## What it must do
 
@@ -89,15 +89,15 @@ Each story is built, reviewed, tested and merged on its own.
 | # | Story | Module | Priority | Status |
 |---|---|---|---|---|
 | 1 | The site as designed | site | P1 | done |
-| 2 | Site data from the database | data | P1 | in progress |
-| 3 | Sign up and sign-in: accounts and roles | auth | P1 | in progress |
-| 4 | Create and manage meetups: meetups and invite link | meetups | P1 | in progress |
-| 5 | Invite page: guest survey answers, RSVP and reminder choice: responses | survey | P1 | in progress |
-| 6 | Survey results by time slot and lock final time and venue | survey | P1 | in progress |
-| 7 | Drink orders: pick drinks, own-order edit, totals and lock orders | drinks | P1 | in progress |
-| 8 | Split the bill: payments, transfer QR and mark who has paid | billing | P1 | in progress |
-| 9 | Habits: meetup history and basic personal stats | habits | P1 | in progress |
-| 10 | Overview dashboard and admin platform figures | overview | P1 | in progress |
+| 2 | Site data from the database | data | P1 | done |
+| 3 | Sign up and sign-in: accounts and roles | auth | P1 | done |
+| 4 | Create and manage meetups: meetups and invite link | meetups | P1 | done |
+| 5 | Invite page: guest survey answers, RSVP and reminder choice: responses | survey | P1 | done |
+| 6 | Survey results by time slot and lock final time and venue | survey | P1 | done |
+| 7 | Drink orders: pick drinks, own-order edit, totals and lock orders | drinks | P1 | done |
+| 8 | Split the bill: payments, transfer QR and mark who has paid | billing | P1 | done |
+| 9 | Habits: meetup history and basic personal stats | habits | P1 | done |
+| 10 | Overview dashboard and admin platform figures | overview | P1 | done |
 
 ## Built with
 
@@ -138,7 +138,14 @@ Each story is built, reviewed, tested and merged on its own.
 - [`docs/overview/SRS.md`](docs/overview/SRS.md) — requirements for the `overview` module
 - [`docs/site/SRS.md`](docs/site/SRS.md) — requirements for the `site` module
 - [`docs/survey/SRS.md`](docs/survey/SRS.md) — requirements for the `survey` module
+- [`docs/auth/test-cases/`](docs/auth/test-cases) — 1 test case file(s)
+- [`docs/billing/test-cases/`](docs/billing/test-cases) — 1 test case file(s)
 - [`docs/data/test-cases/`](docs/data/test-cases) — 1 test case file(s)
+- [`docs/drinks/test-cases/`](docs/drinks/test-cases) — 1 test case file(s)
+- [`docs/habits/test-cases/`](docs/habits/test-cases) — 1 test case file(s)
+- [`docs/meetups/test-cases/`](docs/meetups/test-cases) — 1 test case file(s)
+- [`docs/overview/test-cases/`](docs/overview/test-cases) — 1 test case file(s)
+- [`docs/survey/test-cases/`](docs/survey/test-cases) — 2 test case file(s)
 - [`docs/auth/stories/sign-up-and-sign-in-accounts-and-roles.md`](docs/auth/stories/sign-up-and-sign-in-accounts-and-roles.md)
 - [`docs/billing/stories/split-the-bill-payments-transfer-qr-and-mark-who-h.md`](docs/billing/stories/split-the-bill-payments-transfer-qr-and-mark-who-h.md)
 - [`docs/data/stories/site-data-from-the-database.md`](docs/data/stories/site-data-from-the-database.md)
