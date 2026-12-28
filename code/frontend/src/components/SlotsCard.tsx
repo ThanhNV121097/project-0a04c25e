@@ -7,7 +7,10 @@ import { useWords } from "../lib/words";
 import type { SlotResult } from "../lib/survey-results";
 import { FOCUS } from "../lib/tone";
 
-export const when = (s: string) => `${formatDate(s, "long")}, ${formatTime(s)}`;
+// Two-digit hour so 00:30 never reads 0:30 (SURV-008 AC-4's midnight case).
+const clock = (s: string) => formatTime(s).replace(/^(\d):/, "0$1:");
+
+export const when = (s: string) => `${formatDate(s, "long")}, ${clock(s)}`;
 
 /**
  * The survey's answer to "when": each proposed slot with a bar of how many
