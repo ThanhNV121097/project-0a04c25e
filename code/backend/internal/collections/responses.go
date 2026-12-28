@@ -54,7 +54,7 @@ func visibleResponse(ctx context.Context, q querier, id string, caller Caller) e
 		return nil
 	}
 	var one int
-	err := q.QueryRow(ctx, `SELECT 1 FROM "responses" WHERE "id" = $1 AND `+ownsResponses("$2"), id, caller.MemberID).Scan(&one)
+	err := q.QueryRow(ctx, sqlOf(`SELECT 1 FROM "responses" WHERE "id" = $1 AND `, ownsResponses("$2")), id, caller.MemberID).Scan(&one)
 	if err == nil {
 		return nil
 	}
@@ -78,7 +78,7 @@ func addContacts(ctx context.Context, q querier, items []map[string]any, caller 
 		ids = append(ids, id)
 		byID[id] = it
 	}
-	rows, err := q.Query(ctx, `SELECT "id", "reminder_contact" FROM "responses" WHERE "id" = ANY($1::text[]) AND "reminder_contact" IS NOT NULL AND `+ownsResponses("$2"), ids, caller.MemberID)
+	rows, err := q.Query(ctx, sqlOf(`SELECT "id", "reminder_contact" FROM "responses" WHERE "id" = ANY($1::text[]) AND "reminder_contact" IS NOT NULL AND `, ownsResponses("$2")), ids, caller.MemberID)
 	if err != nil {
 		return err
 	}
