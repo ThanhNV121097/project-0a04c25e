@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { T } from "../editable";
 import { signIn } from "../lib/session";
-import { signInRequest, AUTH_LIMITS, type AuthFailure } from "../lib/auth";
+import { signInRequest, type AuthFailure } from "../lib/auth";
 import { usePageMeta } from "../seo";
 import { MAX_LENGTH, focusFirstInvalid } from "../lib/forms";
 import AuthFrame from "../components/AuthFrame";
@@ -47,7 +47,7 @@ export default function SignIn() {
       <form onSubmit={submit} className="mt-6 space-y-4">
         <div>
           <label htmlFor="email" className={LABEL}><T k="pages.signIn.email" /></label>
-          <input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={AUTH_LIMITS.email + 1} aria-describedby={error ? "auth-error" : undefined} className={FIELD} />
+          <input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={MAX_LENGTH.email} aria-describedby={error ? "auth-error" : undefined} className={FIELD} />
         </div>
         <div>
           <label htmlFor="password" className={LABEL}><T k="pages.signIn.password" /></label>
