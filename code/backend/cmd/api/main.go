@@ -22,6 +22,7 @@ import (
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/members"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/migrate"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/seed"
+	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/survey"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/migrations"
 )
 
@@ -69,9 +70,13 @@ func run() error {
 		who, err := accounts.Identify(r)
 		return collections.Caller{MemberID: who.MemberID, Role: who.Role}, err
 	}))
+	surveys := survey.New(pool, func(r *http.Request) (survey.Identity, error) {
+		who, err := accounts.Identify(r)
+		return survey.Identity{MemberID: who.MemberID, Role: who.Role}, err
+	})
 	srv := &http.Server{
 		Addr:    ":" + port(),
-		Handler: handler(pool.Ping, func(mux *http.ServeMux) { accounts.Register(mux); api.Register(mux) }, accounts.Guard),
+		Handler: handler(pool.Ping, func(mux *http.ServeMux) { accounts.Register(mux); surveys.Register(mux); api.Register(mux) }, accounts.Guard),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
