@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { T } from "../editable";
-import { saveRecord, useCollection } from "../data";
+import { useCollection } from "../data";
 import { usePageMeta } from "../seo";
 import AppShell from "../components/AppShell";
 import PageTitle from "../components/PageTitle";
@@ -13,7 +13,8 @@ import LockCard from "../components/LockCard";
 import SurveyPreferences from "../components/SurveyPreferences";
 import { useFocusMeetup, useViewer } from "../lib/app";
 import { useWords } from "../lib/words";
-import { bestSlot, indexById, tallySlots, type Meetup, type Response, type Venue } from "../lib/meetup";
+import { indexById, type Meetup, type Venue } from "../lib/meetup";
+import { lockMeetup, useSurveyResults } from "../lib/mock/survey-results-by-time-slot-and-lock-final-time-an";
 import { BTN } from "../lib/tone";
 
 /** The organizer's reading of the survey: who is free when, where and for how much, and the button that locks the time and café. */
@@ -43,31 +44,30 @@ function NoAnswers({ meetup }: { meetup: Meetup }) {
 }
 
 function SurveyBody({ meetup }: { meetup: Meetup }) {
-  const { items: responses } = useCollection<Response>("responses", { where: { meetup: meetup.id }, pageSize: 100 });
+  const results = useSurveyResults(meetup);
   const { items: venues } = useCollection<Venue>("venues", { pageSize: 50 });
   const viewer = useViewer();
   const [slot, setSlot] = useState(meetup.chosen_slot ?? "");
   const [venue, setVenue] = useState(meetup.venue ?? "");
-  const tally = tallySlots(meetup.slots, responses);
-  const best = bestSlot(tally)?.slot;
+  const best = results.slots.find((s) => s.is_best_fit)?.slot;
   const venueBy = indexById(venues);
   const ids = (meetup.venue_options?.length ? meetup.venue_options : venues.map((v) => v.id)).filter((id) => venueBy[id]);
   const slotValue = slot || best || "";
   const venueValue = venue || ids[0] || "";
-  const isOrganizer = meetup.organizer === viewer?.memberId;
-  const lockIn = () => saveRecord("meetups", { ...meetup, chosen_slot: slotValue, venue: venueValue, date: slotValue.slice(0, 10), status: meetup.status === "surveying" ? "locked" : meetup.status });
+  const isOrganizer = meetup.organizer === viewer?.memberId || viewer?.role === "admin";
+  const lockIn = () => lockMeetup(meetup, slotValue, venueValue);
 
-  if (responses.length === 0) return <NoAnswers meetup={meetup} />;
+  if (results.responses === 0) return <NoAnswers meetup={meetup} />;
   return (
     <>
-      <SurveyFigures meetup={meetup} responses={responses} />
+      <SurveyFigures results={results} />
       <section className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-12">
-        <SlotsCard tally={tally} best={best} people={responses.filter((r) => r.rsvp !== "not_going").length} value={slotValue} onChange={setSlot}
+        <SlotsCard slots={results.slots} value={slotValue} onChange={setSlot}
           disabled={Boolean(meetup.chosen_slot) || !isOrganizer} menuTo={`/meetups/${meetup.id}`} />
         <LockCard meetup={meetup} slot={slotValue} venue={venueValue} onVenue={setVenue} isOrganizer={isOrganizer} onLock={lockIn}
           venueName={venueBy[meetup.venue ?? ""]?.name ?? ""} options={ids.map((id) => ({ value: id, label: `${venueBy[id].name} · ${venueBy[id].area}` }))} />
       </section>
-      <SurveyPreferences responses={responses} />
+      <SurveyPreferences results={results} />
     </>
   );
 }
