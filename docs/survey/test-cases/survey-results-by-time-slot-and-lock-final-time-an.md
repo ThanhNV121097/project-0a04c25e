@@ -122,7 +122,7 @@ Check: measure_styles
 Note: the build must give each bar `role="progressbar"`; without it the bar cannot be measured and this case is UNVERIFIED.
 
 **Scenario**: C-09 — on a tie, the earlier slot in time carries "Best fit"
-**Given**: ORG is signed in; a meetup M-TIE with slots proposed in the order `["2026-12-31T10:00","2026-12-30T15:00"]` (B listed first, A is earlier in time) and four going answers: Tuan and An free for A and B both... specifically Tuan free A, An free A, Binh free B, Dung free B (so A and B are each free for 2)
+**Given**: ORG is signed in; a meetup M-TIE with slots proposed in the order `["2026-12-31T10:00","2026-12-30T15:00"]` (B listed first; A, `2026-12-30T15:00`, is earlier in time) and four going answers: Tuan free for A, An free for A, Binh free for B, Dung free for B (so A and B are each free for 2)
 **When**: the organizer opens `/survey?m=<M-TIE id>`
 **Then**: "Best fit" is shown on row A (`30 December 2026, 15:00`), the earlier slot in time, and not on row B
 Traces: SC-7 (SURV-006 AC-5)
