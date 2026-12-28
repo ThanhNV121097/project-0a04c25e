@@ -11,7 +11,7 @@ import { BTN } from "../lib/tone";
 
 /** Asked inside the shell, so a visitor who is sent to sign in never calls the figures endpoint. */
 function HomeBody() {
-  const data = useOverviewFigures();
+  const { data, ready } = useOverviewFigures();
   return (
     <>
       <PageTitle k="pages.home.title" testid="overview-title">
@@ -19,9 +19,11 @@ function HomeBody() {
           <Icon name="plus" size={16} /><T k="pages.home.newMeetup" />
         </Link>
       </PageTitle>
-      <HomeFigures data={data} />
-      <HomeCharts data={data} />
-      <HomePanels data={data} />
+      <div hidden={!ready}>
+        <HomeFigures data={data} />
+        <HomeCharts data={data} />
+        <HomePanels data={data} />
+      </div>
     </>
   );
 }
