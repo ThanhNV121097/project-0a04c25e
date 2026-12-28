@@ -15,7 +15,7 @@ import CopyButton from "../components/CopyButton";
 import AfterLaunch from "../components/AfterLaunch";
 import Icon from "../components/Icon";
 import { buildIcs, downloadIcs } from "../lib/ics";
-import { indexById, type Meetup, type Member, type Venue } from "../lib/meetup";
+import { indexById, type Meetup, type Venue } from "../lib/meetup";
 import { BTN, BTN_OUTLINE } from "../lib/tone";
 
 const NEXT_TO = { surveying: "/survey", locked: "/drinks", ordering: "/drinks", split: "/bill", settled: "/bill" } as const;
@@ -44,9 +44,9 @@ export default function MeetupDetail() {
 
 function Found({ m }: { m: Meetup }) {
   const { items: venues } = useCollection<Venue>("venues", { pageSize: 50 });
-  const { items: members } = useCollection<Member>("members", { pageSize: 100 });
   const venueBy = indexById(venues);
-  const venue = venueBy[m.venue ?? ""];
+  const named: Venue | undefined = m.venue && m.venue_name ? { id: m.venue, name: m.venue_name, area: m.venue_area ?? "", kind: "", notes: "" } : undefined;
+  const venue = venueBy[m.venue ?? ""] ?? named;
   const slot = m.chosen_slot ?? "";
   const link = `/join/${m.invite_code}`;
   const step = m.status === "ordering" && m.orders_locked ? "split" : m.status;
@@ -63,7 +63,7 @@ function Found({ m }: { m: Meetup }) {
       <section className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-12">
         <div className="min-w-0 space-y-6 xl:col-span-7">
           <MeetupJourney meetup={m} />
-          <MeetupDetails meetup={m} organizer={members.find((x) => x.id === m.organizer)?.name ?? ""} venue={venue} proposed={proposed} />
+          <MeetupDetails meetup={m} organizer={m.organizer_name ?? ""} venue={venue} proposed={proposed} />
         </div>
         <div className="min-w-0 space-y-6 xl:col-span-5">
           <ChartCard title={<T k="pages.meetup.invite.title" />}>
