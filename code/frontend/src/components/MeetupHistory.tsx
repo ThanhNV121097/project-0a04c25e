@@ -34,7 +34,8 @@ export default function MeetupHistory({ rows, total, page, pages, size, sort, lo
       <ChartCard title={<T k="pages.habits.history.title" />}>
         <DataTable<HistoryRow> columns={columns} rows={rows} rowKey={(m) => m.id} total={total} page={page} pages={pages} size={size} sort={sort}
           onSort={onSort} onPage={onPage} loading={loading} caption={w("caption")} exportName="meetup-history"
-          empty={<div className="space-y-3"><p><T k="pages.habits.history.empty" /></p><Link to="/meetups/new" className={BTN}><T k="pages.habits.history.start" /></Link></div>} />
+          empty={total > 0 ? <p><T k="pages.habits.history.pastEnd" /></p>
+            : <div className="space-y-3"><p><T k="pages.habits.history.empty" /></p><Link to="/meetups/new" className={BTN}><T k="pages.habits.history.start" /></Link></div>} />
       </ChartCard>
     </section>
   );
