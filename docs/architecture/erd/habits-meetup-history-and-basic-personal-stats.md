@@ -81,7 +81,7 @@ WHERE p.status = 'unpaid' AND (m.organizer = $1 OR m.paid_by = $1)
 GROUP BY p.member, CASE WHEN p.member IS NULL THEN lower(p.name) END;
 ```
 
-The pure function `fold(meetups, hours, drinks, debts)` in `internal/habits` produces the response of `services/habits-…md` §3: every rule of §2 above is a table-driven unit test with no database. `sum(bigint)` and `sum(integer)` are `numeric`/`bigint` in PostgreSQL, hence the `::bigint` casts; money is whole VND, far below 2⁶³. Q1 uses `idx_meetups_organizer_date` and `idx_responses_member`; Q2/Q3 use `idx_responses_meetup` / `idx_orders_meetup` after the scope; Q4 uses `idx_payments_unpaid_meetup` joined to `idx_meetups_organizer_date` / `idx_meetups_paid_by`. No per-row query, no N+1.
+The pure function `fold(meetups, hours, drinks, debts)` in `internal/habits` produces the response of `services/habits-meetup-history-and-basic-personal-stats.md` §2: every rule of §2 above is a table-driven unit test with no database. `sum(bigint)` and `sum(integer)` are `numeric`/`bigint` in PostgreSQL, hence the `::bigint` casts; money is whole VND, far below 2⁶³. Q1 uses `idx_meetups_organizer_date` and `idx_responses_member`; Q2/Q3 use `idx_responses_meetup` / `idx_orders_meetup` after the scope; Q4 uses `idx_payments_unpaid_meetup` joined to `idx_meetups_organizer_date` / `idx_meetups_paid_by`. No per-row query, no N+1.
 
 ### 3.2 History (`GET /v1/habits/history`)
 
@@ -111,7 +111,7 @@ LIMIT $2 OFFSET $3;
 | `name` | `lower(m.name) {dir}, m.id ASC` |
 | `total` | `total {dir} NULLS {FIRST if ASC, LAST if DESC}, m.id ASC` |
 
-`OFFSET = (page − 1) × limit`, computed in Go as int64 after `page` was bounded (see the service file §4). The scope subselect is a few hundred rows at most; the sorts run in memory over that set, so no index on `date`, `name` or the total expression is added (an index on an expression of four columns would add write cost to every bill save for a page that reads one person's rows).
+`OFFSET = (page − 1) × limit`, computed in Go as int64 after `page` was bounded (see the service file §3). The scope subselect is a few hundred rows at most; the sorts run in memory over that set, so no index on `date`, `name` or the total expression is added (an index on an expression of four columns would add write cost to every bill save for a page that reads one person's rows).
 
 ## 4. Lifecycle and referential behaviour
 
