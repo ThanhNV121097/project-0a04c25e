@@ -18,8 +18,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/apikit"
+	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/collections"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/migrate"
-	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/upload"
+	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/seed"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/migrations"
 )
 
@@ -50,9 +51,15 @@ func run() error {
 	}
 	slog.Info("migrations applied", "count", len(ran))
 
+	// The auth story requires the demo password and swaps NoSessions for its own.
+	if err := seed.Run(ctx, pool, seed.Options{DemoPassword: os.Getenv("SEED_DEMO_PASSWORD")}); err != nil {
+		return err
+	}
+
+	api := collections.New(pool, collections.NoSessions{})
 	srv := &http.Server{
 		Addr:              ":" + port(),
-		Handler:           handler(pool.Ping),
+		Handler:           handler(pool.Ping, api.Register),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
@@ -105,10 +112,12 @@ func port() string {
 }
 
 // handler is the whole server. Routes are /v1/...; the edge strips /api.
-// Story routes are registered on mux here.
-func handler(ping func(context.Context) error) http.Handler {
+// routes registers the story routes on the mux; nil registers none.
+func handler(ping func(context.Context) error, routes func(*http.ServeMux)) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("GET /healthz", apikit.Health(ping))
-	mux.Handle("GET /v1/files/", upload.FromEnv().Files())
+	if routes != nil {
+		routes(mux)
+	}
 	return apikit.RequestID(apikit.PathGuard(mux))
 }
