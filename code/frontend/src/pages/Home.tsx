@@ -19,11 +19,14 @@ function HomeBody() {
           <Icon name="plus" size={16} /><T k="pages.home.newMeetup" />
         </Link>
       </PageTitle>
-      <div hidden={!ready}>
-        <HomeFigures data={data} />
-        <HomeCharts data={data} />
-        <HomePanels data={data} />
-      </div>
+      {/* Not drawn at all until the figures are in: zeros that then change would be read as the answer. */}
+      {ready && (
+        <div>
+          <HomeFigures data={data} />
+          <HomeCharts data={data} />
+          <HomePanels data={data} />
+        </div>
+      )}
     </>
   );
 }
