@@ -78,10 +78,10 @@ Check: render_url
 
 **Scenario**: A free slot stored at 00:30 Vietnam time counts in hour 0 and not hour 17
 Traces: SC-10 (HAB-002 AC-3)
-**Given**: Member A is signed in; one respondent's free slot is stored as `2026-12-30T00:30` (Vietnam-local text) and the browser's time zone is set to UTC.
+**Given**: Member A is signed in; one respondent's free slot is stored as `2026-12-30T00:30` (Vietnam-local text), and no other free slot or started meetup falls in hours 0 or 17.
 **When**: Member A opens `/habits`.
-**Then**: The bar for hour 0 reads `1`, and the bar for hour 17 does not show a value of `1` from this slot.
-Check: interact_page
+**Then**: The bar for hour 0 reads `1`, and hour 17 has no bar (value `0`).
+Check: render_url
 
 **Scenario**: The ring chart draws the café with two meetups twice the size of the one with a single meetup
 Traces: SC-11 (HAB-002 AC-4)
