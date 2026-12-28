@@ -79,17 +79,14 @@ func run() error {
 	})
 	api := collections.New(pool, sessions)
 	organizing := meetups.New(pool, sessions, api)
-<<<<<<< refs/heads/feature/split-the-bill-payments-transfer-qr-and-mark-who-h-ui
 	bills := billing.New(pool, func(r *http.Request) (billing.Caller, error) {
 		who, err := accounts.Identify(r)
 		return billing.Caller{MemberID: who.MemberID, Role: who.Role}, err
 	}, accounts.BankOf)
-=======
 	figures := overview.New(pool, func(r *http.Request) (overview.Caller, error) {
 		who, err := accounts.Identify(r)
 		return overview.Caller{MemberID: who.MemberID, Role: who.Role}, err
 	})
->>>>>>> refs/heads/main
 	surveys := survey.New(pool, func(r *http.Request) (survey.Identity, error) {
 		who, err := accounts.Identify(r)
 		return survey.Identity{MemberID: who.MemberID, Role: who.Role}, err
@@ -110,29 +107,15 @@ func run() error {
 		surveys.Register(mux)
 		api.Register(mux)
 		organizing.Register(mux)
+		bills.Register(mux)
 		habitFigures.Register(mux)
 		answers.Register(mux)
 		invite.Register(mux)
 		drinks.Register(mux)
 	}
 	srv := &http.Server{
-<<<<<<< refs/heads/feature/split-the-bill-payments-transfer-qr-and-mark-who-h-ui
-		Addr: ":" + port(),
-		Handler: handler(pool.Ping, func(mux *http.ServeMux) {
-			accounts.Register(mux)
-			surveys.Register(mux)
-			api.Register(mux)
-			organizing.Register(mux)
-			bills.Register(mux)
-			habitFigures.Register(mux)
-			answers.Register(mux)
-			invite.Register(mux)
-			drinks.Register(mux)
-		}, accounts.Guard),
-=======
 		Addr:              ":" + port(),
 		Handler:           handler(pool.Ping, routes, accounts.Guard),
->>>>>>> refs/heads/main
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
