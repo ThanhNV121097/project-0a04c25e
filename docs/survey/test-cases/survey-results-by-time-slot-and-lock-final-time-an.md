@@ -229,7 +229,7 @@ Check: fetch_url
 **Scenario**: C-24 — the aggregate's counts, names, areas, budgets and free lists equal the stored answers
 **Given**: M-VOTE with the four answers and invited 6 (Fixtures); Chi is `not_going` and has no free slots
 **When**: ORG sends `GET /v1/meetups/<M-VOTE id>/survey-results`
-**Then**: `200`; `invited_n` 6, `responses` 4, `going` 3, `not_going` 1; `slots` in proposed order: A (`2026-12-31T10:00` is B; see below) — concretely: the slot `2026-12-30T15:00` has `free` 3, `people` 3, `names` ["Tuan","An","Binh"], `is_best_fit` true; `2026-12-31T10:00` has `free` 1, `people` 3, `names` ["Tuan"], `is_best_fit` false; `2026-12-31T19:00` has `free` 0, `is_best_fit` false; `easiest_area` {area "District 3", count 2}; `budget` min 40000, max 60000, bands counts 1, 1, 1; Chi is not counted in `people`
+**Then**: `200`; `invited_n` 6, `responses` 4, `going` 3, `not_going` 1; `slots` in proposed order, each entry carrying: the slot `2026-12-30T15:00` has `free` 3, `people` 3, `names` ["Tuan","An","Binh"], `is_best_fit` true; `2026-12-31T10:00` has `free` 1, `people` 3, `names` ["Tuan"], `is_best_fit` false; `2026-12-31T19:00` has `free` 0, `is_best_fit` false; `easiest_area` {area "District 3", count 2}; `budget` min 40000, max 60000, bands counts 1, 1, 1; Chi is not counted in `people`
 Traces: SC-18 (SURV-006 behaviour 6); contract (GET /v1/meetups/{id}/survey-results)
 Check: fetch_url
 
