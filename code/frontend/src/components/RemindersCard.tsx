@@ -12,7 +12,7 @@ import { fill, type Meetup, type Member, type Response } from "../lib/meetup";
  * each, by email or by Zalo. It shows the schedule; nothing here claims a
  * reminder has been sent.
  */
-export default function RemindersCard({ meetup }: { meetup: Pick<Meetup, "id" | "chosen_slot"> }) {
+export default function RemindersCard({ meetup, name }: { meetup: Pick<Meetup, "id" | "chosen_slot">; name?: string }) {
   const { items: responses } = useCollection<Response>("responses", { where: { meetup: meetup.id }, pageSize: 100 });
   const { items: members } = useCollection<Member>("members", { pageSize: 100 });
   const w = useWords("app.reminders");
@@ -21,6 +21,7 @@ export default function RemindersCard({ meetup }: { meetup: Pick<Meetup, "id" | 
   const plan = reminderPlan(meetup.chosen_slot ?? "", channels);
   return (
     <ChartCard title={<T k="app.reminders.title" />}>
+      {name && <p className="mb-3 text-body font-semibold text-ink">{fill(w("for"), { name })}</p>}
       {plan.length === 0 ? (
         <p className="max-w-[60ch] text-body"><T k="app.reminders.waiting" /></p>
       ) : (
