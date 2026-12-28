@@ -6,19 +6,18 @@ import Avatar from "./Avatar";
 import Icon from "./Icon";
 import { formatPrice } from "../lib/format";
 import { useWords } from "../lib/words";
-import { indexById, orderTotal, totalsByItem, totalsByPerson, type Meetup, type MenuItem, type Order } from "../lib/meetup";
+import type { Meetup, MenuItem } from "../lib/meetup";
 import { BTN_OUTLINE, FIELD, LABEL } from "../lib/tone";
-import { addMenuItem } from "../lib/mock/drink-orders-pick-drinks-own-order-edit-totals-and";
+import { addMenuItem, type OrderSummary } from "../lib/drink-orders";
 
 const CELL = "px-3 py-2 text-body";
 const HEAD = "px-3 py-2 text-fine font-bold uppercase tracking-wider text-ink-soft";
 
 /** What was ordered, added up by person and by item, and the venue's menu the organizer can add to. */
-export default function OrderTotals({ meetup, menu, orders, isOrganizer }: { meetup: Meetup; menu: readonly MenuItem[]; orders: readonly Order[]; isOrganizer: boolean }) {
+export default function OrderTotals({ meetup, menu, summary, isOrganizer }: { meetup: Meetup; menu: readonly MenuItem[]; summary?: OrderSummary; isOrganizer: boolean }) {
   const w = useWords("app.drinks");
-  const menuBy = indexById(menu);
-  const people = totalsByPerson(orders, menuBy);
-  const items = totalsByItem(orders, menuBy);
+  const people = summary?.by_person ?? [];
+  const items = summary?.by_drink ?? [];
   const [name, setName] = useState("");
   const [pm, setPm] = useState("");
   const [pl, setPl] = useState("");
@@ -26,7 +25,7 @@ export default function OrderTotals({ meetup, menu, orders, isOrganizer }: { mee
   const addItem = async () => {
     if (!name.trim() || !meetup.venue || !Number(pm)) return;
     try {
-      await addMenuItem(meetup.id, meetup.organizer, { name, priceM: Number(pm), priceL: Number(pl) });
+      await addMenuItem(meetup.venue, { name, priceM: Number(pm), priceL: Number(pl) });
       setFailed(false);
       setName("");
       setPm("");
@@ -37,7 +36,7 @@ export default function OrderTotals({ meetup, menu, orders, isOrganizer }: { mee
   };
   const none = <p className="text-body"><T k="app.drinks.totalsEmpty" /></p>;
   const grand = (
-    <tfoot><tr className="border-t border-line font-bold"><td className={CELL} colSpan={2}><T k="app.drinks.grand" /></td><td className={`${CELL} text-right tabular-nums`} colSpan={3} data-testid="order-total">{formatPrice(orderTotal(orders, menuBy))}</td></tr></tfoot>
+    <tfoot><tr className="border-t border-line font-bold"><td className={CELL} colSpan={2}><T k="app.drinks.grand" /></td><td className={`${CELL} text-right tabular-nums`} colSpan={3} data-testid="order-total">{formatPrice(summary?.order_total ?? 0)}</td></tr></tfoot>
   );
   return (
     <ChartCard title={<T k="app.drinks.totals" />} bodyClassName="p-5">
@@ -45,13 +44,13 @@ export default function OrderTotals({ meetup, menu, orders, isOrganizer }: { mee
         { label: <T k="app.drinks.byPerson" />, content: people.length === 0 ? none : (
           <table className="w-full"><thead><tr className="text-left"><th className={HEAD}>{w("person")}</th><th className={`${HEAD} text-right`}>{w("count")}</th><th className={`${HEAD} text-right`} colSpan={3}>{w("amount")}</th></tr></thead>
             <tbody className="divide-y divide-line">{people.map((p) => (
-              <tr key={p.key} data-record={`orders:${p.key}`}><td className={`${CELL} font-semibold`}><span className="flex items-center gap-2"><Avatar name={p.name} size={24} />{p.name}</span></td><td className={`${CELL} text-right tabular-nums`}>{p.count}</td><td className={`${CELL} text-right tabular-nums`} colSpan={3}>{formatPrice(p.total)}</td></tr>
+              <tr key={p.person_key} data-record={`orders:${p.person_key}`}><td className={`${CELL} font-semibold`}><span className="flex items-center gap-2"><Avatar name={p.name} size={24} />{p.name}</span></td><td className={`${CELL} text-right tabular-nums`}>{p.drinks}</td><td className={`${CELL} text-right tabular-nums`} colSpan={3}>{formatPrice(p.amount)}</td></tr>
             ))}</tbody>{grand}</table>
         ) },
         { label: <T k="app.drinks.byItem" />, content: items.length === 0 ? none : (
           <table className="w-full"><thead><tr className="text-left"><th className={HEAD}>{w("drink")}</th><th className={`${HEAD} text-right`}>M</th><th className={`${HEAD} text-right`}>L</th><th className={`${HEAD} text-right`}>{w("count")}</th><th className={`${HEAD} text-right`}>{w("amount")}</th></tr></thead>
             <tbody className="divide-y divide-line">{items.map((r) => (
-              <tr key={r.item.id}><td className={`${CELL} font-semibold`}>{r.item.name}</td><td className={`${CELL} text-right tabular-nums`}>{r.sizeM}</td><td className={`${CELL} text-right tabular-nums`}>{r.sizeL}</td><td className={`${CELL} text-right tabular-nums`}>{r.qty}</td><td className={`${CELL} text-right tabular-nums`}>{formatPrice(r.total)}</td></tr>
+              <tr key={r.item}><td className={`${CELL} font-semibold`}>{r.name}</td><td className={`${CELL} text-right tabular-nums`}>{r.m}</td><td className={`${CELL} text-right tabular-nums`}>{r.l}</td><td className={`${CELL} text-right tabular-nums`}>{r.qty}</td><td className={`${CELL} text-right tabular-nums`}>{formatPrice(r.amount)}</td></tr>
             ))}</tbody>{grand}</table>
         ) },
         { label: <T k="app.drinks.menu" />, content: (
