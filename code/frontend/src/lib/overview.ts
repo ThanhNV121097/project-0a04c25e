@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { FIRST_DATA_MAX_MS, track } from "./first-data";
+import { track } from "./first-data";
 import type { Stage } from "./meetup";
 
 /**
@@ -82,23 +82,21 @@ async function read<T>(path: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-/** The request goes through track(), so the first load is held until it ends; a failed one is logged and the zeros stay. */
 /**
- * `ready` is false until the figures arrive, a failure ends the wait, or FIRST_DATA_MAX_MS passes:
+ * `ready` is false until the figures arrive or the request fails (then the zeros stay and the error is logged):
  * these pages are mounted after the session answers, when the page-wide hold has already lifted,
- * so the page hides its own figures meanwhile instead of drawing zeros that then change.
+ * so the page hides its own figures meanwhile. A timeout would draw zeros that then change.
  */
 function useFigures<T>(path: string, zero: T): { data: T; ready: boolean } {
   const [data, setData] = useState<T>(zero);
   const [ready, setReady] = useState(false);
   useEffect(() => {
     let live = true;
-    const timer = window.setTimeout(() => { if (live) setReady(true); }, FIRST_DATA_MAX_MS);
     track(read<T>(path)).then(
       (figures) => { if (live) { setData(figures); setReady(true); } },
       (err: unknown) => { console.error("The figures could not be read", err); if (live) setReady(true); },
     );
-    return () => { live = false; window.clearTimeout(timer); };
+    return () => { live = false; };
   }, [path]);
   return { data, ready };
 }
