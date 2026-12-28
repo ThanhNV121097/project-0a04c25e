@@ -103,11 +103,8 @@ func run() error {
 			surveys.Register(mux)
 			api.Register(mux)
 			organizing.Register(mux)
-<<<<<<< refs/heads/feature/split-the-bill-payments-transfer-qr-and-mark-who-h-ui
 			bills.Register(mux)
-=======
 			habitFigures.Register(mux)
->>>>>>> refs/heads/main
 			answers.Register(mux)
 			invite.Register(mux)
 			drinks.Register(mux)
