@@ -284,9 +284,15 @@ func TestAMeetupAMemberAnsweredIsInTheirScope(t *testing.T) {
 	if s.MeetupsTogether != 5 || s.FavouriteVenue.Visits != 8 {
 		t.Fatalf("an answered meetup counts: %+v", s)
 	}
-	// The debt in b-1 is still B's business: A neither organised nor paid for it.
-	if len(s.Payers) != 2 {
+	// The debt in b-1 is still B's business: A neither organised nor paid for it,
+	// so D is listed in the table but owes 0 to A.
+	if len(s.Payers) != 3 {
 		t.Fatalf("payers: %+v", s.Payers)
+	}
+	for _, py := range s.Payers {
+		if py.Name == "D" && (py.StillOwes != 0 || py.TimesPaid != 0) {
+			t.Fatalf("D must read 0 owed: %+v", py)
+		}
 	}
 	if page := historyOf(t, h, "", "m-a"); page.Total != 12 {
 		t.Fatalf("history total: %d", page.Total)
