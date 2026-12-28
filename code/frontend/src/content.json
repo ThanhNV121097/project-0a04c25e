@@ -709,7 +709,6 @@
     },
     "signIn": {
       "create": "Sign up",
-      "demo": "This is a sample build: any email works and the password is not checked.",
       "description": "Sign in to plan meetups, collect drink orders and split bills.",
       "email": "Email",
       "errors": {
@@ -727,7 +726,6 @@
         "See which time suits most people, then lock it in.",
         "Split the bill and give each person a transfer QR."
       ],
-      "role": "Sign in as",
       "submit": "Sign in",
       "title": "Sign in"
     },
