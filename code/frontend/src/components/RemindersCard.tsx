@@ -23,10 +23,11 @@ export default function RemindersCard({ meetup }: { meetup: Meetup }) {
   const waiting = schedule.state === "waiting";
   return (
     <ChartCard title={<T k="app.reminders.title" />}>
+      <div data-testid="reminders">
       {waiting ? (
         <p className="max-w-[60ch] text-body"><T k="app.reminders.waiting" /></p>
       ) : (
-        <ul className="space-y-4" data-testid="reminders">
+        <ul className="space-y-4">
           {schedule.entries.map((r) => (
             <li key={r.key} className="flex gap-3">
               <Icon name="notify" size={18} className="mt-0.5 text-accent-text" />
@@ -40,6 +41,7 @@ export default function RemindersCard({ meetup }: { meetup: Meetup }) {
       )}
       {!waiting && <p className="mt-4 text-caption text-ink-soft">{fill(w("due"), { names: schedule.due.join(", ") || "—" })}</p>}
       <p className="mt-4 text-caption text-ink-soft" data-testid="reminders-not-sent"><T k="app.reminders.notSent" /></p>
+      </div>
     </ChartCard>
   );
 }
