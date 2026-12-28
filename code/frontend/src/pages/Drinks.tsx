@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { T } from "../editable";
-import { saveRecord, useCollection } from "../data";
+import { useCollection } from "../data";
 import { usePageMeta } from "../seo";
 import AppShell from "../components/AppShell";
 import PageTitle from "../components/PageTitle";
@@ -14,6 +15,7 @@ import { formatPrice } from "../lib/format";
 import { useWords } from "../lib/words";
 import { fill, indexById, orderTotal, type Meetup, type MenuItem, type Order, type Response } from "../lib/meetup";
 import { BTN } from "../lib/tone";
+import { lockOrders } from "../lib/mock/drink-orders-pick-drinks-own-order-edit-totals-and";
 
 /** Drinks: pick yours, see what everyone ordered by person and by item, and lock the orders. */
 export default function Drinks() {
@@ -22,13 +24,23 @@ export default function Drinks() {
   const viewer = useViewer();
   const w = useWords("pages.drinks");
   const canLock = Boolean(meetup && meetup.venue && !meetup.orders_locked && meetup.organizer === viewer?.memberId);
-  const lock = () => meetup && saveRecord("meetups", { ...meetup, orders_locked: true, status: meetup.status === "locked" ? "ordering" : meetup.status });
+  const [failed, setFailed] = useState(false);
+  const lock = async () => {
+    if (!meetup || !viewer) return;
+    try {
+      await lockOrders(meetup.id, viewer.memberId);
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    }
+  };
   return (
     <AppShell>
       <PageTitle k="pages.drinks.title" testid="drinks-title">
         {meetup && <Select value={meetup.id} onChange={choose} aria-label={w("pick")} className="w-64 max-w-full" options={meetups.map((m) => ({ value: m.id, label: m.name }))} />}
         {canLock && <button type="button" onClick={lock} data-testid="lock-orders" data-magnetic className={BTN}><Icon name="lock" size={16} /><T k="pages.drinks.lock" /></button>}
       </PageTitle>
+      {failed && <p role="alert" className="mb-6 text-body font-semibold text-danger-text"><T k="app.drinks.error" /></p>}
       {meetup ? <DrinksBody key={meetup.id} meetup={meetup} /> : <section><ChartCard title={<T k="pages.drinks.empty.title" />}><p className="text-body"><T k="pages.drinks.empty.line" /></p></ChartCard></section>}
     </AppShell>
   );
