@@ -314,6 +314,8 @@ func TestOnlyTheOrganizerWritesAndTheBodyIsStrict(t *testing.T) {
 	}
 	if code, out := e.save(t, strings.Replace(byOrder, "200000", "1.5", 1), "o"); code != http.StatusBadRequest || detailCodes(out)[0] != "INVALID_TYPE" {
 		t.Fatalf("a fraction: %d %v", code, out)
+	} else if field := out["error"].(map[string]any)["details"].([]any)[0].(map[string]any)["field"]; field != "bill_total" {
+		t.Fatalf("the wrong-typed field is named %v, not bill_total", field)
 	}
 	for body, want := range map[string]string{
 		`{"bill_total":0,"bill_shipping":0,"bill_discount":0,"bill_tip":0,"split_mode":"by_order","paid_by":"o"}`:       "OUT_OF_RANGE",
