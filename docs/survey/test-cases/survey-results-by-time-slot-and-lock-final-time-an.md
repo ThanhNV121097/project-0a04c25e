@@ -292,7 +292,7 @@ Note: the banner's rendering on `/join/<code>` belongs to the invite-page story 
 Traces: SC-23 (SURV-007 behaviour 5, SURV-003 behaviour 3); contract (PUT /v1/responses/{id})
 Check: fetch_url
 
-**Scenario**: C-33 — a lock with a time that was not proposed is refused and changes nothing
+**Scenario**: C-33 — a lock with a time that was not proposed is refused and changes nothing (API only: the lock card offers only proposed slots, so a visitor cannot send this; the page-side guard is C-28)
 **Given**: M-VOTE is `surveying`, `chosen_slot` null
 **When**: ORG sends `POST /v1/meetups/<M-VOTE id>/lock` with `{"slot":"2026-12-31T21:00","venue":"v-hem-xanh"}`, then `GET /v1/meetups/<M-VOTE id>`
 **Then**: the lock answers `422` with `error.code` `VALIDATION_FAILED` and `details[0]` = `{field "slot", code "NOT_IN_SET"}`; the `GET` shows `status` `surveying`, `chosen_slot` null, `venue` null
