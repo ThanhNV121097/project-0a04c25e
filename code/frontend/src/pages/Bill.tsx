@@ -11,8 +11,9 @@ import BillForm, { type BillFields } from "../components/BillForm";
 import BillSummary from "../components/BillSummary";
 import PayersTable from "../components/PayersTable";
 import QrPanel from "../components/QrPanel";
+import ConfirmSplit from "../components/ConfirmSplit";
 import { useFocusMeetup, useViewer } from "../lib/app";
-import { buildPeople, digits } from "../lib/bill";
+import { buildPeople, digits, stageAfter } from "../lib/bill";
 import { splitBill, grandTotal, type SplitMode } from "../lib/split";
 import { useWords } from "../lib/words";
 import { indexById, type Bank, type Meetup, type Member, type MenuItem, type Order, type Payment, type Response } from "../lib/meetup";
@@ -45,33 +46,53 @@ function BillBody({ meetup }: { meetup: Meetup }) {
   const [payer, setPayer] = useState(meetup.paid_by || meetup.organizer);
   const [custom, setCustom] = useState<Record<string, string>>({});
   const [shown, setShown] = useState("");
+  const [ask, setAsk] = useState(false);
+  const [failed, setFailed] = useState(false);
 
-  const people = buildPeople(orders, indexById(menu), payments, responses);
+  const payerMember = members.find((m) => m.id === payer);
+  const people = buildPeople(orders, indexById(menu), payments, responses, payerMember);
   const bill = { total: digits(fields.total), shipping: digits(fields.shipping), discount: digits(fields.discount), tip: digits(fields.tip) };
   const split = splitBill(bill, people.map((p) => ({ id: p.id, weight: p.weight, custom: digits(custom[p.id] ?? "") })), mode, payer);
   const row = (id: string) => payments.find((p) => (p.member || p.name) === id);
   const isPaid = (id: string) => row(id)?.status === "paid";
   const paid = people.filter((p) => isPaid(p.id));
   const collected = paid.reduce((s, p) => s + (split.shares[p.id] ?? 0), 0);
-  const payerMember = members.find((m) => m.id === payer);
   const person = people.find((p) => p.id === shown);
+  const saved = meetup.status === "split" || meetup.status === "settled";
+  const isPayer = (p: { id: string; member?: string }) => p.id === payer || p.member === payer;
+  const marked = people.some((p) => !isPayer(p) && isPaid(p.id));
 
   const chooseMode = (m: SplitMode) => {
     setMode(m);
     if (m === "custom") setCustom(Object.fromEntries(people.map((p) => [p.id, String(split.shares[p.id] ?? 0)])));
   };
-  const save = async () => {
+  // The meetup is written last: if a payment fails, the stage never says Splitting.
+  const persist = async () => {
+    setAsk(false);
+    setFailed(false);
     const now = new Date().toISOString();
-    await saveRecord("meetups", { ...meetup, bill_total: bill.total, bill_shipping: bill.shipping, bill_discount: bill.discount, bill_tip: bill.tip, split_mode: mode, paid_by: payer, status: "split" });
-    for (const p of people) {
-      const ex = row(p.id);
-      const mine = p.id === payer || p.member === payer;
-      await saveRecord("payments", { ...(ex ?? { id: "", meetup: meetup.id, member: p.member, name: p.name, _source: "owner" }), amount: split.shares[p.id] ?? 0, status: ex?.status ?? (mine ? "paid" : "unpaid"), paid_at: ex?.paid_at ?? (mine ? now : undefined) });
+    try {
+      for (const p of people) {
+        const ex = row(p.id);
+        await saveRecord("payments", { ...(ex ?? { id: "", meetup: meetup.id, member: p.member, name: p.name, _source: "owner" }), amount: split.shares[p.id] ?? 0, status: ex?.status ?? (isPayer(p) ? "paid" : "unpaid"), paid_at: ex?.paid_at ?? (isPayer(p) ? now : undefined) });
+      }
+      const paidNow = people.filter((p) => isPayer(p) || isPaid(p.id)).length;
+      await saveRecord("meetups", { ...meetup, bill_total: bill.total, bill_shipping: bill.shipping, bill_discount: bill.discount, bill_tip: bill.tip, split_mode: mode, paid_by: payer, status: stageAfter(paidNow, people.length) });
+    } catch {
+      setFailed(true);
     }
   };
   const mark = async (id: string, value: boolean) => {
     const ex = row(id);
-    if (ex) await saveRecord("payments", { ...ex, status: value ? "paid" : "unpaid", paid_at: value ? new Date().toISOString() : undefined });
+    if (!ex) return;
+    setFailed(false);
+    try {
+      await saveRecord("payments", { ...ex, status: value ? "paid" : "unpaid", paid_at: value ? new Date().toISOString() : undefined });
+      const paidAfter = people.filter((p) => (p.id === id ? value : isPaid(p.id))).length;
+      await saveRecord("meetups", { ...meetup, status: stageAfter(paidAfter, people.length) });
+    } catch {
+      setFailed(true);
+    }
   };
 
   return (
@@ -79,7 +100,7 @@ function BillBody({ meetup }: { meetup: Meetup }) {
       <BillFigures grand={split.grand} collected={collected} paid={paid.length} people={people.length} />
       <section className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-12">
         <BillForm fields={fields} onField={(k, v) => setFields((f) => ({ ...f, [k]: v }))} mode={mode} onMode={chooseMode} payer={payer} onPayer={setPayer} members={members}
-          canEdit={meetup.organizer === viewer?.memberId} saved={meetup.status === "split" || meetup.status === "settled"} onSave={save} canSave={split.grand > 0} left={split.left} />
+          canEdit={meetup.organizer === viewer?.memberId} saved={saved} onSave={() => (saved && marked ? setAsk(true) : void persist())} canSave={split.grand > 0} left={split.left} failed={failed} />
         <BillSummary bill={bill} grand={grandTotal(bill)} collected={collected} />
       </section>
       <section className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-12">
@@ -87,6 +108,7 @@ function BillBody({ meetup }: { meetup: Meetup }) {
           onCustom={(id, v) => setCustom((c) => ({ ...c, [id]: v }))} isPaid={isPaid} hasRow={(id) => Boolean(row(id))} onMark={mark} onShow={setShown} />
         <QrPanel person={person} amount={person ? split.shares[person.id] ?? 0 : 0} payer={payerMember} bank={banks.find((b) => b.id === payerMember?.bank_bin)} viewerId={viewer?.memberId} memo={`${meetup.name} ${person?.name ?? ""}`} />
       </section>
+      <ConfirmSplit open={ask} onClose={() => setAsk(false)} onConfirm={() => void persist()} />
     </>
   );
 }
