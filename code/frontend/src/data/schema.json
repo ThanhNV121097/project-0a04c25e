@@ -89,6 +89,7 @@
         {"key": "ice", "label": "Ice", "type": "text", "max": 8, "options": [["none", "No ice"], ["less", "Less ice"], ["regular", "Regular ice"]]},
         {"key": "note", "label": "Note", "type": "text", "max": 120},
         {"key": "qty", "label": "How many", "type": "number"},
+        {"key": "amount", "label": "Line total", "type": "price", "currency": "VND", "readonly": true},
         {"key": "updated_at", "label": "Updated", "type": "text", "max": 40, "readonly": true}
       ]
     },
