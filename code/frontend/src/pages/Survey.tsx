@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { T } from "../editable";
 import { useCollection } from "../data";
 import { usePageMeta } from "../seo";
@@ -22,12 +23,16 @@ export default function Survey() {
   usePageMeta("pages.survey.title", "pages.survey.description");
   const { meetup, meetups, choose } = useFocusMeetup(["surveying", "locked"]);
   const w = useWords("pages.survey");
+  const [params, setParams] = useSearchParams();
+  const asked = params.has("m");
+  // A ?m= the server answers 404 for behaves as if it were absent (SURV-006.7).
+  const dropAsked = () => setParams({}, { replace: true });
   return (
     <AppShell>
       <PageTitle k="pages.survey.title" testid="survey-title">
         {meetup && <Select value={meetup.id} onChange={choose} aria-label={w("pick")} className="w-64 max-w-full" options={meetups.map((m) => ({ value: m.id, label: m.name }))} />}
       </PageTitle>
-      {meetup ? <SurveyBody key={meetup.id} meetup={meetup} /> : <NoMeetup />}
+      {meetup ? <SurveyBody key={meetup.id} meetup={meetup} onMissing={asked ? dropAsked : undefined} /> : <NoMeetup />}
     </AppShell>
   );
 }
@@ -51,11 +56,15 @@ function NoAnswers({ meetup }: { meetup: Meetup }) {
   );
 }
 
-function SurveyBody({ meetup }: { meetup: Meetup }) {
+function SurveyBody({ meetup, onMissing }: { meetup: Meetup; onMissing?: () => void }) {
   const { status, results, reload } = useSurveyResults(meetup.id);
+  useEffect(() => {
+    if (status === "missing") onMissing?.();
+  }, [status, onMissing]);
   if (status === "loading") return null;
-  // A meetup the person reads but does not organise answers 403, one they cannot read 404: both are "nothing to read".
-  if (status === "forbidden" || status === "missing") return <NoMeetup />;
+  // A meetup the person reads but does not organise answers 403: "nothing to read". A 404 with no ?m= to drop is the same.
+  if (status === "forbidden") return <NoMeetup />;
+  if (status === "missing") return onMissing ? null : <NoMeetup />;
   if (!results) return <LoadFailed />;
   if (results.responses === 0) return <NoAnswers meetup={meetup} />;
   return <SurveyReady meetup={meetup} results={results} reload={reload} />;
@@ -67,10 +76,9 @@ function SurveyReady({ meetup, results, reload }: { meetup: Meetup; results: Sur
   const [slot, setSlot] = useState(meetup.chosen_slot ?? "");
   const [venue, setVenue] = useState(meetup.venue ?? "");
   const [lockFailed, setLockFailed] = useState(false);
-  const best = results.slots.find((s) => s.is_best_fit)?.slot;
   const venueBy = indexById(venues);
   const ids = (meetup.venue_options?.length ? meetup.venue_options : venues.map((v) => v.id)).filter((id) => venueBy[id]);
-  const slotValue = slot || best || "";
+  const slotValue = slot;
   const venueValue = venue || ids[0] || "";
   const isOrganizer = meetup.organizer === viewer?.memberId || viewer?.role === "admin";
   const lockIn = async () => {
