@@ -112,7 +112,7 @@ Check: fetch_url
 
 **Scenario**: AUTH-001-08 — Browser blocks a malformed email, an empty name and a short password, focusing the first invalid field
 **Given**: The visitor is on `/sign-up`.
-**When**: (a) The visitor types "not-an-email" into "Email", the name and a 8-character password "password" are filled, and presses "Create account"; (b) the same with the name left empty and a valid email; (c) the same with "Password" set to "short7x" (7 characters) and valid other values.
+**When**: (a) The visitor types "not-an-email" into "Email", the name and an 8-character password "password" are filled, and presses "Create account"; (b) the same with the name left empty and a valid email; (c) the same with "Password" set to "short7x" (7 characters) and valid other values.
 **Then**: In each of (a), (b), (c) the page stays on `/sign-up` with no request accepted and no account created (the members list `total` is unchanged); the focused element is the first field that is invalid (the Email field in (a), "Your name" in (b), "Password" in (c)).
 Traces: SC-6 (AUTH-001 failure)
 Check: interact_page
