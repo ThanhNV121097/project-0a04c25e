@@ -13,8 +13,7 @@ import Icon from "../components/Icon";
 import { useTableQuery } from "../lib/table";
 import { formatDate, formatTime } from "../lib/format";
 import { useWords } from "../lib/words";
-import { invitedCount } from "../lib/invited";
-import { STAGES, indexById, type Meetup, type Member, type Response, type Venue } from "../lib/meetup";
+import { STAGES, countsOf, type Meetup } from "../lib/meetup";
 import { BTN } from "../lib/tone";
 
 /** Every meetup in one table: search it, filter by stage, sort it, page through it. */
@@ -25,12 +24,6 @@ export default function Meetups() {
   const { items, total, pages, page, loading } = useCollection<Meetup>("meetups", {
     q: t.q, search: ["name", "description"], where: { status: status || undefined }, sort: t.sort || "-date", page: t.page, pageSize: t.size,
   });
-  const { items: venues } = useCollection<Venue>("venues", { pageSize: 50 });
-  const { items: members } = useCollection<Member>("members", { pageSize: 100 });
-  const { items: responses } = useCollection<Response>("responses", { pageSize: 500 });
-  const answers = responses.reduce<Record<string, number>>((n, r) => ({ ...n, [r.meetup]: (n[r.meetup] ?? 0) + 1 }), {});
-  const venueBy = indexById(venues);
-  const memberBy = indexById(members);
   const w = useWords("pages.meetups");
   const a = useWords("app");
   const placeholder = useContent<string>("pages.meetups.search");
@@ -38,10 +31,10 @@ export default function Meetups() {
   const columns: Column<Meetup>[] = [
     { key: "name", label: w("col.name"), sortable: true, render: (m) => <Link to={`/meetups/${m.id}`} className="font-semibold text-accent-text hover:underline" data-record={`meetups:${m.id}`}>{m.name}</Link> },
     { key: "date", label: w("col.when"), sortable: true, render: (m) => <span className="tabular-nums">{formatDate(m.date, "medium")}{m.chosen_slot ? `, ${formatTime(m.chosen_slot)}` : ""}</span> },
-    { key: "venue", label: w("col.venue"), secondary: true, render: (m) => venueBy[m.venue ?? ""]?.name ?? w("col.noVenue") },
-    { key: "organizer", label: w("col.organizer"), secondary: true, render: (m) => memberBy[m.organizer]?.name ?? "" },
+    { key: "venue", label: w("col.venue"), secondary: true, render: (m) => m.venue_name ?? w("col.noVenue") },
+    { key: "organizer", label: w("col.organizer"), secondary: true, render: (m) => m.organizer_name ?? "" },
     { key: "status", label: w("col.stage"), sortable: true, render: (m) => <StatusBadge stage={m.status} /> },
-    { key: "invited", label: w("col.invited"), sortable: true, align: "right", secondary: true, render: (m) => <span className="tabular-nums">{invitedCount(m.invited, answers[m.id] ?? 0)}</span> },
+    { key: "invited_n", label: w("col.invited"), sortable: true, align: "right", secondary: true, render: (m) => <span className="tabular-nums">{countsOf(m).invited_n}</span> },
   ];
 
   return (
