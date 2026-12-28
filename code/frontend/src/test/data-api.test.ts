@@ -140,7 +140,7 @@ describe("the writes", () => {
       return new Response(JSON.stringify({ url: "/api/v1/files/abc.webp" }), { status: 201, headers: { "Content-Type": "application/json" } });
     });
     await expect(uploadPicture(new File(["x"], "a.png", { type: "image/png" }))).resolves.toBe("/api/v1/files/abc.webp");
-    const sent = api.calls.at(-1)!;
+    const sent = api.calls[api.calls.length - 1]!;
     expect(sent.url).toBe("/api/v1/uploads");
     expect(sent.init?.body).toBeInstanceOf(FormData);
     expect((sent.init?.body as FormData).get("file")).toBeInstanceOf(File);
