@@ -22,6 +22,7 @@ import (
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/meetups"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/members"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/migrate"
+	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/orders"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/seed"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/survey"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/migrations"
@@ -73,17 +74,30 @@ func run() error {
 	})
 	api := collections.New(pool, sessions)
 	organizing := meetups.New(pool, sessions, api)
+<<<<<<< refs/heads/feature/survey-results-by-time-slot-and-lock-final-time-an-ui
 	surveys := survey.New(pool, func(r *http.Request) (survey.Identity, error) {
 		who, err := accounts.Identify(r)
 		return survey.Identity{MemberID: who.MemberID, Role: who.Role}, err
 	})
+=======
+	drinks := orders.New(pool, func(r *http.Request) (orders.Caller, error) {
+		who, err := accounts.Identify(r)
+		return orders.Caller{MemberID: who.MemberID, Role: who.Role}, err
+	}, api)
+>>>>>>> refs/heads/main
 	srv := &http.Server{
 		Addr: ":" + port(),
 		Handler: handler(pool.Ping, func(mux *http.ServeMux) {
 			accounts.Register(mux)
+<<<<<<< refs/heads/feature/survey-results-by-time-slot-and-lock-final-time-an-ui
 			surveys.Register(mux)
 			api.Register(mux)
 			organizing.Register(mux)
+=======
+			api.Register(mux)
+			organizing.Register(mux)
+			drinks.Register(mux)
+>>>>>>> refs/heads/main
 		}, accounts.Guard),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
