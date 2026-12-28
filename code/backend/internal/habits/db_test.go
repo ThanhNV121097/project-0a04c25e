@@ -448,7 +448,8 @@ func TestQueryStringIsValidatedAndUnknownNamesRefused(t *testing.T) {
 		{"/v1/habits/history?sort=venue", "sort", "UNKNOWN_FIELD"},
 		{"/v1/habits/history?sort=-status", "sort", "UNKNOWN_FIELD"},
 		{"/v1/habits/history?sort=date,name", "sort", "UNKNOWN_FIELD"},
-		{"/v1/habits/history?sort=;drop", "sort", "UNKNOWN_FIELD"},
+		{"/v1/habits/history?sort=%3Bdrop", "sort", "UNKNOWN_FIELD"},
+		{"/v1/habits/history?sort=;drop", "", "INVALID_FORMAT"},
 		{"/v1/habits/history?sort=date&sort=name", "sort", "TOO_MANY"},
 	}
 	for _, c := range cases {
