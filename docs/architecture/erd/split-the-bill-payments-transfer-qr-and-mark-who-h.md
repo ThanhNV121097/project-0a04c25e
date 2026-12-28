@@ -74,7 +74,7 @@ Volume: ≤ 100 rows per meetup (`shares` ≤ 100), ≤ 50 lines per person; 20 
 
 | # | Migration | Forward | Backward | Safe on a populated table? |
 |---|---|---|---|---|
-| 1 | `20261228000500_payments_meetup_index` | `CREATE INDEX IF NOT EXISTS idx_payments_meetup ON payments (meetup, position, id);` | `DROP INDEX IF EXISTS idx_payments_meetup;` | Yes. It only adds an index; no row or column changes. A plain `CREATE INDEX` takes a short write lock on `payments`, which is acceptable: the table holds at most a few thousand rows, and a payments write during the build waits milliseconds. `CONCURRENTLY` is not used because the migration runner applies each file in a transaction, where it is refused. The down loses only speed. |
+| 1 | `20261228000500_payments_meetup_index` | `CREATE INDEX IF NOT EXISTS idx_payments_meetup ON payments (meetup, position, id);` | `DROP INDEX IF EXISTS idx_payments_meetup;` | Yes. It only adds an index; no row or column changes. A plain `CREATE INDEX` takes a short write lock on `payments`, which is acceptable: the table holds at most a few thousand rows, and a payments write during the build waits milliseconds. `CONCURRENTLY` is not used: the table is small, and the data story's own plain `CREATE INDEX` migrations set the convention. The down loses only speed. |
 
 The file is numbered after the data story's `…000200` (tables) and `…000400` (`seed_runs`) so it applies after the table exists on every database, including one that has not run the earlier migrations yet. Behaviour switches in the backend PR (code, no data): the `payments` registry entry stops allowing the data story's interim anonymous generic writes and routes Admin `PUT` of `status` through `billing.SetStatus` (services ext. §8); nothing is rewritten.
 
