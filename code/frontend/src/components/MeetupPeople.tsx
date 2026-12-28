@@ -1,11 +1,12 @@
 import { T } from "../editable";
-import { saveRecord, useCollection } from "../data";
+import { useCollection } from "../data";
 import ChartCard from "./ChartCard";
 import Avatar from "./Avatar";
 import Icon from "./Icon";
 import { useViewer } from "../lib/app";
 import { useWords } from "../lib/words";
-import { fill, type Meetup, type Response } from "../lib/meetup";
+import { answerMeetup } from "../lib/create-and-manage-meetups-meetups-and-invite-link";
+import { countsOf, fill, type Meetup, type Response } from "../lib/meetup";
 import { TONES, FOCUS } from "../lib/tone";
 
 const BADGE = { going: TONES.success.badge, not_going: TONES.danger.badge, pending: TONES.secondary.badge } as const;
@@ -20,13 +21,11 @@ export default function MeetupPeople({ meetup }: { meetup: Meetup }) {
   const a = useWords("app");
   const w = useWords("app.people");
   const mine = items.find((r) => r.member === viewer?.memberId);
-  const waiting = Math.max(0, meetup.invited - items.length);
+  const waiting = countsOf(meetup).waiting;
 
   const answer = async (rsvp: Response["rsvp"]) => {
     if (!viewer) return;
-    await saveRecord("responses", mine
-      ? { ...mine, rsvp }
-      : { id: "", meetup: meetup.id, member: viewer.memberId, name: viewer.name, rsvp, free_slots: [], area: "", budget: 0, favourites: "", allergies: "", _source: "owner" });
+    await answerMeetup(meetup, viewer, mine, rsvp);
   };
   const choice = "inline-flex min-h-9 items-center gap-1.5 rounded-sm border px-3 py-1 text-body font-semibold";
 

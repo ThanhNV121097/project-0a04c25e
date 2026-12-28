@@ -4,6 +4,24 @@ import type { SplitMode } from "./split";
 export type Stage = "surveying" | "locked" | "ordering" | "split" | "settled";
 export type Size = "M" | "L";
 
+/** What the server counts over ALL of a meetup's responses; N (invited_n) is max(invited, responses). */
+export interface MeetupCounts {
+  invited_n: number;
+  responses: number;
+  going: number;
+  not_going: number;
+  no_answer: number;
+  waiting: number;
+  drinks_ordered: number;
+}
+
+const NO_COUNTS: MeetupCounts = { invited_n: 0, responses: 0, going: 0, not_going: 0, no_answer: 0, waiting: 0, drinks_ordered: 0 };
+
+/** A meetup's counts; a record that did not come with them reads as zero. */
+export function countsOf(m: { counts?: MeetupCounts }): MeetupCounts {
+  return m.counts ?? NO_COUNTS;
+}
+
 export interface Meetup extends Row {
   name: string;
   description: string;
@@ -24,6 +42,10 @@ export interface Meetup extends Row {
   bill_tip: number;
   split_mode: SplitMode;
   paid_by: string;
+  organizer_name?: string;
+  venue_name?: string;
+  venue_area?: string;
+  counts?: MeetupCounts;
 }
 
 export interface Member extends Row {
