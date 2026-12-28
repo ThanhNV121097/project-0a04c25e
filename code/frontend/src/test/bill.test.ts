@@ -4,7 +4,7 @@ import type { Member } from "../lib/meetup";
 
 describe("digits", () => {
   it("keeps only the digits of a money field", () => {
-    expect(digits("12a.5b00")).toBe(1500);
+    expect(digits("12a.5b00")).toBe(12500);
     expect(digits("abc")).toBe(0);
   });
 });
