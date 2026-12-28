@@ -27,6 +27,7 @@ import (
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/overview"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/responses"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/seed"
+	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/survey"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/migrations"
 )
 
@@ -76,9 +77,15 @@ func run() error {
 	})
 	api := collections.New(pool, sessions)
 	organizing := meetups.New(pool, sessions, api)
+<<<<<<< refs/heads/feature/overview-dashboard-and-admin-platform-figures-ui
 	figures := overview.New(pool, func(r *http.Request) (overview.Caller, error) {
 		who, err := accounts.Identify(r)
 		return overview.Caller{MemberID: who.MemberID, Role: who.Role}, err
+=======
+	surveys := survey.New(pool, func(r *http.Request) (survey.Identity, error) {
+		who, err := accounts.Identify(r)
+		return survey.Identity{MemberID: who.MemberID, Role: who.Role}, err
+>>>>>>> refs/heads/main
 	})
 	answers := responses.New(pool, sessions, api)
 	invite := invites.New(pool, sessions)
@@ -96,8 +103,21 @@ func run() error {
 		drinks.Register(mux)
 	}
 	srv := &http.Server{
+<<<<<<< refs/heads/feature/overview-dashboard-and-admin-platform-figures-ui
 		Addr:              ":" + port(),
 		Handler:           handler(pool.Ping, routes, accounts.Guard),
+=======
+		Addr: ":" + port(),
+		Handler: handler(pool.Ping, func(mux *http.ServeMux) {
+			accounts.Register(mux)
+			surveys.Register(mux)
+			api.Register(mux)
+			organizing.Register(mux)
+			answers.Register(mux)
+			invite.Register(mux)
+			drinks.Register(mux)
+		}, accounts.Guard),
+>>>>>>> refs/heads/main
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
