@@ -40,8 +40,10 @@ type Drink struct {
 	Orders     int64
 }
 
-// Debt is the unpaid total of one person in the meetups the caller organised
-// or paid for. Member is nil for a person known only by name.
+// Debt is the unpaid total of one person who has a share in the caller's
+// meetups, counting only the meetups the caller organised or paid for (0 for a
+// person whose shares are all elsewhere or settled). Member is nil for a person
+// known only by name.
 type Debt struct {
 	Member *string
 	Name   string
@@ -240,9 +242,7 @@ func foldPayers(meetups []MeetupFact, paid map[string]int64, debts []Debt) []Pay
 	}
 	list := make([]Payer, 0, len(people))
 	for _, p := range people {
-		if p.TimesPaid > 0 || p.StillOwes > 0 {
-			list = append(list, *p)
-		}
+		list = append(list, *p)
 	}
 	sort.Slice(list, func(i, j int) bool {
 		a, b := list[i], list[j]
