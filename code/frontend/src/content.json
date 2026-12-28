@@ -104,6 +104,8 @@
       "free": "When are you free?",
       "going": "Going",
       "invited": "{name} invited you",
+      "loadError": "The invite could not be loaded",
+      "loadErrorLine": "Check your connection and reload the page.",
       "locked": "Locked",
       "missing": "This invite link is not valid",
       "missingLine": "Ask whoever invited you to send the link again.",
