@@ -414,6 +414,12 @@
         "title": "The bill",
         "total": "Bill total"
       },
+      "confirm": {
+        "body": "Some people are already marked paid. Their paid marks stay, and any share you changed applies from now on.",
+        "cancel": "Keep it as it is",
+        "ok": "Update the split",
+        "title": "Update the split?"
+      },
       "description": "Enter the receipt, choose how to split it, see what each person owes with a transfer QR, and mark who has paid.",
       "empty": {
         "line": "Once a meetup has orders, its bill appears here.",
@@ -453,6 +459,7 @@
         "title": "Transfer QR"
       },
       "save": "Save the split",
+      "saveFailed": "The change could not be saved. Nothing was changed.",
       "summary": {
         "collected": "Collected",
         "grand": "Total to split",
