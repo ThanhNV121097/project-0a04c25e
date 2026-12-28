@@ -203,6 +203,12 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		apikit.Write(w, r, perr)
 		return
 	}
+	if c.Name == "responses" {
+		if perr := scopeResponses(p, r.URL.Query(), caller); perr != nil {
+			apikit.Write(w, r, perr)
+			return
+		}
+	}
 	fields := selectFields(c, caller)
 	items := []map[string]any{}
 	var total int
@@ -236,6 +242,9 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		}
 		return nil
 	})
+	if err == nil && c.Name == "responses" {
+		err = addContacts(ctx, h.Pool, items, caller)
+	}
 	if err != nil {
 		failed(w, r, err)
 		return
@@ -256,7 +265,16 @@ func (h *Handler) one(w http.ResponseWriter, r *http.Request) {
 		failed(w, r, err)
 		return
 	}
+	if c.Name == "responses" {
+		if err := visibleResponse(ctx, h.Pool, r.PathValue("id"), caller); err != nil {
+			failed(w, r, err)
+			return
+		}
+	}
 	rec, err := h.read(ctx, c, r.PathValue("id"), caller)
+	if err == nil && c.Name == "responses" {
+		err = addContacts(ctx, h.Pool, []map[string]any{rec}, caller)
+	}
 	if err != nil {
 		failed(w, r, err)
 		return

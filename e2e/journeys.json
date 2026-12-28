@@ -27,6 +27,20 @@
         }
       ],
       "story": "Site data from the database"
+    },
+    {
+      "name": "Unknown invite code shows the invalid-link state",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/join/no-such-code"
+        },
+        {
+          "action": "expect",
+          "text": "This invite link is not valid"
+        }
+      ],
+      "story": "Invite page: guest survey answers, RSVP and reminder choice: responses"
     }
   ]
 }

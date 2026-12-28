@@ -1,17 +1,18 @@
 import { useState, type FormEvent } from "react";
 import { T, useContent } from "../editable";
-import { saveRecord } from "../data";
 import ChartCard from "./ChartCard";
 import Select from "./Select";
 import CopyButton from "./CopyButton";
 import Icon from "./Icon";
-import { MAX_LENGTH, focusFirstInvalid } from "../lib/forms";
+import { focusFirstInvalid } from "../lib/forms";
 import { formatDate, formatPrice, formatTime } from "../lib/format";
 import { useWords } from "../lib/words";
+import { createAnswer, tokenFor, updateAnswer, type AnswerBody } from "../lib/guest";
 import type { Meetup, Response } from "../lib/meetup";
 import { BTN, FIELD, FOCUS, LABEL } from "../lib/tone";
 
 const BUDGETS = [40000, 50000, 60000];
+const NAME_MAX = 80;
 
 interface Draft {
   name: string;
@@ -65,8 +66,7 @@ function Slots({ slots, value, onToggle }: { slots: readonly string[]; value: re
   );
 }
 
-function Saved({ code, id }: { code: string; id: string }) {
-  const link = `${window.location.origin}/join/${code}?me=${id}`;
+function Saved({ link }: { link: string }) {
   return (
     <div data-testid="answers-saved" role="status" className="space-y-3 rounded border border-success bg-success/10 p-4">
       <p className="flex items-center gap-2 text-body font-bold text-success-text"><Icon name="done" size={18} /><T k="app.join.saved" /></p>
@@ -102,25 +102,43 @@ function GoingFields({ meetup, draft, set }: { meetup: Meetup; draft: Draft; set
  * preferences. Opened again from the personal link, the same form edits only
  * that guest's own answers.
  */
-export default function JoinAnswers({ meetup, response, onSaved }: { meetup: Meetup; response?: Response; onSaved: (id: string) => void }) {
+export default function JoinAnswers({ meetup, response, onSaved }: { meetup: Meetup; response?: Response; onSaved: (token?: string) => void }) {
   const w = useWords("app.join");
   const { draft, set, seen } = useDraft(response);
-  const [savedId, setSavedId] = useState("");
+  const [link, setLink] = useState("");
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!e.currentTarget.checkValidity() || draft.rsvp === "pending") {
+    const rsvp = draft.rsvp;
+    if (!e.currentTarget.checkValidity() || rsvp === "pending") {
       focusFirstInvalid(e.currentTarget);
       return;
     }
-    const base = response ?? { id: "", meetup: meetup.id, _source: "owner" };
-    const saved = await saveRecord("responses", {
-      ...base, name: draft.name.trim(), rsvp: draft.rsvp, free_slots: draft.rsvp === "going" ? draft.free : [],
-      area: draft.area.trim(), budget: Number(draft.budget), favourites: draft.favourites.trim(), allergies: draft.allergies.trim(),
-    });
-    setSavedId(saved.id);
-    seen(saved.id);
-    onSaved(saved.id);
+    const fields: AnswerBody = {
+      name: draft.name.trim(), rsvp, area: draft.area.trim(), budget: Number(draft.budget),
+      favourites: draft.favourites.trim(), allergies: draft.allergies.trim(),
+    };
+    // Once the time is locked the votes are closed: the free times are left out, so the stored ones stay as they were.
+    if (!meetup.chosen_slot) fields.free_slots = rsvp === "going" ? draft.free : [];
+    setBusy(true);
+    try {
+      const saved = response
+        ? { response: await updateAnswer(meetup.invite_code, response.id, fields), token: undefined }
+        : await createAnswer(meetup.invite_code, fields);
+      // A guest's link carries their token; a signed-in member edits through their session, so theirs is the plain link.
+      const token = saved.token ?? tokenFor(meetup.invite_code);
+      const own = saved.response.member ? "" : token ? `?me=${token}` : "";
+      setFailed(false);
+      setLink(`${window.location.origin}/join/${meetup.invite_code}${own}`);
+      seen(saved.response.id);
+      onSaved(saved.token);
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -128,7 +146,7 @@ export default function JoinAnswers({ meetup, response, onSaved }: { meetup: Mee
       <form onSubmit={submit} className="space-y-5">
         <div>
           <label htmlFor="guest-name" className={LABEL}><T k="app.join.name" /></label>
-          <input id="guest-name" required value={draft.name} onChange={(e) => set("name", e.target.value)} maxLength={MAX_LENGTH.name} autoComplete="given-name" className={FIELD} />
+          <input id="guest-name" required value={draft.name} onChange={(e) => set("name", e.target.value)} maxLength={NAME_MAX} autoComplete="given-name" className={FIELD} />
         </div>
         <fieldset>
           <legend className={LABEL}><T k="app.join.coming" /></legend>
@@ -142,9 +160,10 @@ export default function JoinAnswers({ meetup, response, onSaved }: { meetup: Mee
           </div>
         </fieldset>
         {draft.rsvp === "going" && <GoingFields meetup={meetup} draft={draft} set={set} />}
-        <button type="submit" data-testid="submit-answers" className={`${BTN} w-full`}><Icon name="send" size={16} /><T k={response ? "app.join.update" : "app.join.submit"} /></button>
+        <button type="submit" data-testid="submit-answers" disabled={busy} className={`${BTN} w-full`}><Icon name="send" size={16} /><T k={response ? "app.join.update" : "app.join.submit"} /></button>
         {draft.rsvp === "pending" && <p className="text-caption text-ink-soft"><T k="app.join.pickOne" /></p>}
-        {savedId && <Saved code={meetup.invite_code} id={savedId} />}
+        {failed && <p role="alert" data-testid="answers-error" className="text-body font-semibold text-danger-text"><T k="app.join.saveError" /></p>}
+        {link && !failed && <Saved link={link} />}
         <p className="text-caption text-ink-soft"><T k="app.join.own" /></p>
       </form>
     </ChartCard>
