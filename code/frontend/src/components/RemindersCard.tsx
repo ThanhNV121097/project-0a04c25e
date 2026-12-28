@@ -3,7 +3,7 @@ import { useCollection } from "../data";
 import ChartCard from "./ChartCard";
 import Icon from "./Icon";
 import { formatDateTime } from "../lib/format";
-import { reminderPlan } from "../lib/reminders";
+import { channelOf, reminderPlan } from "../lib/reminders";
 import { useWords } from "../lib/words";
 import { fill, type Meetup, type Member, type Response } from "../lib/meetup";
 
@@ -17,7 +17,7 @@ export default function RemindersCard({ meetup }: { meetup: Meetup }) {
   const { items: members } = useCollection<Member>("members", { pageSize: 100 });
   const w = useWords("app.reminders");
   const going = responses.filter((r) => r.rsvp === "going");
-  const channels = going.map((r) => members.find((m) => m.id === r.member)?.reminder_channel);
+  const channels = going.map((r) => channelOf(r, members.find((m) => m.id === r.member)));
   const plan = reminderPlan(meetup.chosen_slot ?? "", channels);
   return (
     <ChartCard title={<T k="app.reminders.title" />}>
@@ -37,6 +37,7 @@ export default function RemindersCard({ meetup }: { meetup: Meetup }) {
         </ul>
       )}
       {plan.length > 0 && <p className="mt-4 text-caption text-ink-soft">{fill(w("due"), { names: going.map((g) => g.name).join(", ") || "—" })}</p>}
+      <p className="mt-4 text-caption text-ink-soft" data-testid="reminders-not-sent"><T k="app.reminders.notSent" /></p>
     </ChartCard>
   );
 }
