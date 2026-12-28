@@ -74,7 +74,7 @@ function JoinBody({ meetup }: { meetup: Meetup }) {
       <section><JoinAnswers meetup={meetup} response={response} onSaved={remember} /></section>
       {response?.rsvp !== "not_going" && <section><Drinks meetup={meetup} response={response} menu={menu} /></section>}
       <section><JoinCalendar key={response?.id ?? "none"} meetup={meetup} venue={venues.find((v) => v.id === meetup.venue)} response={response} /></section>
-      <section><JoinPay meetup={meetup} response={response} /></section>
+      <section><JoinPay meetup={meetup} /></section>
     </div>
   );
 }
