@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { T } from "../editable";
-import { deleteRecord, saveRecord, useCollection } from "../data";
+import { useCollection } from "../data";
 import ChartCard from "./ChartCard";
 import VariantPicker from "./VariantPicker";
 import QuantityStepper from "./QuantityStepper";
@@ -10,6 +10,7 @@ import { formatPrice } from "../lib/format";
 import { useWords } from "../lib/words";
 import { indexById, lineTotal, unitPrice, type Meetup, type MenuItem, type Order, type Size } from "../lib/meetup";
 import { BTN, FIELD, FOCUS, LABEL } from "../lib/tone";
+import { addOrder, OrderError, removeOrder } from "../lib/mock/drink-orders-pick-drinks-own-order-edit-totals-and";
 
 const SUGAR = ["0", "30", "50", "70", "100"];
 const ICE = ["none", "less", "regular"];
@@ -57,17 +58,32 @@ export default function DrinkPicker({ meetup, menu, who, stacked = false }: {
   const [ice, setIce] = useState("regular");
   const [note, setNote] = useState("");
   const [qty, setQty] = useState(1);
+  const [error, setError] = useState("");
   const item = menu.find((m) => m.id === itemId) ?? menu[0];
   const menuBy = indexById(menu);
   const mine = all.filter((o) => isMine(o, who));
   const total = mine.reduce((s, o) => s + lineTotal(o, menuBy[o.item]), 0);
   const locked = meetup.orders_locked;
 
+  const fail = (e: unknown) => setError(e instanceof OrderError && e.code === "locked" ? w("lockedNote") : w("error"));
   const add = async () => {
     if (!item) return;
-    await saveRecord("orders", { id: "", meetup: meetup.id, member: who.member, name: who.name, item: item.id, size, sugar, ice, note: note.trim(), qty, _source: "owner" });
-    setNote("");
-    setQty(1);
+    try {
+      await addOrder(meetup.id, who, { item: item.id, size, sugar, ice, note: note.trim(), qty });
+      setError("");
+      setNote("");
+      setQty(1);
+    } catch (e) {
+      fail(e);
+    }
+  };
+  const remove = async (o: Order) => {
+    try {
+      await removeOrder(o, who);
+      setError("");
+    } catch (e) {
+      fail(e);
+    }
   };
   const tag = (v: string, k: string) => (k === "sugar" ? `${v}%` : w(`ice.${v}`));
 
@@ -103,7 +119,7 @@ export default function DrinkPicker({ meetup, menu, who, stacked = false }: {
                   <input id="drink-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={120} disabled={locked} className={FIELD} />
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
-                  <QuantityStepper value={qty} onChange={setQty} max={9} />
+                  <fieldset disabled={locked} className="m-0 min-w-0 border-0 p-0 disabled:opacity-50"><QuantityStepper value={qty} onChange={setQty} max={9} /></fieldset>
                   <button type="button" onClick={add} disabled={locked} data-testid="add-drink" className={BTN}><Icon name="plus" size={16} /><T k="app.drinks.add" /></button>
                 </div>
               </div>
@@ -116,6 +132,7 @@ export default function DrinkPicker({ meetup, menu, who, stacked = false }: {
         {locked && (
           <p data-testid="orders-locked-note" className="mb-4 flex gap-2 rounded border border-line bg-ground p-3 text-body text-ink"><Icon name="lock" size={16} className="mt-1" /><T k="app.drinks.lockedNote" /></p>
         )}
+        {error && <p role="alert" data-testid="order-error" className="mb-4 text-body font-semibold text-danger-text">{error}</p>}
         {mine.length === 0 ? (
           <div className="rounded border border-dashed border-field p-6 text-center">
             <Icon name="coffee" size={28} className="mx-auto text-ink-soft" />
@@ -131,7 +148,7 @@ export default function DrinkPicker({ meetup, menu, who, stacked = false }: {
                 </span>
                 <span className="shrink-0 text-body font-semibold tabular-nums text-ink">{formatPrice(lineTotal(o, menuBy[o.item]))}</span>
                 {!locked && (
-                  <button type="button" aria-label={w("remove")} onClick={() => deleteRecord("orders", o.id)} className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm text-ink-soft hover:bg-ground hover:text-danger-text ${FOCUS}`}><Icon name="remove" size={16} /></button>
+                  <button type="button" aria-label={w("remove")} onClick={() => remove(o)} className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm text-ink-soft hover:bg-ground hover:text-danger-text ${FOCUS}`}><Icon name="remove" size={16} /></button>
                 )}
               </li>
             ))}
