@@ -4,7 +4,7 @@ import { saveRecord } from "../data";
 import ChartCard from "./ChartCard";
 import Avatar from "./Avatar";
 import Icon from "./Icon";
-import { MAX_LENGTH } from "../lib/forms";
+import { AUTH_LIMITS } from "../lib/auth";
 import type { Viewer } from "../lib/app";
 import type { Member } from "../lib/meetup";
 import { BTN, FIELD, LABEL } from "../lib/tone";
@@ -27,7 +27,7 @@ export default function ProfileCard({ member, viewer }: { member: Member; viewer
         </div>
         <div>
           <label htmlFor="profile-name" className={LABEL}><T k="pages.account.profile.name" /></label>
-          <input id="profile-name" required value={name} onChange={(e) => { setName(e.target.value); setSaved(false); }} maxLength={MAX_LENGTH.name} className={FIELD} />
+          <input id="profile-name" required value={name} onChange={(e) => { setName(e.target.value); setSaved(false); }} maxLength={AUTH_LIMITS.name} className={FIELD} />
         </div>
         <button type="submit" className={BTN}><Icon name="save" size={16} /><T k="pages.account.profile.save" /></button>
         {saved && <p role="status" className="text-body font-semibold text-success-text"><T k="pages.account.profile.saved" /></p>}
