@@ -13,7 +13,8 @@ import Icon from "../components/Icon";
 import { useTableQuery } from "../lib/table";
 import { formatDate, formatTime } from "../lib/format";
 import { useWords } from "../lib/words";
-import { STAGES, indexById, type Meetup, type Member, type Venue } from "../lib/meetup";
+import { invitedCount } from "../lib/invited";
+import { STAGES, indexById, type Meetup, type Member, type Response, type Venue } from "../lib/meetup";
 import { BTN } from "../lib/tone";
 
 /** Every meetup in one table: search it, filter by stage, sort it, page through it. */
@@ -26,6 +27,8 @@ export default function Meetups() {
   });
   const { items: venues } = useCollection<Venue>("venues", { pageSize: 50 });
   const { items: members } = useCollection<Member>("members", { pageSize: 100 });
+  const { items: responses } = useCollection<Response>("responses", { pageSize: 500 });
+  const answers = responses.reduce<Record<string, number>>((n, r) => ({ ...n, [r.meetup]: (n[r.meetup] ?? 0) + 1 }), {});
   const venueBy = indexById(venues);
   const memberBy = indexById(members);
   const w = useWords("pages.meetups");
@@ -38,7 +41,7 @@ export default function Meetups() {
     { key: "venue", label: w("col.venue"), secondary: true, render: (m) => venueBy[m.venue ?? ""]?.name ?? w("col.noVenue") },
     { key: "organizer", label: w("col.organizer"), secondary: true, render: (m) => memberBy[m.organizer]?.name ?? "" },
     { key: "status", label: w("col.stage"), sortable: true, render: (m) => <StatusBadge stage={m.status} /> },
-    { key: "invited", label: w("col.invited"), sortable: true, align: "right", secondary: true },
+    { key: "invited", label: w("col.invited"), sortable: true, align: "right", secondary: true, render: (m) => <span className="tabular-nums">{invitedCount(m.invited, answers[m.id] ?? 0)}</span> },
   ];
 
   return (
