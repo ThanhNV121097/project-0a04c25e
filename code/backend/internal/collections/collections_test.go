@@ -191,19 +191,11 @@ func list(t *testing.T, e *env, target string, headers ...string) (int, map[stri
 func TestEveryCollectionIsSeededWithoutLoss(t *testing.T) {
 	e := setup(t)
 	for _, name := range []string{"banks", "meetups", "members", "menu_items", "orders", "payments", "responses", "venues"} {
-<<<<<<< refs/heads/feature/invite-page-guest-survey-answers-rsvp-and-reminder-ui
-		target, as := "/v1/"+name+"?limit=100", []string(nil)
-		if name == "responses" { // answers are read by their organizer and owner, or an Admin asking for all
-			target, as = target+"&scope=all", asAdmin
-		}
-		code, out := list(t, e, target, as...)
-=======
 		target := "/v1/" + name + "?limit=100"
-		if name == "meetups" {
+		if name == "meetups" || name == "responses" { // read by their organizer and owner, or an Admin asking for all
 			target += "&scope=all"
 		}
 		code, out := list(t, e, target, asAdmin...)
->>>>>>> refs/heads/main
 		if code != http.StatusOK {
 			t.Fatalf("%s: %d", name, code)
 		}
@@ -225,19 +217,11 @@ func TestEveryCollectionIsSeededWithoutLoss(t *testing.T) {
 func TestProductionSeedHoldsOnlyTheBanks(t *testing.T) {
 	e := setupWith(t, nil)
 	for _, name := range []string{"banks", "meetups", "members", "menu_items", "orders", "payments", "responses", "venues"} {
-<<<<<<< refs/heads/feature/invite-page-guest-survey-answers-rsvp-and-reminder-ui
-		target, as := "/v1/"+name+"?limit=100", []string(nil)
-		if name == "responses" {
-			target, as = target+"&scope=all", asAdmin
-		}
-		code, out := list(t, e, target, as...)
-=======
 		target := "/v1/" + name + "?limit=100"
-		if name == "meetups" {
+		if name == "meetups" || name == "responses" {
 			target += "&scope=all"
 		}
 		code, out := list(t, e, target, asAdmin...)
->>>>>>> refs/heads/main
 		if code != http.StatusOK {
 			t.Fatalf("%s: %d", name, code)
 		}
