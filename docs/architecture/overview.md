@@ -22,6 +22,7 @@ code/backend/
   internal/ratelimit/        scaffold: per-address limiter for no-session writes                (keep)
   internal/bizclock/         scaffold: Vietnam clock — Now, Today, Day, At                      (keep)
   internal/migrate/          migration runner (this PR)
+  internal/limits/           SignUp(), SignIn(), PublicWrite() — a fresh limiter per sessionless write route
   migrations/                <UTC timestamp>_<name>.up.sql / .down.sql + embed.go
   seed/                      added by the data story: the design's sample records as JSON
 code/frontend/               the design; src/pages, src/components, src/lib, src/data (see §7)
