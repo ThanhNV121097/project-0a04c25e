@@ -6,6 +6,12 @@ export function shiftLocal(local: string, minutes: number): string {
   return new Date(at).toISOString().slice(0, 16);
 }
 
+/** Which channel a person is reminded on: their own answer's choice, else their account's, else email. */
+export function channelOf(response?: { reminder_channel?: unknown }, member?: { reminder_channel?: unknown }): "email" | "zalo" {
+  const pick = (v: unknown) => (v === "zalo" || v === "email" ? v : undefined);
+  return pick(response?.reminder_channel) ?? pick(member?.reminder_channel) ?? "email";
+}
+
 export interface Reminder {
   key: "day" | "hour";
   at: string;
