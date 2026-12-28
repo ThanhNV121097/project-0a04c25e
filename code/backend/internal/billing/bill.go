@@ -211,7 +211,7 @@ func (b billBody) check() (draft, []apikit.Detail) {
 	return d, ds
 }
 
-func stageRefused(m meetupRow, hasOrders bool) *apikit.Error {
+func stageRefused(hasOrders bool) *apikit.Error {
 	msg := "Orders are not open for this meetup yet."
 	if !hasOrders {
 		msg = "Nobody has ordered yet, so there is nothing to split."
@@ -276,7 +276,7 @@ func (s *Service) plan(ctx context.Context, q querier, m meetupRow, d draft, loc
 		return nil, err
 	}
 	if m.Status != "ordering" && m.Status != "split" && m.Status != "settled" {
-		return nil, stageRefused(m, true)
+		return nil, stageRefused(true)
 	}
 	people, hasOrders, err := collect(ctx, q, m.ID, d.Payer, name, lock)
 	if err != nil {
@@ -287,7 +287,7 @@ func (s *Service) plan(ctx context.Context, q querier, m meetupRow, d draft, loc
 		held = held || p.Pay != nil
 	}
 	if !hasOrders && !held {
-		return nil, stageRefused(m, false)
+		return nil, stageRefused(false)
 	}
 	var typed map[string]int64
 	if d.Mode == ModeCustom {
@@ -426,7 +426,7 @@ WHERE id = $1`, p.Pay.ID, share, status); err != nil {
 		}
 		if _, err := q.Exec(ctx, `
 INSERT INTO payments (position, meetup, member, response, name, amount, status, paid_at)
-SELECT COALESCE(MAX(position) + 1, 0), $1, $2, $3, $4, $5, $6::text, CASE WHEN $6::text = 'paid' THEN now() END FROM payments`,
+SELECT COALESCE(MAX(position) + 1, 0), $1::text, $2::text, $3::text, $4::text, $5::bigint, $6::text, CASE WHEN $6::text = 'paid' THEN now() END FROM payments`,
 			m.ID, p.Member, response, p.Name, share, status); err != nil {
 			return err
 		}
