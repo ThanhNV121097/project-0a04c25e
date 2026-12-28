@@ -329,7 +329,7 @@ func TestOnceTheTimeIsLockedTheVotesStayAndTheRestChanges(t *testing.T) {
 func TestAMemberAnswersOnceThroughTheirSession(t *testing.T) {
 	e := setup(t)
 	status, out, _ := e.do(t, http.MethodPost, "/v1/responses", guest(nil), asDuy...)
-	if status != http.StatusCreated || out["member"] != "m-chi" || out["personal_token"] != nil {
+	if status != http.StatusCreated || out["member"] != "m-duy" || out["personal_token"] != nil {
 		t.Fatalf("member answer: %d %v", status, out)
 	}
 	status, out, _ = e.do(t, http.MethodPost, "/v1/responses", guest(nil), asDuy...)
