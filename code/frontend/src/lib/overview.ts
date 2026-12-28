@@ -1,11 +1,15 @@
+import { useEffect, useState } from "react";
+import { track } from "./first-data";
 import type { Stage } from "./meetup";
 
 /**
- * The shapes of the two figure endpoints, as docs/architecture/services.md §3.19
- * writes them: GET /v1/overview (the signed-in organizer's own meetups) and
+ * The two figure endpoints, as docs/architecture/services.md §3.19 writes them:
+ * GET /v1/overview (the signed-in organizer's own meetups) and
  * GET /v1/admin/overview (the whole platform, 403 for anyone but an admin).
  * Money is whole VND, a month is "2026-10", a LocalDateTime has no zone.
  */
+
+const apiBase = import.meta.env.VITE_API_URL ?? "/api";
 
 export interface NextMeetup {
   id: string;
@@ -44,6 +48,62 @@ export interface AdminFigures {
   meetups_per_month: { month: string; count: number }[];
   meetups_by_stage: Record<Stage, number>;
   busiest_organizers: { member: string; name: string; meetups: number }[];
+}
+
+const NO_STAGES: Record<Stage, number> = { surveying: 0, locked: 0, ordering: 0, split: 0, settled: 0 };
+
+/** What the page reads until the figures come, and when they cannot: zeros, never a failure screen. */
+export const ZERO_OVERVIEW: OverviewFigures = {
+  upcoming: { count: 0, next: null },
+  answers: { answered: 0, invited_n: 0, percent: 0 },
+  total_to_split: 0,
+  still_to_collect: 0,
+  not_paid: { count: 0, names: [] },
+  spending: [],
+  next_meetup: null,
+  in_progress: [],
+  stage_counts: NO_STAGES,
+};
+
+export const ZERO_ADMIN: AdminFigures = {
+  meetups: 0,
+  members: 0,
+  money_split: 0,
+  collected_percent: 0,
+  outstanding: 0,
+  meetups_per_month: [],
+  meetups_by_stage: NO_STAGES,
+  busiest_organizers: [],
+};
+
+async function read<T>(path: string): Promise<T> {
+  const res = await fetch(`${apiBase}/v1${path}`, { credentials: "include", headers: { Accept: "application/json" } });
+  if (!res.ok) throw new Error(`GET ${path} answered ${res.status}`);
+  return (await res.json()) as T;
+}
+
+/** The request goes through track(), so the first load is held until it ends; a failed one is logged and the zeros stay. */
+function useFigures<T>(path: string, zero: T): T {
+  const [data, setData] = useState<T>(zero);
+  useEffect(() => {
+    let live = true;
+    track(read<T>(path)).then(
+      (figures) => { if (live) setData(figures); },
+      (err: unknown) => { console.error("The figures could not be read", err); },
+    );
+    return () => { live = false; };
+  }, [path]);
+  return data;
+}
+
+/** GET /v1/overview. Call it from inside the signed-in shell: the endpoint answers 401 without a session. */
+export function useOverviewFigures(): OverviewFigures {
+  return useFigures("/overview", ZERO_OVERVIEW);
+}
+
+/** GET /v1/admin/overview. Call it only for an admin: the server answers 403 to anyone else. */
+export function useAdminFigures(): AdminFigures {
+  return useFigures("/admin/overview", ZERO_ADMIN);
 }
 
 /** "2026-10" → the name of that month from content.json's twelve; the text itself when it is not a month. */
