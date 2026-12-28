@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/apikit"
+	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/bizclock"
 )
 
 type paymentOut struct {
@@ -98,8 +99,8 @@ FROM payments WHERE id = $1 FOR UPDATE`, id).Scan(&p.ID, &p.Meetup, &p.Member, &
 		return paymentOut{}, apikit.E(http.StatusConflict, apikit.CodeConflict, "The person who paid the venue is always paid.", apikit.Detail{Code: "IS_PAYER"})
 	}
 	err = tx.QueryRow(ctx, `
-UPDATE payments SET status = $2::text, paid_at = CASE WHEN $2::text = 'paid' THEN COALESCE(paid_at, now()) END, updated_at = now()
-WHERE id = $1 RETURNING status, paid_at, updated_at`, id, *status).Scan(&p.Status, &paidAt, &updated)
+UPDATE payments SET status = $2::text, paid_at = CASE WHEN $2::text = 'paid' THEN COALESCE(paid_at, $3::timestamptz) END, updated_at = $3::timestamptz
+WHERE id = $1 RETURNING status, paid_at, updated_at`, id, *status, bizclock.Now()).Scan(&p.Status, &paidAt, &updated)
 	if err != nil {
 		return paymentOut{}, err
 	}
