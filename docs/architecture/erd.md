@@ -376,7 +376,7 @@ Venue name search (`q=`) is a scan of a table of ~10–200 rows (§5).
 
 `status` is not indexed alone: every stage filter is combined with the organizer scope (MEET-002.3) and runs on the `idx_meetups_organizer_date` range; the Admin's stage ring (OVER-003) is a full aggregate on an admin-only page (§5, #14).
 
-**Lifecycle** — hard delete, Admin only, from the management area (MEET-… out of scope: no delete in the app). Deleting a meetup cascades to its responses, orders and payments. Stage moves forward by application rules (`surveying → locked → ordering → split → settled`; "Mark unpaid" moves `settled → split`).
+**Lifecycle** — hard delete, Admin only, from the management area (the meetups SRS puts deleting out of scope for the app). Deleting a meetup cascades to its responses, orders and payments. Stage moves forward by application rules (`surveying → locked → ordering → split → settled`; "Mark unpaid" moves `settled → split`).
 
 ### 3.7 `responses`
 
