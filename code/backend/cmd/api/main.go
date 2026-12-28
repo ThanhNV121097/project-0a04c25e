@@ -70,23 +70,21 @@ func run() error {
 	sessions := collections.SessionFunc(func(r *http.Request) (collections.Caller, error) {
 		who, err := accounts.Identify(r)
 		return collections.Caller{MemberID: who.MemberID, Role: who.Role}, err
-<<<<<<< refs/heads/feature/split-the-bill-payments-transfer-qr-and-mark-who-h-ui
-	}))
+	})
+	api := collections.New(pool, sessions)
+	organizing := meetups.New(pool, sessions, api)
 	bills := billing.New(pool, func(r *http.Request) (billing.Caller, error) {
 		who, err := accounts.Identify(r)
 		return billing.Caller{MemberID: who.MemberID, Role: who.Role}, err
 	}, accounts.BankOf)
 	srv := &http.Server{
-		Addr:    ":" + port(),
-		Handler: handler(pool.Ping, func(mux *http.ServeMux) { accounts.Register(mux); api.Register(mux); bills.Register(mux) }, accounts.Guard),
-=======
-	})
-	api := collections.New(pool, sessions)
-	organizing := meetups.New(pool, sessions, api)
-	srv := &http.Server{
-		Addr:    ":" + port(),
-		Handler: handler(pool.Ping, func(mux *http.ServeMux) { accounts.Register(mux); api.Register(mux); organizing.Register(mux) }, accounts.Guard),
->>>>>>> refs/heads/main
+		Addr: ":" + port(),
+		Handler: handler(pool.Ping, func(mux *http.ServeMux) {
+			accounts.Register(mux)
+			api.Register(mux)
+			organizing.Register(mux)
+			bills.Register(mux)
+		}, accounts.Guard),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
