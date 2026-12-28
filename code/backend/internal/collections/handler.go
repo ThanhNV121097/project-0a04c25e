@@ -168,7 +168,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	caller, err := h.Sessions.Caller(r)
 	if err != nil {
-		apikit.Fail(w, r, err)
+		failed(w, r, err)
 		return
 	}
 	p, perr := buildPlan(c, r.URL.Query(), caller.admin())
@@ -203,7 +203,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		return rows.Err()
 	})
 	if err != nil {
-		apikit.Fail(w, r, err)
+		failed(w, r, err)
 		return
 	}
 	apikit.JSON(w, http.StatusOK, map[string]any{"items": items, "total": total, "page": p.page, "limit": p.limit})
@@ -219,12 +219,12 @@ func (h *Handler) one(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	caller, err := h.Sessions.Caller(r)
 	if err != nil {
-		apikit.Fail(w, r, err)
+		failed(w, r, err)
 		return
 	}
 	rec, err := fetch(ctx, h.Pool, c, r.PathValue("id"), caller, false)
 	if err != nil {
-		apikit.Fail(w, r, err)
+		failed(w, r, err)
 		return
 	}
 	apikit.JSON(w, http.StatusOK, rec)
