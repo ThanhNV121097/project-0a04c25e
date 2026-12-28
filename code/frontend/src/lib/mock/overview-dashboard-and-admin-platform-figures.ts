@@ -1,7 +1,7 @@
 import { useCollection } from "../../data";
 import { businessNow } from "../format";
 import { grandTotal } from "../split";
-import { STAGES, type Meetup, type Member, type Payment, type Response, type Stage, type Venue } from "../meetup";
+import type { Meetup, type Member, type Payment, type Response, type Stage, type Venue } from "../meetup";
 import type { AdminFigures, NextMeetup, OverviewFigures } from "../overview";
 
 /**
@@ -91,21 +91,19 @@ export function adminFigures(meetups: readonly Meetup[], members: readonly Membe
   };
 }
 
-/** GET /v1/overview. Zero figures until the records have come: a failed or slow endpoint reads 0 and draws no failure screen. */
-export function useOverviewFigures(): { data: OverviewFigures; loading: boolean } {
+/** GET /v1/overview. Zero figures until the records have come: an endpoint that fails reads 0 and draws no failure screen. */
+export function useOverviewFigures(): OverviewFigures {
   const m = useCollection<Meetup>("meetups", { pageSize: 100 });
   const r = useCollection<Response>("responses", { pageSize: 200 });
   const p = useCollection<Payment>("payments", { pageSize: 300 });
   const v = useCollection<Venue>("venues", { pageSize: 50 });
-  return { data: overviewFigures(m.items, r.items, p.items, v.items, businessNow().day), loading: m.loading || r.loading || p.loading || v.loading };
+  return overviewFigures(m.items, r.items, p.items, v.items, businessNow().day);
 }
 
 /** GET /v1/admin/overview. */
-export function useAdminFigures(): { data: AdminFigures; loading: boolean } {
+export function useAdminFigures(): AdminFigures {
   const m = useCollection<Meetup>("meetups", { pageSize: 100 });
   const mem = useCollection<Member>("members", { pageSize: 100 });
   const p = useCollection<Payment>("payments", { pageSize: 300 });
-  return { data: adminFigures(m.items, mem.items, p.items), loading: m.loading || mem.loading || p.loading };
+  return adminFigures(m.items, mem.items, p.items);
 }
-
-export const STAGE_KEYS: readonly Stage[] = STAGES.map((s) => s.key);
