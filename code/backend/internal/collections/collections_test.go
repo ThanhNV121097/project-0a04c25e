@@ -358,6 +358,20 @@ func TestBadQueriesAreRefusedAndNamed(t *testing.T) {
 	}
 }
 
+func TestScopeAllIsAnAdminsRead(t *testing.T) {
+	e := setup(t)
+	organizer := []string{"X-Test-Role", "organizer", "X-Test-Member", "m-linh"}
+	for _, name := range []string{"meetups", "responses", "orders", "payments"} {
+		code, out := list(t, e, "/v1/"+name+"?scope=all", organizer...)
+		if code != http.StatusForbidden || len(items(t, out)) != 0 {
+			t.Errorf("%s: an Organizer's scope=all answered %d with %d records", name, code, len(items(t, out)))
+		}
+		if code, _ := list(t, e, "/v1/"+name+"?scope=all", asAdmin...); code != http.StatusOK {
+			t.Errorf("%s: an Admin's scope=all answered %d", name, code)
+		}
+	}
+}
+
 func TestPrivateFieldsAreOmittedForEveryoneButAdminAndTheMember(t *testing.T) {
 	e := setup(t)
 	if code, _, _ := e.do(t, http.MethodPut, "/v1/members/m-an", map[string]any{"account_no": "123456", "bank_bin": "b-vcb"}, asAdmin...); code != http.StatusOK {
