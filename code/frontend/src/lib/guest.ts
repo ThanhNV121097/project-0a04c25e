@@ -80,10 +80,10 @@ class ApiError extends Error {
 }
 
 /** A request to the API; a non-2xx answer throws the server's own words. */
-async function request<T>(method: string, path: string, code: string, body?: unknown): Promise<T> {
+async function request<T>(method: string, path: string, code: string, body?: unknown, linked?: string): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
-  const token = tokenFor(code);
+  const token = tokenFor(code, linked);
   if (token) headers["X-Guest-Token"] = token;
   const res = await fetch(`${apiBase}/v1${path}`, {
     method,
@@ -113,7 +113,7 @@ export function useInvite(code: string) {
 
   useEffect(() => {
     let live = true;
-    request<Invite>("GET", `/invites/${encodeURIComponent(code)}`, code)
+    request<Invite>("GET", `/invites/${encodeURIComponent(code)}`, code, undefined, linked)
       .then((invite) => {
         if (!live) return;
         // A link that opens an answer is worth keeping for the next visit from this browser.
