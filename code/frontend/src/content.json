@@ -529,6 +529,7 @@
         "empty": "Your group has no history yet. The first meetup starts it.",
         "name": "Meetup",
         "paidBy": "Paid by",
+        "pastEnd": "No meetups on this page.",
         "stage": "Stage",
         "start": "Start a meetup",
         "title": "Meetup history",
