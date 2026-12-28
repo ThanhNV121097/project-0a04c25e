@@ -25,51 +25,9 @@ The tester uses records that exist in the seed (`code/frontend/src/data/meetups.
 
 Each case ends with a `Check:` line naming the instrument. A `fetch_url` case reads a response; a `render_url` case reads the visible text after scripts run; `measure_styles` reads a computed value; `interact_page` operates the page and reads the element back.
 
-## Coverage map
+## Coverage
 
-| Criterion | Cases |
-|---|---|
-| SC-1 | 1, 2 |
-| SC-2 | 3 |
-| SC-3 | 4 |
-| SC-4 | 5, 6 |
-| SC-5 | 7, 8 |
-| SC-6 | 9 |
-| SC-7 | 10 |
-| SC-8 | 11 |
-| SC-9 | 12, 13 |
-| SC-10 | 14, 15, 16 |
-| SC-11 | 17, 18 |
-| SC-12 | 19 |
-| SC-13 | 20 |
-| SC-14 | 21 |
-| SC-15 | 22 |
-| SC-16 | 23 |
-| SC-17 | 24, 25, 26 |
-| SC-18 | 27, 28 |
-| SC-19 | 29 |
-| SC-20 | 30 |
-| SC-21 | 31 |
-| SC-22 | 32 |
-| SC-23 | 33 |
-| SC-24 | 34 |
-| SC-25 | 35 |
-| SC-26 | 36 |
-| SC-27 | 37, 38 |
-| SC-28 | 39 |
-| SC-29 | 40 |
-| SC-30 | 41 |
-| SC-31 | 42 |
-| SC-32 | 43 |
-| SC-33 | 44 |
-| SC-34 | 45 |
-| SC-35 | 46, 47 |
-| SC-36 | 48 |
-| SC-37 | 49 |
-| SC-38 | 50, 51 |
-| SC-39 | 52, 53 |
-
-Contract rules not in the SC list (endpoints in §3.10, §3.12, §3.13, §3.15): cases 54–66.
+Every case names its criterion in its `Traces:` line. Criteria SC-1 to SC-39 each have at least one case; SC-16, SC-17, SC-39 and the rate and failure paths have their own case. Contract cases (§3.10, §3.12, §3.13, §3.15) follow the scenarios.
 
 ## Cases
 
