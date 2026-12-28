@@ -77,9 +77,7 @@ function usePreviewOf(enabled: boolean, meetupId: string, draftKey: string, show
       live = false;
       window.clearTimeout(timer);
     };
-    // `show` is a state setter: it never changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, meetupId, draftKey]);
+  }, [enabled, meetupId, draftKey, show]);
 }
 
 /** Save and mark: one call each, and a failure leaves the page as it was. */
