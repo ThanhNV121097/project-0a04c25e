@@ -13,6 +13,20 @@
         }
       ],
       "story": "Sign up and sign-in: accounts and roles"
+    },
+    {
+      "name": "Visitor home page renders from the running site",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/"
+        },
+        {
+          "action": "expect",
+          "text": "Times are Vietnam time (GMT+7)"
+        }
+      ],
+      "story": "Site data from the database"
     }
   ]
 }
