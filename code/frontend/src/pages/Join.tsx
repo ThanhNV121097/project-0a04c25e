@@ -75,7 +75,7 @@ function JoinBody({ invite, code, reload }: { invite: Invite; code: string; relo
       <section><JoinAnswers meetup={meetup} response={response} onSaved={saved} /></section>
       {response?.rsvp !== "not_going" && <section><Drinks meetup={meetup} response={response} menu={invite.menu} /></section>}
       <section><JoinCalendar key={response?.id ?? "none"} meetup={meetup} venue={venue} response={response} /></section>
-      <section><JoinPay meetup={meetup} response={response} /></section>
+      <section><JoinPay meetup={meetup} /></section>
     </div>
   );
 }

@@ -120,7 +120,7 @@
       "pay": "What you owe",
       "personal": "Keep this link to change your answers later. Only you can edit them.",
       "pickOne": "Choose Going or Not going to send your answers.",
-      "qrAria": "Transfer QR code",
+      "qrAria": "Transfer QR code for this share",
       "qrMissing": "{payer} has not added bank details yet. Ask them to.",
       "remindBy": "Remind me by",
       "remindLine": "Reminders are scheduled one day and one hour before.",
@@ -420,11 +420,18 @@
         "title": "The bill",
         "total": "Bill total"
       },
+      "confirm": {
+        "body": "Some people are already marked paid. Their paid marks stay, and any share you changed applies from now on.",
+        "cancel": "Keep it as it is",
+        "ok": "Update the split",
+        "title": "Update the split?"
+      },
       "description": "Enter the receipt, choose how to split it, see what each person owes with a transfer QR, and mark who has paid.",
       "empty": {
         "line": "Once a meetup has orders, its bill appears here.",
         "title": "Nothing to split yet"
       },
+      "error": "The bill could not be loaded.",
       "fig": {
         "collected": "Paid so far",
         "grand": "Total to split",
@@ -452,13 +459,17 @@
       "qr": {
         "account": "Add bank details on your account",
         "aria": "Transfer QR code for this share",
+        "failed": "The code could not be loaded. Try again.",
         "for": "{name} pays {payer} {amount}",
         "holder": "{holder}, {bank}",
+        "loading": "Drawing the code…",
         "missing": "{payer} has not added bank details yet.",
         "pick": "Choose a person to see their QR.",
         "title": "Transfer QR"
       },
       "save": "Save the split",
+      "saveFailed": "The change could not be saved. Nothing was changed.",
+      "stage": "Stage",
       "summary": {
         "collected": "Collected",
         "grand": "Total to split",

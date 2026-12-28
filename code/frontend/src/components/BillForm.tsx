@@ -33,7 +33,7 @@ function Money({ id, label, value, onChange, disabled }: { id: string; label: st
 }
 
 /** The receipt's numbers, how to split them, who paid, and the button that keeps the split. */
-export default function BillForm({ fields, onField, mode, onMode, payer, onPayer, members, canEdit, saved, onSave, canSave, left }: {
+export default function BillForm({ fields, onField, mode, onMode, payer, onPayer, members, canEdit, saved, onSave, canSave, left, failed }: {
   fields: BillFields;
   onField: (k: keyof BillFields, v: string) => void;
   mode: SplitMode;
@@ -47,6 +47,8 @@ export default function BillForm({ fields, onField, mode, onMode, payer, onPayer
   canSave: boolean;
   /** Dong still to give out in custom mode. */
   left: number;
+  /** The last save or mark did not go through. */
+  failed?: boolean;
 }) {
   const w = useWords("pages.bill");
   return (
@@ -71,14 +73,15 @@ export default function BillForm({ fields, onField, mode, onMode, payer, onPayer
           ))}
         </div>
       </fieldset>
-      <div>
-        <span className={LABEL}><T k="pages.bill.payer" /></span>
-        <Select value={payer} onChange={onPayer} aria-label={w("payer")} className={canEdit ? "" : "pointer-events-none opacity-60"} options={members.map((m) => ({ value: m.id, label: m.name }))} />
-      </div>
+      <fieldset disabled={!canEdit} className={`m-0 min-w-0 border-0 p-0 ${canEdit ? "" : "opacity-60"}`}>
+        <legend className={LABEL}><T k="pages.bill.payer" /></legend>
+        <Select value={payer} onChange={onPayer} aria-label={w("payer")} options={members.map((m) => ({ value: m.id, label: m.name }))} />
+      </fieldset>
       <div className="flex flex-wrap items-center gap-3 border-t border-line pt-5">
         <button type="button" onClick={onSave} disabled={!canEdit || !canSave} data-testid="save-split" className={BTN}><Icon name="save" size={16} /><T k={saved ? "pages.bill.update" : "pages.bill.save"} /></button>
         {!canEdit && <p className="text-caption text-ink-soft"><T k="pages.bill.notYours" /></p>}
-        {mode === "custom" && left !== 0 && <p role="status" className="text-body font-semibold text-danger-text">{fill(w("mode.left"), { n: formatPrice(left) })}</p>}
+        {failed && <p role="alert" className="text-body font-semibold text-danger-text"><T k="pages.bill.saveFailed" /></p>}
+        {mode === "custom" && canEdit && <p role="status" className={`text-body font-semibold ${left === 0 ? "text-ink" : "text-danger-text"}`}>{fill(w("mode.left"), { n: formatPrice(left).replace(/\s?₫/, "") })}</p>}
       </div>
     </ChartCard>
   );

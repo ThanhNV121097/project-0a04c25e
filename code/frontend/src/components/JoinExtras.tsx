@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { T } from "../editable";
-import { useCollection } from "../data";
 import ChartCard from "./ChartCard";
 import Select from "./Select";
 import QrBox from "./QrBox";
@@ -8,9 +7,9 @@ import Icon from "./Icon";
 import { buildIcs, downloadIcs } from "../lib/ics";
 import { saveReminder } from "../lib/guest";
 import { formatPrice } from "../lib/format";
-import { vietQrPayload } from "../lib/vietqr";
+import { guestToken, useMyPayment, useQr } from "../lib/split-the-bill";
 import { useWords } from "../lib/words";
-import { fill, type Bank, type Meetup, type Member, type Payment, type Response, type Venue } from "../lib/meetup";
+import { fill, type Meetup, type Response, type Venue } from "../lib/meetup";
 import { BTN_OUTLINE, FIELD, LABEL } from "../lib/tone";
 
 /** "Add to my calendar", and how the guest wants to be reminded: by email or Zalo, at the address they give. */
@@ -53,21 +52,21 @@ export function JoinCalendar({ meetup, venue, response }: { meetup: Meetup; venu
 }
 
 /** What this guest owes and to whom, with the transfer QR once the payer has given bank details. */
-export function JoinPay({ meetup, response }: { meetup: Meetup; response?: Response }) {
+export function JoinPay({ meetup }: { meetup: Meetup }) {
   const w = useWords("app.join");
-  const { items: payments } = useCollection<Payment>("payments", { where: { meetup: meetup.id }, pageSize: 100 });
-  const { items: members } = useCollection<Member>("members", { pageSize: 100 });
-  const { items: banks } = useCollection<Bank>("banks", { pageSize: 50 });
-  const mine = payments.find((p) => (response?.member && p.member === response.member) || p.name === response?.name);
-  const payer = members.find((m) => m.id === meetup.paid_by);
-  const bank = banks.find((b) => b.id === payer?.bank_bin);
+  const bill = useWords("pages.bill");
+  const token = guestToken(meetup.invite_code);
+  const mine = useMyPayment(meetup.invite_code, token || undefined);
+  const draws = mine?.status === "unpaid" && mine.has_bank;
+  const { qr, failed, loading } = useQr(draws ? mine.id : undefined, token || undefined);
   if (!mine) return null;
-  const payload = bank && payer?.account_no ? vietQrPayload({ bin: bank.bin, account: payer.account_no, amount: mine.amount, memo: `${meetup.name} ${mine.name}` }) : undefined;
+  const payer = mine.payer_name;
+  const waiting = draws && (loading || failed);
   return (
     <ChartCard title={<T k="app.join.pay" />} bodyClassName="space-y-4 p-5">
       <p className="text-figure font-bold tabular-nums text-ink" data-testid="join-owed">{formatPrice(mine.amount)}</p>
-      <p className="text-body">{fill(mine.status === "paid" ? w("paidLine") : w("owesLine"), { payer: payer?.name ?? "" })}</p>
-      {mine.status !== "paid" && <QrBox label={w("qrAria")} payload={payload} missing={fill(w("qrMissing"), { payer: payer?.name ?? "" })} />}
+      <p className="text-body">{fill(mine.status === "paid" ? w("paidLine") : w("owesLine"), { payer })}</p>
+      {mine.status !== "paid" && <QrBox label={w("qrAria")} src={qr?.image ?? undefined} missing={waiting ? bill(failed ? "qr.failed" : "qr.loading") : fill(w("qrMissing"), { payer })} />}
     </ChartCard>
   );
 }

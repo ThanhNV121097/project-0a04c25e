@@ -24,7 +24,7 @@ function tlv(tag: string, value: string): string {
 export function foldMemo(text: string, max = 25): string {
   return text
     .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/đ/g, "d")
     .replace(/Đ/g, "D")
     .replace(/[^A-Za-z0-9 ]/g, "")

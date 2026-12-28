@@ -18,6 +18,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/apikit"
+	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/billing"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/collections"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/habits"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/invites"
@@ -78,6 +79,10 @@ func run() error {
 	})
 	api := collections.New(pool, sessions)
 	organizing := meetups.New(pool, sessions, api)
+	bills := billing.New(pool, func(r *http.Request) (billing.Caller, error) {
+		who, err := accounts.Identify(r)
+		return billing.Caller{MemberID: who.MemberID, Role: who.Role}, err
+	}, accounts.BankOf)
 	figures := overview.New(pool, func(r *http.Request) (overview.Caller, error) {
 		who, err := accounts.Identify(r)
 		return overview.Caller{MemberID: who.MemberID, Role: who.Role}, err
@@ -102,6 +107,7 @@ func run() error {
 		surveys.Register(mux)
 		api.Register(mux)
 		organizing.Register(mux)
+		bills.Register(mux)
 		habitFigures.Register(mux)
 		answers.Register(mux)
 		invite.Register(mux)
