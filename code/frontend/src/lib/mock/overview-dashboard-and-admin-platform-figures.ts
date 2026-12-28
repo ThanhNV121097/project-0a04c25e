@@ -1,7 +1,7 @@
 import { useCollection } from "../../data";
 import { businessNow } from "../format";
 import { grandTotal } from "../split";
-import type { Meetup, type Member, type Payment, type Response, type Stage, type Venue } from "../meetup";
+import type { Meetup, Member, Payment, Response, Stage, Venue } from "../meetup";
 import type { AdminFigures, NextMeetup, OverviewFigures } from "../overview";
 
 /**
