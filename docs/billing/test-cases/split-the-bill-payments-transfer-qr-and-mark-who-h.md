@@ -377,8 +377,8 @@ Check: fetch_url
 Traces: SC-36 (BILL-006 AC-1; contract §3.18)
 Check: fetch_url
 
-**Scenario**: The QR is drawn for the debtor's own payment but the response has no account number text
-**Given**: F-NOBANK replaced by F-SPLIT with Linh's bank details present; Tuan (debtor) is signed in
+**Scenario**: The debtor's own QR response has no account number text
+**Given**: F-SPLIT with Linh's bank details present; Tuan (debtor, a Member) is signed in
 **When**: Tuan sends `GET /v1/payments/{Tuan's payment id}/qr`
 **Then**: The response is `200`; the body contains no field `account_no` and no text equal to Linh's account number
 Traces: SC-37 (BILL-006 behaviour 2, AC-4; contract §3.18)
