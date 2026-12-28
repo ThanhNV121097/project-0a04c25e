@@ -332,8 +332,8 @@ RETURNING id`, meetup, member, response, st.name, v.item, v.size, v.sugar, v.ice
 	apikit.JSON(w, http.StatusCreated, o)
 }
 
-// line is a stored order as the write rules read it.
-type line struct {
+// stored is an order line as the write rules read it.
+type stored struct {
 	ID       string
 	Meetup   string
 	Member   *string
@@ -341,15 +341,15 @@ type line struct {
 	values
 }
 
-func loadLine(ctx context.Context, q querier, id string) (line, error) {
-	var l line
+func loadLine(ctx context.Context, q querier, id string) (stored, error) {
+	var l stored
 	err := q.QueryRow(ctx, `
 SELECT id, meetup, member, response, item, size, sugar, ice, note, qty FROM orders WHERE id = $1 FOR UPDATE`, id).
 		Scan(&l.ID, &l.Meetup, &l.Member, &l.Response, &l.item, &l.size, &l.sugar, &l.ice, &l.note, &l.qty)
 	return l, err
 }
 
-func (l line) ownedBy(a actor) bool {
+func (l stored) ownedBy(a actor) bool {
 	switch {
 	case a.guest != nil:
 		return l.Response != nil && *l.Response == a.guest.ResponseID
@@ -362,14 +362,14 @@ func (l line) ownedBy(a actor) bool {
 // open locks the line's meetup, then the line, and refuses what is not the
 // actor's: 403 for a line they can see but do not own, 404 for one in a meetup
 // they take no part in.
-func (a actor) open(ctx context.Context, tx pgx.Tx, id string) (line, meetupRow, standing, error) {
+func (a actor) open(ctx context.Context, tx pgx.Tx, id string) (stored, meetupRow, standing, error) {
 	var meetup string
 	if err := tx.QueryRow(ctx, `SELECT meetup FROM orders WHERE id = $1`, id).Scan(&meetup); err != nil {
-		return line{}, meetupRow{}, standing{}, err
+		return stored{}, meetupRow{}, standing{}, err
 	}
 	m, err := loadMeetup(ctx, tx, meetupForOrder, meetup)
 	if err != nil {
-		return line{}, m, standing{}, err
+		return stored{}, m, standing{}, err
 	}
 	l, err := loadLine(ctx, tx, id)
 	if err != nil {
