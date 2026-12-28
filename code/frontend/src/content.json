@@ -665,6 +665,8 @@
       "create": "Create meetup",
       "description": "Name a meetup, propose times and cafés, and get an invite link to send to the group.",
       "description_label": "What is it for?",
+      "errorFailed": "The meetup could not be created. Your answers are still here, so try again.",
+      "errorNoSlot": "Add at least one time with a day and an hour.",
       "journey": "The journey of a meetup",
       "name": "What is it called?",
       "next": [
