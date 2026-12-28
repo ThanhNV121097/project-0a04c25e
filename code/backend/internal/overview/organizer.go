@@ -136,15 +136,11 @@ WHERE m.organizer = $1 AND (m.paid_by IS NOT NULL OR m.status IN ('split', 'sett
 // upcoming fills Upcoming and NextMeetup: meetups whose day is today or later
 // at the business and that are not settled, the earliest first.
 func upcoming(ctx context.Context, tx pgx.Tx, member, today string, out *Figures) error {
-	var (
-		count                  int
-		id, name, date, slot   string
-		code                   string
-		chosen, venue          *string
-		invited                int
-	)
+	var count, invited int
+	var id, name, date, slot, code string
+	var chosen, venue *string
 	err := tx.QueryRow(ctx, `
-SELECT count(*) OVER ()::int, m.id, m.name, m.date, m.chosen_slot, COALESCE(m.chosen_slot, m.slots[1], ''),
+SELECT (count(*) OVER ())::int, m.id, m.name, m.date, m.chosen_slot, COALESCE(m.chosen_slot, m.slots[1], ''),
        m.invite_code, m.invited, v.name
 FROM meetups m LEFT JOIN venues v ON v.id = m.venue
 WHERE m.organizer = $1 AND m.status <> 'settled' AND m.date >= $2
