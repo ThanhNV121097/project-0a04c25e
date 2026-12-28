@@ -6,14 +6,14 @@ import HomeFigures from "../components/HomeFigures";
 import HomeCharts from "../components/HomeCharts";
 import HomePanels from "../components/HomePanels";
 import Icon from "../components/Icon";
-import { useOverviewFigures } from "../lib/mock/overview-dashboard-and-admin-platform-figures";
+import { useOverviewFigures } from "../lib/overview";
 import { BTN } from "../lib/tone";
 
-/** The overview: four figures, the spending line beside who is coming, meetups in progress beside what is next. */
-export default function Home() {
+/** Asked inside the shell, so a visitor who is sent to sign in never calls the figures endpoint. */
+function HomeBody() {
   const data = useOverviewFigures();
   return (
-    <AppShell>
+    <>
       <PageTitle k="pages.home.title" testid="overview-title">
         <Link to="/meetups/new" data-magnetic className={BTN} data-testid="new-meetup">
           <Icon name="plus" size={16} /><T k="pages.home.newMeetup" />
@@ -22,6 +22,15 @@ export default function Home() {
       <HomeFigures data={data} />
       <HomeCharts data={data} />
       <HomePanels data={data} />
+    </>
+  );
+}
+
+/** The overview: four figures, the spending line beside who is coming, meetups in progress beside what is next. */
+export default function Home() {
+  return (
+    <AppShell>
+      <HomeBody />
     </AppShell>
   );
 }
