@@ -77,17 +77,14 @@ func run() error {
 	})
 	api := collections.New(pool, sessions)
 	organizing := meetups.New(pool, sessions, api)
-<<<<<<< refs/heads/feature/split-the-bill-payments-transfer-qr-and-mark-who-h-ui
 	bills := billing.New(pool, func(r *http.Request) (billing.Caller, error) {
 		who, err := accounts.Identify(r)
 		return billing.Caller{MemberID: who.MemberID, Role: who.Role}, err
 	}, accounts.BankOf)
-=======
 	surveys := survey.New(pool, func(r *http.Request) (survey.Identity, error) {
 		who, err := accounts.Identify(r)
 		return survey.Identity{MemberID: who.MemberID, Role: who.Role}, err
 	})
->>>>>>> refs/heads/main
 	answers := responses.New(pool, sessions, api)
 	invite := invites.New(pool, sessions)
 	drinks := orders.New(pool, func(r *http.Request) (orders.Caller, error) {
