@@ -163,7 +163,7 @@ var All = []*Collection{
 		ref("paid_by", "members").null(),
 		instant("updated_at"),
 	}},
-	{Name: "responses", Public: true, Fields: []Field{
+	{Name: "responses", Fields: []Field{
 		ref("meetup", "meetups").req(),
 		ref("member", "members").null(),
 		text("name", 80).req(),
