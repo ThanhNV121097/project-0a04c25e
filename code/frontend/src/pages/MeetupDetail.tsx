@@ -49,13 +49,14 @@ function Found({ m }: { m: Meetup }) {
   const venue = venueBy[m.venue ?? ""];
   const slot = m.chosen_slot ?? "";
   const link = `/join/${m.invite_code}`;
+  const step = m.status === "ordering" && m.orders_locked ? "split" : m.status;
   const proposed = (m.venue_options ?? []).map((v) => venueBy[v]?.name).filter(Boolean).join(", ");
   const addToCalendar = () => downloadIcs(m.name, buildIcs({ uid: m.id, title: m.name, start: slot, location: venue ? `${venue.name}, ${venue.area}` : undefined, description: m.description }));
 
   return (
     <AppShell>
       <PageTitle title={<span className="flex flex-wrap items-center gap-3">{m.name}<StatusBadge stage={m.status} /></span>} testid="meetup-title">
-        <Link to={`${NEXT_TO[m.status]}?m=${m.id}`} data-magnetic className={BTN} data-testid="next-step"><Icon name="arrow" size={16} /><T k={`pages.meetup.next.${m.status}`} /></Link>
+        <Link to={`${NEXT_TO[step]}?m=${m.id}`} data-magnetic className={BTN} data-testid="next-step"><Icon name="arrow" size={16} /><T k={`pages.meetup.next.${step}`} /></Link>
         <button type="button" onClick={addToCalendar} disabled={!slot} className={BTN_OUTLINE} data-testid="add-to-calendar"><Icon name="date" size={16} /><T k="pages.meetup.addToCalendar" /></button>
       </PageTitle>
       <MeetupFigures meetup={m} venueName={venue?.name ?? ""} />
