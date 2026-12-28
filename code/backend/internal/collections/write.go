@@ -521,6 +521,12 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		apikit.Write(w, r, e)
 		return
 	}
+	if c.Name == "responses" {
+		if e := h.resolveInvite(ctx, body); e != nil {
+			failed(w, r, e)
+			return
+		}
+	}
 	var id string
 	err = pgx.BeginFunc(ctx, h.Pool, func(tx pgx.Tx) error {
 		d, e := buildDraft(c, body, opCreate, caller)
@@ -572,6 +578,10 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 	caller, err := h.Sessions.Caller(r)
 	if err != nil {
 		failed(w, r, err)
+		return
+	}
+	if c.Name == "responses" && caller.signedIn() && !caller.admin() {
+		h.updateOwnRSVP(ctx, w, r, caller)
 		return
 	}
 	if e := requireAdmin(caller); e != nil {
