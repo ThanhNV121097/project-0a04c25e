@@ -10,6 +10,7 @@ import DrinkPicker from "../components/DrinkPicker";
 import OrderTotals from "../components/OrderTotals";
 import Select from "../components/Select";
 import Icon from "../components/Icon";
+import StatusBadge from "../components/StatusBadge";
 import { useFocusMeetup, useViewer } from "../lib/app";
 import { formatPrice } from "../lib/format";
 import { useWords } from "../lib/words";
@@ -38,6 +39,7 @@ export default function Drinks() {
     <AppShell>
       <PageTitle k="pages.drinks.title" testid="drinks-title">
         {meetup && <Select value={meetup.id} onChange={choose} aria-label={w("pick")} className="w-64 max-w-full" options={meetups.map((m) => ({ value: m.id, label: m.name }))} />}
+        {meetup && <span data-testid="drinks-stage"><StatusBadge stage={meetup.status} /></span>}
         {canLock && <button type="button" onClick={lock} data-testid="lock-orders" data-magnetic className={BTN}><Icon name="lock" size={16} /><T k="pages.drinks.lock" /></button>}
       </PageTitle>
       {failed && <p role="alert" className="mb-6 text-body font-semibold text-danger-text"><T k="app.drinks.error" /></p>}
