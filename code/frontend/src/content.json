@@ -246,6 +246,7 @@
     "reminders": {
       "day": "1 day before",
       "due": "Due: {names}",
+      "for": "For {name}",
       "hour": "1 hour before",
       "line": "{email} by email · {zalo} by Zalo",
       "title": "Reminders",
