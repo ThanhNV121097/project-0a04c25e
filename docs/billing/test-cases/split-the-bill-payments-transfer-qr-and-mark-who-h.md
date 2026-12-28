@@ -553,9 +553,9 @@ Check: fetch_url
 Traces: contract (§2.2 order of checks: authenticate before decoding the body)
 Check: fetch_url
 
-**Scenario**: The bill-field labels are reachable for assistive technology
-**Given**: The organizer is on `/bill` with a saved split
-**When**: The QR image for a share is present
+**Scenario**: The transfer QR image has the accessible label
+**Given**: The organizer is on `/bill` with a saved split and has pressed "Show QR" for Tuan
+**When**: The QR image is present on the page
 **Then**: The image has the accessible label "Transfer QR code for this share"
 Traces: SRS §6 Accessibility (QR label; not an SC criterion)
 Check: interact_page
