@@ -1,0 +1,18 @@
+{
+  "journeys": [
+    {
+      "name": "Signed-out visitor is sent to sign-in from a page marked auth",
+      "steps": [
+        {
+          "action": "open",
+          "path": "/meetups"
+        },
+        {
+          "action": "expect",
+          "text": "Welcome back"
+        }
+      ],
+      "story": "Sign up and sign-in: accounts and roles"
+    }
+  ]
+}

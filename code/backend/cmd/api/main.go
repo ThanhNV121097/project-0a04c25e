@@ -18,8 +18,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/apikit"
+	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/collections"
+	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/members"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/migrate"
-	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/upload"
+	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/seed"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/migrations"
 )
 
@@ -50,9 +52,26 @@ func run() error {
 	}
 	slog.Info("migrations applied", "count", len(ran))
 
+	// A seed that is about to run is refused without the demo password, so no
+	// seeded member is ever left without one.
+	if err := seed.Run(ctx, pool, seed.Options{DemoPassword: os.Getenv("SEED_DEMO_PASSWORD"), RequirePassword: true}); err != nil {
+		return err
+	}
+	if err := members.EnsureFromEnv(ctx, pool, "admin", "Admin", "ADMIN_EMAIL", "ADMIN_PASSWORD"); err != nil {
+		return err
+	}
+	if err := members.EnsureFromEnv(ctx, pool, "organizer", "Organizer", "ORGANIZER_EMAIL", "ORGANIZER_PASSWORD"); err != nil {
+		return err
+	}
+
+	accounts := members.New(pool)
+	api := collections.New(pool, collections.SessionFunc(func(r *http.Request) (collections.Caller, error) {
+		who, err := accounts.Identify(r)
+		return collections.Caller{MemberID: who.MemberID, Role: who.Role}, err
+	}))
 	srv := &http.Server{
-		Addr:              ":" + port(),
-		Handler:           handler(pool.Ping),
+		Addr:    ":" + port(),
+		Handler: handler(pool.Ping, func(mux *http.ServeMux) { accounts.Register(mux); api.Register(mux) }, accounts.Guard),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
@@ -105,10 +124,17 @@ func port() string {
 }
 
 // handler is the whole server. Routes are /v1/...; the edge strips /api.
-// Story routes are registered on mux here.
-func handler(ping func(context.Context) error) http.Handler {
+// routes registers the story routes on the mux; nil registers none. guard, when
+// not nil, wraps the mux inside the path guard.
+func handler(ping func(context.Context) error, routes func(*http.ServeMux), guard func(http.Handler) http.Handler) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("GET /healthz", apikit.Health(ping))
-	mux.Handle("GET /v1/files/", upload.FromEnv().Files())
-	return apikit.RequestID(apikit.PathGuard(mux))
+	if routes != nil {
+		routes(mux)
+	}
+	var inner http.Handler = mux
+	if guard != nil {
+		inner = guard(mux)
+	}
+	return apikit.RequestID(apikit.PathGuard(inner))
 }
