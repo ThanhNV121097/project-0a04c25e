@@ -326,7 +326,7 @@ Check: fetch_url
 
 ## Not checked here
 
-- **SC-37 — both endpoints answer within 1 s at p95 for 1,000 meetups.** No listed instrument measures a p95 over a load of 1,000 records. Needs a load tool that is not in this pipeline.
+- **SC-37 — the p95 over repeated runs.** The case in the Performance section reads one sample of the browser's clock; a p95 needs repeated load runs, which no listed instrument does.
 - **SC-36 — the error is logged server and client side.** The logs are not readable by any listed instrument. The page part of SC-36 is covered by the case above.
 - **SC-35 — "without layout shift".** Only the hidden-then-shown part is observed. Measuring that no element moved after the figures arrived needs a before-and-after position reading that the listed instruments do not provide as one step.
 - **SC-20 — the Google Calendar event itself.** AFTER LAUNCH: drawn "Coming soon" and inert; no event is created, so there is nothing to check beyond SC-20's case.
