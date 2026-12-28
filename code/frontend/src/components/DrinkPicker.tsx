@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { T } from "../editable";
-import { useCollection } from "../data";
 import ChartCard from "./ChartCard";
 import VariantPicker from "./VariantPicker";
 import QuantityStepper from "./QuantityStepper";
@@ -10,7 +9,7 @@ import { formatPrice } from "../lib/format";
 import { useWords } from "../lib/words";
 import { indexById, lineTotal, unitPrice, type Meetup, type MenuItem, type Order, type Size } from "../lib/meetup";
 import { BTN, FIELD, FOCUS, LABEL } from "../lib/tone";
-import { addOrder, OrderError, removeOrder } from "../lib/mock/drink-orders-pick-drinks-own-order-edit-totals-and";
+import { addOrder, guestToken, OrderError, removeOrder, useOrders } from "../lib/drink-orders";
 
 const SUGAR = ["0", "30", "50", "70", "100"];
 const ICE = ["none", "less", "regular"];
@@ -50,7 +49,9 @@ export default function DrinkPicker({ meetup, menu, who, stacked = false }: {
   who: Who;
   stacked?: boolean;
 }) {
-  const { items: all } = useCollection<Order>("orders", { where: { meetup: meetup.id }, pageSize: 200 });
+  // On the invite page the person is a guest: the server knows them by their personal token.
+  const token = stacked ? guestToken(meetup.invite_code) : "";
+  const { orders: all } = useOrders(meetup.id, token);
   const w = useWords("app.drinks");
   const [itemId, setItemId] = useState("");
   const [size, setSize] = useState<Size>("M");
@@ -60,16 +61,20 @@ export default function DrinkPicker({ meetup, menu, who, stacked = false }: {
   const [qty, setQty] = useState(1);
   const [error, setError] = useState("");
   const item = menu.find((m) => m.id === itemId) ?? menu[0];
+  // A drink with no L price is offered in M only: the server refuses L for it.
+  const hasL = item?.price_l != null;
+  const sizeNow: Size = size === "L" && !hasL ? "M" : size;
   const menuBy = indexById(menu);
   const mine = all.filter((o) => isMine(o, who));
-  const total = mine.reduce((s, o) => s + lineTotal(o, menuBy[o.item]), 0);
+  const priced = (o: Order) => o.amount ?? lineTotal(o, menuBy[o.item]);
+  const total = mine.reduce((s, o) => s + priced(o), 0);
   const locked = meetup.orders_locked;
 
   const fail = (e: unknown) => setError(e instanceof OrderError && e.code === "locked" ? w("lockedNote") : w("error"));
   const add = async () => {
     if (!item) return;
     try {
-      await addOrder(meetup.id, who, { item: item.id, size, sugar, ice, note: note.trim(), qty });
+      await addOrder(meetup.id, { item: item.id, size: sizeNow, sugar, ice, note: note.trim(), qty }, token);
       setError("");
       setNote("");
       setQty(1);
@@ -79,7 +84,7 @@ export default function DrinkPicker({ meetup, menu, who, stacked = false }: {
   };
   const remove = async (o: Order) => {
     try {
-      await removeOrder(o, who);
+      await removeOrder(o, token);
       setError("");
     } catch (e) {
       fail(e);
@@ -109,8 +114,10 @@ export default function DrinkPicker({ meetup, menu, who, stacked = false }: {
             {item && (
               <div className="space-y-4">
                 <div className="flex flex-wrap gap-x-8 gap-y-4">
-                  <VariantPicker label={<T k="app.drinks.size" />} value={size} onChange={(v) => setSize(v as Size)}
-                    options={(["M", "L"] as const).map((s) => ({ value: s, label: `${s} · ${formatPrice(unitPrice(item, s))}`, unavailable: locked }))} />
+                  <VariantPicker label={<T k="app.drinks.size" />} value={sizeNow} onChange={(v) => setSize(v as Size)}
+                    options={(["M", "L"] as const).map((s) => (s === "L" && !hasL
+                      ? { value: s, label: s, unavailable: true }
+                      : { value: s, label: `${s} · ${formatPrice(unitPrice(item, s))}`, unavailable: locked }))} />
                   <VariantPicker label={<T k="app.drinks.sugar" />} value={sugar} onChange={setSugar} options={SUGAR.map((v) => ({ value: v, label: `${v}%`, unavailable: locked }))} />
                   <VariantPicker label={<T k="app.drinks.iceLabel" />} value={ice} onChange={setIce} options={ICE.map((v) => ({ value: v, label: w(`ice.${v}`), unavailable: locked }))} />
                 </div>
@@ -146,7 +153,7 @@ export default function DrinkPicker({ meetup, menu, who, stacked = false }: {
                   <span className="block break-words text-body font-semibold text-ink">{o.qty > 1 ? `${o.qty} × ` : ""}{menuBy[o.item]?.name}</span>
                   <span className="block break-words text-caption text-ink-soft">{o.size} · {tag(o.sugar, "sugar")} · {tag(o.ice, "ice")}{o.note ? ` · ${o.note}` : ""}</span>
                 </span>
-                <span className="shrink-0 text-body font-semibold tabular-nums text-ink">{formatPrice(lineTotal(o, menuBy[o.item]))}</span>
+                <span className="shrink-0 text-body font-semibold tabular-nums text-ink">{formatPrice(priced(o))}</span>
                 {!locked && (
                   <button type="button" aria-label={w("remove")} onClick={() => remove(o)} className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm text-ink-soft hover:bg-ground hover:text-danger-text ${FOCUS}`}><Icon name="remove" size={16} /></button>
                 )}
