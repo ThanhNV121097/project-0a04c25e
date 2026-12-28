@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { track } from "./first-data";
+import { FIRST_DATA_MAX_MS, track } from "./first-data";
 import type { Stage } from "./meetup";
 
 /**
@@ -83,27 +83,34 @@ async function read<T>(path: string): Promise<T> {
 }
 
 /** The request goes through track(), so the first load is held until it ends; a failed one is logged and the zeros stay. */
-function useFigures<T>(path: string, zero: T): T {
+/**
+ * `ready` is false until the figures arrive, a failure ends the wait, or FIRST_DATA_MAX_MS passes:
+ * these pages are mounted after the session answers, when the page-wide hold has already lifted,
+ * so the page hides its own figures meanwhile instead of drawing zeros that then change.
+ */
+function useFigures<T>(path: string, zero: T): { data: T; ready: boolean } {
   const [data, setData] = useState<T>(zero);
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     let live = true;
+    const timer = window.setTimeout(() => { if (live) setReady(true); }, FIRST_DATA_MAX_MS);
     track(read<T>(path)).then(
-      (figures) => { if (live) setData(figures); },
-      (err: unknown) => { console.error("The figures could not be read", err); },
+      (figures) => { if (live) { setData(figures); setReady(true); } },
+      (err: unknown) => { console.error("The figures could not be read", err); if (live) setReady(true); },
     );
-    return () => { live = false; };
+    return () => { live = false; window.clearTimeout(timer); };
   }, [path]);
-  return data;
+  return { data, ready };
 }
 
 /** GET /v1/overview. Call it from inside the signed-in shell: the endpoint answers 401 without a session. */
-export function useOverviewFigures(): OverviewFigures {
-  return useFigures("/overview", ZERO_OVERVIEW);
+export function useOverviewFigures() {
+  return useFigures<OverviewFigures>("/overview", ZERO_OVERVIEW);
 }
 
 /** GET /v1/admin/overview. Call it only for an admin: the server answers 403 to anyone else. */
-export function useAdminFigures(): AdminFigures {
-  return useFigures("/admin/overview", ZERO_ADMIN);
+export function useAdminFigures() {
+  return useFigures<AdminFigures>("/admin/overview", ZERO_ADMIN);
 }
 
 /** "2026-10" → the name of that month from content.json's twelve; the text itself when it is not a month. */
