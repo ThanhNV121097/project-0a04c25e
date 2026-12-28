@@ -46,21 +46,24 @@ type signUpBody struct {
 	Password string `json:"password"`
 }
 
-// checkSignUp trims name and email in place and returns every problem.
+// checkSignUp trims name and email in place and returns every problem. The
+// limits are read off what was sent, before trimming: a value one character
+// over is refused even when that character is a space.
 func checkSignUp(in *signUpBody) []apikit.Detail {
+	nameLen, emailLen := utf8.RuneCountInString(in.Name), utf8.RuneCountInString(in.Email)
 	in.Name = strings.TrimSpace(in.Name)
 	in.Email = strings.TrimSpace(in.Email)
 	var out []apikit.Detail
 	switch {
 	case in.Name == "":
 		out = append(out, detail("name", "REQUIRED", "Enter your name."))
-	case utf8.RuneCountInString(in.Name) > maxName:
+	case nameLen > maxName:
 		out = append(out, tooLong("name", maxName))
 	}
 	switch {
 	case in.Email == "":
 		out = append(out, detail("email", "REQUIRED", "Enter your email."))
-	case utf8.RuneCountInString(in.Email) > maxEmail:
+	case emailLen > maxEmail:
 		out = append(out, tooLong("email", maxEmail))
 	case !validEmail(in.Email):
 		out = append(out, detail("email", "INVALID_FORMAT", "Enter a valid email address."))
