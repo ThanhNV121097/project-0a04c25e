@@ -463,6 +463,7 @@
       },
       "save": "Save the split",
       "saveFailed": "The change could not be saved. Nothing was changed.",
+      "stage": "Stage",
       "summary": {
         "collected": "Collected",
         "grand": "Total to split",
