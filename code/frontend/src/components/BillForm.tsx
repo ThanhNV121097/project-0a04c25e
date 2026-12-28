@@ -81,7 +81,7 @@ export default function BillForm({ fields, onField, mode, onMode, payer, onPayer
         <button type="button" onClick={onSave} disabled={!canEdit || !canSave} data-testid="save-split" className={BTN}><Icon name="save" size={16} /><T k={saved ? "pages.bill.update" : "pages.bill.save"} /></button>
         {!canEdit && <p className="text-caption text-ink-soft"><T k="pages.bill.notYours" /></p>}
         {failed && <p role="alert" className="text-body font-semibold text-danger-text"><T k="pages.bill.saveFailed" /></p>}
-        {mode === "custom" && left !== 0 && <p role="status" className="text-body font-semibold text-danger-text">{fill(w("mode.left"), { n: formatPrice(left) })}</p>}
+        {mode === "custom" && canEdit && <p role="status" className={`text-body font-semibold ${left === 0 ? "text-ink" : "text-danger-text"}`}>{fill(w("mode.left"), { n: formatPrice(left).replace(/\s?₫/, "") })}</p>}
       </div>
     </ChartCard>
   );
