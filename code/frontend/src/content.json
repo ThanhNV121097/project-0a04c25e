@@ -425,6 +425,7 @@
         "line": "Once a meetup has orders, its bill appears here.",
         "title": "Nothing to split yet"
       },
+      "error": "The bill could not be loaded.",
       "fig": {
         "collected": "Paid so far",
         "grand": "Total to split",
@@ -452,8 +453,10 @@
       "qr": {
         "account": "Add bank details on your account",
         "aria": "Transfer QR code for this share",
+        "failed": "The code could not be loaded. Try again.",
         "for": "{name} pays {payer} {amount}",
         "holder": "{holder}, {bank}",
+        "loading": "Drawing the code…",
         "missing": "{payer} has not added bank details yet.",
         "pick": "Choose a person to see their QR.",
         "title": "Transfer QR"
