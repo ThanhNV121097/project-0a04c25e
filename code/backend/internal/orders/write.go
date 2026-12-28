@@ -123,6 +123,8 @@ func (a actor) standing(ctx context.Context, q querier, m meetupRow) (standing, 
 	case errors.Is(err, pgx.ErrNoRows) && m.Organizer == a.caller.MemberID:
 		st.participant, st.going = true, true
 		err = q.QueryRow(ctx, `SELECT name FROM members WHERE id = $1`, a.caller.MemberID).Scan(&st.name)
+	case errors.Is(err, pgx.ErrNoRows):
+		err = nil // not a participant
 	}
 	return st, err
 }
