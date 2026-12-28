@@ -1,6 +1,7 @@
-// Package seed loads the design's example records into an empty database, once.
-// It is not a migration: it hashes a password, prices orders from the menu and
-// derives roles, and a schema rollback must never have to un-seed.
+// Package seed loads the records of Options.Files into an empty database, once.
+// Production's files are the banks only; tests pass the design's examples. It is
+// not a migration: it hashes a password, prices orders from the menu and derives
+// roles, and a schema rollback must never have to un-seed.
 package seed
 
 import (
@@ -34,14 +35,18 @@ const adminID = "m-minh"
 // Options are what the environment gives the seed.
 type Options struct {
 	// DemoPassword is given to every seeded member; empty leaves their password unset,
-	// so none of them can sign in.
+	// so none of them can sign in. Only read when Files holds members.json.
 	DemoPassword string
-	// RequirePassword refuses to run, and writes nothing, without a DemoPassword.
+	// RequirePassword refuses to run, and writes nothing, without a DemoPassword —
+	// when Files holds members.json.
 	RequirePassword bool
+	// Files holds <collection>.json; nil is the production seed, seeddata.Files. A
+	// collection with no file here is left empty.
+	Files fs.FS
 }
 
-// Run loads every record of every collection in one transaction, unless an earlier
-// boot already did.
+// Run loads every record of every collection file in one transaction, unless an
+// earlier boot already did.
 func Run(ctx context.Context, pool *pgxpool.Pool, opts Options) error {
 	var done bool
 	if err := pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM seed_runs WHERE name = $1)`, name).Scan(&done); err != nil {
@@ -50,18 +55,26 @@ func Run(ctx context.Context, pool *pgxpool.Pool, opts Options) error {
 	if done {
 		return nil
 	}
-	if opts.RequirePassword && opts.DemoPassword == "" {
-		return errors.New("SEED_DEMO_PASSWORD is not set")
+	files := opts.Files
+	if files == nil {
+		files = seeddata.Files
 	}
 	var hash any
-	if opts.DemoPassword != "" {
-		h, err := password.Hash(opts.DemoPassword)
-		if err != nil {
-			return fmt.Errorf("hash SEED_DEMO_PASSWORD: %w", err)
+	if _, err := fs.Stat(files, "members.json"); err == nil {
+		if opts.RequirePassword && opts.DemoPassword == "" {
+			return errors.New("SEED_DEMO_PASSWORD is not set")
 		}
-		hash = h
-	} else {
-		slog.Warn("SEED_DEMO_PASSWORD is not set: seeded members have no password and cannot sign in")
+		if opts.DemoPassword != "" {
+			h, err := password.Hash(opts.DemoPassword)
+			if err != nil {
+				return fmt.Errorf("hash SEED_DEMO_PASSWORD: %w", err)
+			}
+			hash = h
+		} else {
+			slog.Warn("SEED_DEMO_PASSWORD is not set: seeded members have no password and cannot sign in")
+		}
+	} else if !errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("read members.json: %w", err)
 	}
 	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
 		tag, err := tx.Exec(ctx, `INSERT INTO seed_runs (name) VALUES ($1) ON CONFLICT DO NOTHING`, name)
@@ -72,7 +85,7 @@ func Run(ctx context.Context, pool *pgxpool.Pool, opts Options) error {
 			return nil
 		}
 		for _, c := range collections.All {
-			if err := load(ctx, tx, c, hash); err != nil {
+			if err := load(ctx, tx, files, c, hash); err != nil {
 				return fmt.Errorf("seed %s: %w", c.Name, err)
 			}
 		}
@@ -80,8 +93,11 @@ func Run(ctx context.Context, pool *pgxpool.Pool, opts Options) error {
 	})
 }
 
-func load(ctx context.Context, tx pgx.Tx, c *collections.Collection, hash any) error {
-	raw, err := fs.ReadFile(seeddata.Files, c.Name+".json")
+func load(ctx context.Context, tx pgx.Tx, files fs.FS, c *collections.Collection, hash any) error {
+	raw, err := fs.ReadFile(files, c.Name+".json")
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
 	if err != nil {
 		return err
 	}
