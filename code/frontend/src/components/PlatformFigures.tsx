@@ -22,6 +22,7 @@ export default function PlatformFigures({ data }: { data: AdminFigures }) {
   const most = Math.max(1, ...data.busiest_organizers.map((o) => o.meetups));
   return (
     <>
+      <h2 className="sr-only">{w("figures")}</h2>
       <section className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4" aria-label={w("figures")}>
         <FigureCard label={<T k="pages.admin.fig.meetups" />} tone="accent" icon="bookings" count>{data.meetups}</FigureCard>
         <FigureCard label={<T k="pages.admin.fig.members" />} tone="success" icon="people" count>{data.members}</FigureCard>
