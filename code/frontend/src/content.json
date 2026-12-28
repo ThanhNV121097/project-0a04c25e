@@ -333,7 +333,7 @@
       },
       "remind": {
         "email": "Email",
-        "line": "You are reminded one day and one hour before each meetup you are going to. Choose where.",
+        "line": "Reminders are scheduled one day and one hour before each meetup you are going to. Choose where.",
         "title": "Reminders",
         "zalo": "Zalo"
       },
@@ -712,6 +712,11 @@
       "demo": "This is a sample build: any email works and the password is not checked.",
       "description": "Sign in to plan meetups, collect drink orders and split bills.",
       "email": "Email",
+      "errors": {
+        "generic": "Something went wrong on our side. Try again in a moment.",
+        "invalid": "That email and password do not match. Check them and try again.",
+        "wait": "Too many tries. Wait a minute, then try again."
+      },
       "headline": "Welcome back",
       "invited": "Joining a friend's meetup? Open the invite link you were sent. You do not need an account.",
       "lede": "Pick up where your group left off: answers in, drinks ordered, who still owes.",
@@ -729,6 +734,13 @@
     "signUp": {
       "description": "Create an organizer account to start meetups, lock the time and split the bill.",
       "email": "Email",
+      "errors": {
+        "email": "Your email can be at most 120 characters.",
+        "generic": "Something went wrong on our side. Try again in a moment.",
+        "name": "Your name can be at most 80 characters.",
+        "taken": "That email already has an account. Sign in instead.",
+        "wait": "Too many tries. Wait a while, then try again."
+      },
       "have": "Already have an account?",
       "headline": "Plan the next one in a minute",
       "hint": "At least 8 characters.",
