@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { T, useContent } from "../editable";
-import { saveRecord } from "../data";
+import { saveRecord, useCollection } from "../data";
 import ChartCard from "./ChartCard";
 import Select from "./Select";
 import CopyButton from "./CopyButton";
@@ -8,7 +8,8 @@ import Icon from "./Icon";
 import { MAX_LENGTH, focusFirstInvalid } from "../lib/forms";
 import { formatDate, formatPrice, formatTime } from "../lib/format";
 import { useWords } from "../lib/words";
-import type { Meetup, Response } from "../lib/meetup";
+import { useSession } from "../lib/session";
+import type { Meetup, Member, Response } from "../lib/meetup";
 import { BTN, FIELD, FOCUS, LABEL } from "../lib/tone";
 
 const BUDGETS = [40000, 50000, 60000];
@@ -106,6 +107,10 @@ export default function JoinAnswers({ meetup, response, onSaved }: { meetup: Mee
   const w = useWords("app.join");
   const { draft, set, seen } = useDraft(response);
   const [savedId, setSavedId] = useState("");
+  const [failed, setFailed] = useState(false);
+  const session = useSession();
+  const { items: members } = useCollection<Member>("members", { pageSize: 100 });
+  const account = session ? members.find((m) => m.email?.toLowerCase() === session.email.toLowerCase()) : undefined;
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -113,14 +118,22 @@ export default function JoinAnswers({ meetup, response, onSaved }: { meetup: Mee
       focusFirstInvalid(e.currentTarget);
       return;
     }
-    const base = response ?? { id: "", meetup: meetup.id, _source: "owner" };
-    const saved = await saveRecord("responses", {
-      ...base, name: draft.name.trim(), rsvp: draft.rsvp, free_slots: draft.rsvp === "going" ? draft.free : [],
-      area: draft.area.trim(), budget: Number(draft.budget), favourites: draft.favourites.trim(), allergies: draft.allergies.trim(),
-    });
-    setSavedId(saved.id);
-    seen(saved.id);
-    onSaved(saved.id);
+    // A signed-in member's new answer carries their member id; an existing one keeps its owner.
+    const base = response ?? { id: "", meetup: meetup.id, _source: "owner", ...(account ? { member: account.id } : {}) };
+    // Once the time is locked the votes are closed: the stored slots stay as they were.
+    const free = meetup.chosen_slot ? response?.free_slots ?? [] : draft.free;
+    try {
+      const saved = await saveRecord("responses", {
+        ...base, name: draft.name.trim(), rsvp: draft.rsvp, free_slots: draft.rsvp === "going" ? free : [],
+        area: draft.area.trim(), budget: Number(draft.budget), favourites: draft.favourites.trim(), allergies: draft.allergies.trim(),
+      });
+      setFailed(false);
+      setSavedId(saved.id);
+      seen(saved.id);
+      onSaved(saved.id);
+    } catch {
+      setFailed(true);
+    }
   };
 
   return (
@@ -144,7 +157,8 @@ export default function JoinAnswers({ meetup, response, onSaved }: { meetup: Mee
         {draft.rsvp === "going" && <GoingFields meetup={meetup} draft={draft} set={set} />}
         <button type="submit" data-testid="submit-answers" className={`${BTN} w-full`}><Icon name="send" size={16} /><T k={response ? "app.join.update" : "app.join.submit"} /></button>
         {draft.rsvp === "pending" && <p className="text-caption text-ink-soft"><T k="app.join.pickOne" /></p>}
-        {savedId && <Saved code={meetup.invite_code} id={savedId} />}
+        {failed && <p role="alert" data-testid="answers-error" className="text-body font-semibold text-danger-text"><T k="app.join.saveError" /></p>}
+        {savedId && !failed && <Saved code={meetup.invite_code} id={savedId} />}
         <p className="text-caption text-ink-soft"><T k="app.join.own" /></p>
       </form>
     </ChartCard>
