@@ -35,14 +35,14 @@ export function useViewer(): Viewer | null {
  */
 export function useFocusMeetup(prefer: readonly Stage[]) {
   const [params, setParams] = useSearchParams();
-  const { items, loading } = useCollection<Meetup>("meetups", { pageSize: 100, sort: "-date" });
+  const { items, loading, error } = useCollection<Meetup>("meetups", { pageSize: 100, sort: "-date" });
   const asked = params.get("m");
   const meetup =
     items.find((m) => m.id === asked) ??
     prefer.map((s) => items.find((m) => m.status === s)).find(Boolean) ??
     items[0];
   const choose = useCallback((id: string) => setParams({ m: id }, { replace: true }), [setParams]);
-  return { meetup, meetups: items, choose, loading };
+  return { meetup, meetups: items, choose, loading, error };
 }
 
 /** True once the element has been on screen: charts start drawing then (see index.css). */

@@ -26,6 +26,7 @@ import (
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/orders"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/responses"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/seed"
+	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/survey"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/migrations"
 )
 
@@ -75,6 +76,10 @@ func run() error {
 	})
 	api := collections.New(pool, sessions)
 	organizing := meetups.New(pool, sessions, api)
+	surveys := survey.New(pool, func(r *http.Request) (survey.Identity, error) {
+		who, err := accounts.Identify(r)
+		return survey.Identity{MemberID: who.MemberID, Role: who.Role}, err
+	})
 	answers := responses.New(pool, sessions, api)
 	invite := invites.New(pool, sessions)
 	drinks := orders.New(pool, func(r *http.Request) (orders.Caller, error) {
@@ -85,6 +90,7 @@ func run() error {
 		Addr: ":" + port(),
 		Handler: handler(pool.Ping, func(mux *http.ServeMux) {
 			accounts.Register(mux)
+			surveys.Register(mux)
 			api.Register(mux)
 			organizing.Register(mux)
 			answers.Register(mux)
