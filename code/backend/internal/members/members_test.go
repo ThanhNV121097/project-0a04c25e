@@ -98,6 +98,7 @@ func TestSignUpRefusesWhatTheContractDoesNot(t *testing.T) {
 		{"short password", `{"name":"A","email":"ok@example.com","password":"short7x"}`, nil, 422, "VALIDATION_FAILED", "password", "TOO_SHORT", ""},
 		{"password over 72 bytes", `{"name":"A","email":"ok@example.com","password":"` + long(73) + `"}`, nil, 422, "VALIDATION_FAILED", "password", "TOO_LONG", ""},
 		{"name of 81", `{"name":"` + long(81) + `","email":"ok@example.com","password":"password123"}`, nil, 422, "VALIDATION_FAILED", "name", "TOO_LONG", "80"},
+		{"name of 80 and a space", `{"name":"` + long(80) + ` ","email":"ok@example.com","password":"password123"}`, nil, 422, "VALIDATION_FAILED", "name", "TOO_LONG", "80"},
 		{"email of 121", `{"name":"A","email":"` + long(121-len("@example.com")) + `@example.com","password":"password123"}`, nil, 422, "VALIDATION_FAILED", "email", "TOO_LONG", "120"},
 	}
 	for _, c := range cases {
