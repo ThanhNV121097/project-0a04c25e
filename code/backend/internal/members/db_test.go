@@ -58,9 +58,17 @@ func testPool(t *testing.T) *pgxpool.Pool {
 		t.Fatal(err)
 	}
 	schema := "members_" + hex.EncodeToString(b[:])
-	if _, err := admin.Exec(ctx, "CREATE SCHEMA "+schema); err != nil {
+	schemaDDL := func(verb string) string {
+		var ddl string
+		if err := admin.QueryRow(ctx, `SELECT format($1::text, $2::text)`, verb, schema).Scan(&ddl); err != nil {
+			t.Fatal(err)
+		}
+		return ddl
+	}
+	if _, err := admin.Exec(ctx, schemaDDL("CREATE SCHEMA %I")); err != nil {
 		t.Fatal(err)
 	}
+	drop := schemaDDL("DROP SCHEMA IF EXISTS %I CASCADE")
 	cfg, err := pgxpool.ParseConfig(dsn)
 	if err != nil {
 		t.Fatal(err)
@@ -72,7 +80,7 @@ func testPool(t *testing.T) *pgxpool.Pool {
 	}
 	t.Cleanup(func() {
 		pool.Close()
-		_, _ = admin.Exec(ctx, "DROP SCHEMA "+schema+" CASCADE")
+		_, _ = admin.Exec(ctx, drop)
 		admin.Close()
 	})
 	up, err := fs.ReadFile(migrations.Files, "20261228000300_create_sessions.up.sql")
@@ -405,7 +413,7 @@ func TestStartingAccountsFromTheEnvironment(t *testing.T) {
 	}
 	t.Setenv("ADMIN_EMAIL", "ops@example.com")
 	t.Setenv("ADMIN_PASSWORD", "short")
-	if err := EnsureFromEnv(ctx, pool, "admin", "Admin", "ADMIN_EMAIL", "ADMIN_PASSWORD"); err == nil || !strings.Contains(err.Error(), "ADMIN_PASSWORD") || strings.Contains(err.Error(), "short\"") {
+	if err := EnsureFromEnv(ctx, pool, "admin", "Admin", "ADMIN_EMAIL", "ADMIN_PASSWORD"); err == nil || !strings.Contains(err.Error(), "ADMIN_PASSWORD") || strings.Contains(err.Error(), "short") {
 		t.Fatalf("a short password must stop the boot naming the variable: %v", err)
 	}
 	t.Setenv("ADMIN_PASSWORD", "long-enough-1")
