@@ -123,7 +123,9 @@ export function useOrders(meetupId: string, token = "") {
       seq.current += 1;
     };
   }, [load]);
-  useEffect(() => watch("orders", () => void load()), [load]);
+  useEffect(() => {
+    return watch("orders", () => void load());
+  }, [load]);
   return state;
 }
 
