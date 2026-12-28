@@ -7,7 +7,7 @@ import ChartCard from "../components/ChartCard";
 import PlatformFigures from "../components/PlatformFigures";
 import RequireRole from "../components/RequireRole";
 import Icon from "../components/Icon";
-import { useAdminFigures } from "../lib/mock/overview-dashboard-and-admin-platform-figures";
+import { useAdminFigures } from "../lib/overview";
 import { BTN } from "../lib/tone";
 
 /** What anyone who is not an admin sees: no figures, no title of the platform page, no way into the tables. */
