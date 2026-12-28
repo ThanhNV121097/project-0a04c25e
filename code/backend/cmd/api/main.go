@@ -22,11 +22,8 @@ import (
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/meetups"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/members"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/migrate"
-<<<<<<< refs/heads/feature/overview-dashboard-and-admin-platform-figures-ui
-	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/overview"
-=======
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/orders"
->>>>>>> refs/heads/main
+	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/overview"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/seed"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/migrations"
 )
@@ -77,34 +74,24 @@ func run() error {
 	})
 	api := collections.New(pool, sessions)
 	organizing := meetups.New(pool, sessions, api)
-<<<<<<< refs/heads/feature/overview-dashboard-and-admin-platform-figures-ui
 	figures := overview.New(pool, func(r *http.Request) (overview.Caller, error) {
 		who, err := accounts.Identify(r)
 		return overview.Caller{MemberID: who.MemberID, Role: who.Role}, err
 	})
+	drinks := orders.New(pool, func(r *http.Request) (orders.Caller, error) {
+		who, err := accounts.Identify(r)
+		return orders.Caller{MemberID: who.MemberID, Role: who.Role}, err
+	}, api)
 	routes := func(mux *http.ServeMux) {
 		accounts.Register(mux)
 		figures.Register(mux)
 		api.Register(mux)
 		organizing.Register(mux)
+		drinks.Register(mux)
 	}
 	srv := &http.Server{
 		Addr:              ":" + port(),
 		Handler:           handler(pool.Ping, routes, accounts.Guard),
-=======
-	drinks := orders.New(pool, func(r *http.Request) (orders.Caller, error) {
-		who, err := accounts.Identify(r)
-		return orders.Caller{MemberID: who.MemberID, Role: who.Role}, err
-	}, api)
-	srv := &http.Server{
-		Addr: ":" + port(),
-		Handler: handler(pool.Ping, func(mux *http.ServeMux) {
-			accounts.Register(mux)
-			api.Register(mux)
-			organizing.Register(mux)
-			drinks.Register(mux)
-		}, accounts.Guard),
->>>>>>> refs/heads/main
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
