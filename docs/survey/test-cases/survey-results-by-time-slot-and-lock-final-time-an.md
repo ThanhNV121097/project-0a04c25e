@@ -46,7 +46,7 @@ Where a Given says "the database refuses connections", the tester uses `set_db_a
 | SC-16 | C-21 |
 | SC-17 | C-22, C-23 |
 | SC-18 | C-24 (p95 latency: see Not checked here) |
-| SC-19 | C-25, C-26 |
+| SC-19 | C-26 |
 | SC-20 | C-27 |
 | SC-21 | C-28 |
 | SC-22 | C-29, C-30 |
