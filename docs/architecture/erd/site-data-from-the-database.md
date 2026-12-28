@@ -49,6 +49,8 @@ Pattern checks the registry mirrors from the table `CHECK`s so a refusal is a 42
 
 ## 4. The seed
 
+> **Superseded by the `visitor-samples` gate (TL decision, fix 1).** The sample records are NOT loaded into the running database: `members`, `venues`, `menu_items`, `meetups`, `responses`, `orders` and `payments` start **empty**; only `banks` (reference data) is seeded. The design's examples live only as test fixtures in `code/backend/internal/seed/testdata/<collection>.json` (moved from `code/backend/seed/`), loaded by tests through `seed.Options.Files`. `code/backend/seed/` keeps only `banks.json` and `embed.go`. The text below describes the loader and the fixture load path; read "every record of each file" as "of each file present in `Options.Files`".
+
 `code/backend/seed/<collection>.json` holds a **byte-for-byte copy** of `code/frontend/src/data/<collection>.json` for the eight collections (copied in the same pull request that deletes the frontend copies), with `code/backend/seed/embed.go` (`package seeddata`, `//go:embed *.json`, exported `Files embed.FS`) beside them, the way `migrations/embed.go` sits beside the SQL. The logic is `internal/seed` (Go).
 
 **The seed is not a SQL migration** (the story text says "a seed migration"; the project ERD §8 already decided against, and this story keeps that decision): it hashes a password, computes `orders.amount`, derives `role`, and must run once per database, none of which a migration file does cleanly; and a schema rollback must never need to un-seed.

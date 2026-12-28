@@ -1,35 +1,31 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { useCollection } from "../data";
+import { useCollection, useRecord } from "../data";
 import { useSession } from "./session";
-import { useDemo } from "./demo";
 import type { Meetup, Member, Stage } from "./meetup";
-
-const DEMO_EMAIL = "linh.nguyen@example.com";
 
 export interface Viewer {
   email: string;
   name: string;
   role: "organizer" | "admin";
-  /** The member this visitor acts as. A mock sign-in with an unknown address acts as the sample organizer. */
+  /** The member record of the signed-in account. */
   memberId: string;
   avatar?: string;
 }
 
-/** Who is looking: the signed-in visitor, or the sample organizer while the design is being shown. */
+/** Who is looking: the signed-in person, or null. */
 export function useViewer(): Viewer | null {
   const session = useSession();
-  const demo = useDemo();
-  const email = session?.email ?? (demo ? DEMO_EMAIL : "");
-  const { items } = useCollection<Member>("members", { where: { email: email || "-" }, pageSize: 1 });
-  if (!email) return null;
-  const member = items[0];
+  // By id: a filter on email is refused to everyone but an Admin.
+  const { item: member } = useRecord<Member>("members", session?.id);
+  if (!session) return null;
   return {
-    email,
-    name: session?.name ?? member?.name ?? "",
-    role: session?.role === "admin" ? "admin" : "organizer",
-    memberId: member?.id ?? "m-linh",
-    avatar: member?.avatar,
+    email: session.email,
+    // The record wins over the session's copy, so a renamed profile shows in the top bar at once.
+    name: member?.name ?? session.name,
+    role: session.role === "admin" ? "admin" : "organizer",
+    memberId: session.id,
+    avatar: member?.avatar ?? session.avatar,
   };
 }
 
