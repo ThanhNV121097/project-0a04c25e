@@ -28,7 +28,7 @@ The Go registry (`internal/collections/registry.go`) is the single description o
 | `meetups.slots`, `venue_options`, `responses.free_slots` | `list` | `text[] NOT NULL DEFAULT '{}'` | `list` | ≤ 20 elements; `slots` and `free_slots` elements match `^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$`, `venue_options` elements are ≤ 64 characters |
 | `*.avatar` and every `image` | `image` | `text NULL` | `image` | Must start with `/` (not `//`), `http://` or `https://`; ≤ 2048 characters; `data:` and `javascript:` values are refused |
 | `*.id` | (not a field) | `text` PK | system | Returned, never written by a client |
-| `created_at`, `_source` | (not fields) | `timestamptz`, `source text NULL` | system | Returned (`_source` under the JSON's name); see services §3 for what a write may send |
+| `created_at`, `_source` | (not fields) | `timestamptz`, `source text NULL` | system | Returned (`_source` under the JSON's name); see the service extension §5 for what a write may send |
 
 Internal columns the registry knows and the handler never exposes: `members.password_hash`, `members.role`, `venues.created_by`, `responses.token_hash`, `orders.response`, `payments.response`, `position`. `members.role` is written only by the seed and by `auth`.
 
