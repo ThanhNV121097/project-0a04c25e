@@ -95,6 +95,10 @@ function previewState(answer: Answer | null, stamp: number, draftKey: string, sa
   return { pending, failed: current && !answer?.preview };
 }
 
+const storedShareOf = (b: BillData, id?: string) => b.people.find((r) => (r.member ?? r.person_key) === id)?.share ?? 0;
+
+const canSaveOf = (grand: number, empty: boolean, pending: boolean, mode: SplitMode, left: number) => grand > 0 && !empty && !pending && (mode !== "custom" || left === 0);
+
 const savedKeyOf = (b: BillData) => JSON.stringify(bodyOf({ total: b.bill_total, shipping: b.bill_shipping, discount: b.bill_discount, tip: b.bill_tip }, b.split_mode, b.payer.member));
 
 /** Save and mark: one call each, and a failure leaves the page as it was. */
@@ -158,7 +162,7 @@ function BillView({ meetup, bill, refresh, set }: { meetup: Meetup; bill: BillDa
   const { ask, setAsk, failed, persist, mark } = useSplitActions(meetup.id, draftKey, set, refresh, stored);
   const person = people.find((p) => p.id === shown);
   const { qr, failed: qrFailed, loading: qrLoading } = useQr(person?.payment, undefined, revision);
-  const storedShare = bill.people.find((r) => (r.member ?? r.person_key) === person?.id)?.share ?? 0;
+  const storedShare = storedShareOf(bill, person?.id);
   const empty = !bill.has_orders && !rows.some((r) => r.payment);
   const marked = bill.people.some((r) => r.status === "paid" && !r.is_payer);
   const chooseMode = (m: SplitMode) => {
@@ -172,7 +176,7 @@ function BillView({ meetup, bill, refresh, set }: { meetup: Meetup; bill: BillDa
       <BillFigures grand={grand} collected={bill.paid_so_far} paid={bill.people_paid} people={preview?.people.length ?? bill.people_total} />
       <section className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-12">
         <BillForm fields={fields} onField={(k, v) => setFields((f) => ({ ...f, [k]: v }))} mode={mode} onMode={chooseMode} payer={payer} onPayer={setPayer} members={members}
-          canEdit={canEdit} saved={bill.is_saved} onSave={() => (bill.is_saved && marked ? setAsk(true) : void persist(false))} canSave={grand > 0 && !empty && !pending && (mode !== "custom" || left === 0)} left={left} failed={failed || previewFailed} />
+          canEdit={canEdit} saved={bill.is_saved} onSave={() => (bill.is_saved && marked ? setAsk(true) : void persist(false))} canSave={canSaveOf(grand, empty, pending, mode, left)} left={left} failed={failed || previewFailed} />
         <BillSummary bill={typed} grand={grand} collected={bill.paid_so_far} />
       </section>
       <section className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-12">
