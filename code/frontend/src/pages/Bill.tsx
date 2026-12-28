@@ -82,7 +82,7 @@ function BillBody({ meetup }: { meetup: Meetup }) {
   const { qr, failed: qrFailed, loading: qrLoading } = useQr(person?.payment, undefined, revision);
   const saved = Boolean(bill?.is_saved);
   const marked = Boolean(bill?.people.some((r) => r.status === "paid" && !r.is_payer));
-  const empty = Boolean(bill) && !bill!.has_orders && !rows.some((r) => r.payment);
+  const empty = bill ? !bill.has_orders && !rows.some((r) => r.payment) : false;
 
   const stored = () => {
     setPreview(null);
