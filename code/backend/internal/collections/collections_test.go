@@ -188,7 +188,11 @@ func list(t *testing.T, e *env, target string, headers ...string) (int, map[stri
 func TestEveryCollectionIsSeededWithoutLoss(t *testing.T) {
 	e := setup(t)
 	for _, name := range []string{"banks", "meetups", "members", "menu_items", "orders", "payments", "responses", "venues"} {
-		code, out := list(t, e, "/v1/"+name+"?limit=100")
+		target, as := "/v1/"+name+"?limit=100", []string(nil)
+		if name == "responses" { // answers are read by their organizer and owner, or an Admin asking for all
+			target, as = target+"&scope=all", asAdmin
+		}
+		code, out := list(t, e, target, as...)
 		if code != http.StatusOK {
 			t.Fatalf("%s: %d", name, code)
 		}
@@ -205,7 +209,11 @@ func TestEveryCollectionIsSeededWithoutLoss(t *testing.T) {
 func TestProductionSeedHoldsOnlyTheBanks(t *testing.T) {
 	e := setupWith(t, nil)
 	for _, name := range []string{"banks", "meetups", "members", "menu_items", "orders", "payments", "responses", "venues"} {
-		code, out := list(t, e, "/v1/"+name+"?limit=100")
+		target, as := "/v1/"+name+"?limit=100", []string(nil)
+		if name == "responses" {
+			target, as = target+"&scope=all", asAdmin
+		}
+		code, out := list(t, e, target, as...)
 		if code != http.StatusOK {
 			t.Fatalf("%s: %d", name, code)
 		}
@@ -539,8 +547,8 @@ func TestMeetupsGetAnInviteCodeAndADayAndKeepInvited(t *testing.T) {
 	}
 	_, before, _ := e.do(t, http.MethodGet, "/v1/meetups/m-14", nil)
 	guest := map[string]any{"meetup": "m-14", "name": "Khách", "rsvp": "going", "free_slots": []string{"2026-12-30T15:00"}}
-	if code, _, _ := e.do(t, http.MethodPost, "/v1/responses", guest); code != http.StatusCreated {
-		t.Fatalf("guest response: %d", code)
+	if code, _, _ := e.do(t, http.MethodPost, "/v1/responses", guest, asAdmin...); code != http.StatusCreated {
+		t.Fatalf("admin-made response: %d", code)
 	}
 	_, after, _ := e.do(t, http.MethodGet, "/v1/meetups/m-14", nil)
 	if before["invited"] != float64(7) || after["invited"] != float64(7) {
@@ -548,18 +556,12 @@ func TestMeetupsGetAnInviteCodeAndADayAndKeepInvited(t *testing.T) {
 	}
 }
 
-func TestAVisitorAddsAResponseAndAnOrderOnTheServersTerms(t *testing.T) {
+func TestAVisitorAddsAnOrderOnTheServersTerms(t *testing.T) {
 	e := setup(t)
-	code, resp, _ := e.do(t, http.MethodPost, "/v1/responses", map[string]any{
-		"meetup": "m-15", "name": "Khách", "member": "m-linh", "reminder_channel": "zalo", "reminder_contact": "0900000000", "id": "chosen",
-	})
-	if code != http.StatusCreated || resp["id"] == "chosen" || resp["member"] != nil || resp["reminder_contact"] != "0900000000" {
-		t.Errorf("response: %d %v", code, resp)
+	if code, _, _ := e.do(t, http.MethodPost, "/v1/responses", map[string]any{"meetup": "m-15", "name": "Khách"}); code != http.StatusUnauthorized {
+		t.Errorf("a visitor posting to the generic responses route: %d", code)
 	}
-	_, read, _ := e.do(t, http.MethodGet, "/v1/responses/"+resp["id"].(string), nil)
-	if _, has := read["reminder_contact"]; has {
-		t.Error("a later reader sees the reminder contact")
-	}
+	code := 0
 	order := map[string]any{"meetup": "m-14", "name": "Khách", "item": "mi-tc-1", "size": "L", "qty": 2, "amount": 1}
 	code, created, _ := e.do(t, http.MethodPost, "/v1/orders", order)
 	if code != http.StatusCreated || created["amount"] != float64(104000) || created["sugar"] != "50" {
@@ -590,9 +592,9 @@ func TestAVisitorAddsAResponseAndAnOrderOnTheServersTerms(t *testing.T) {
 
 func TestPublicAddsAreLimitedForVisitorsOnly(t *testing.T) {
 	e := setup(t)
-	guest := map[string]any{"meetup": "m-15", "name": "Khách"}
+	guest := map[string]any{"meetup": "m-14", "name": "Khách", "item": "mi-tc-1"}
 	for i := 1; i <= 21; i++ {
-		code, _, hdr := e.do(t, http.MethodPost, "/v1/responses", guest, "X-Forwarded-For", "203.0.113.9")
+		code, _, hdr := e.do(t, http.MethodPost, "/v1/orders", guest, "X-Forwarded-For", "203.0.113.9")
 		switch {
 		case i <= 20 && code != http.StatusCreated:
 			t.Fatalf("request %d: %d", i, code)
@@ -600,18 +602,14 @@ func TestPublicAddsAreLimitedForVisitorsOnly(t *testing.T) {
 			t.Fatalf("request 21: %d", code)
 		}
 	}
-	// the orders limiter is its own
-	if code, _, _ := e.do(t, http.MethodPost, "/v1/orders", map[string]any{"meetup": "m-14", "name": "K", "item": "mi-tc-1"}, "X-Forwarded-For", "203.0.113.9"); code != http.StatusCreated {
-		t.Errorf("orders spent the responses allowance: %d", code)
-	}
 	for i := 0; i < 25; i++ {
-		code, _, _ := e.do(t, http.MethodPost, "/v1/responses", guest, append([]string{"X-Forwarded-For", "203.0.113.9"}, asAdmin...)...)
+		code, _, _ := e.do(t, http.MethodPost, "/v1/orders", guest, append([]string{"X-Forwarded-For", "203.0.113.9"}, asAdmin...)...)
 		if code != http.StatusCreated {
 			t.Fatalf("owner add %d: %d", i+1, code)
 		}
 	}
 	member := []string{"X-Forwarded-For", "203.0.113.9", "X-Test-Role", "organizer", "X-Test-Member", "m-chi"}
-	if code, _, _ := e.do(t, http.MethodPost, "/v1/responses", map[string]any{"meetup": "m-16", "name": "Chi"}, member...); code != http.StatusCreated {
+	if code, _, _ := e.do(t, http.MethodPost, "/v1/orders", guest, member...); code != http.StatusCreated {
 		t.Errorf("a member is limited as a visitor: %d", code)
 	}
 }
