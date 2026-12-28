@@ -10,15 +10,17 @@ import { TONES, BTN, BTN_OUTLINE, FIELD } from "../lib/tone";
 
 const TH = "px-3 py-2 text-fine font-bold uppercase tracking-wider text-ink-soft";
 
-function Share({ person, amount, editable, value, onChange }: { person: BillPerson; amount: number; editable: boolean; value: string; onChange: (v: string) => void }) {
+function Share({ person, amount, editable, pending, value, onChange }: { person: BillPerson; amount: number; editable: boolean; pending: boolean; value: string; onChange: (v: string) => void }) {
+  if (!editable && pending) return <span aria-busy="true" className="text-ink-soft">…</span>;
   if (!editable) return <>{formatPrice(amount)}</>;
   return <input type="number" min={0} step={1} aria-label={person.name} inputMode="numeric" value={value} onChange={(e) => onChange(e.target.value)} className={`${FIELD} w-32 text-right tabular-nums`} />;
 }
 
-function Row({ person, payer, amount, paid, hasRow, canShow, mode, canEdit, custom, onCustom, onMark, onShow }: {
+function Row({ person, payer, amount, pending, paid, hasRow, canShow, mode, canEdit, custom, onCustom, onMark, onShow }: {
   person: BillPerson;
   payer: boolean;
   amount: number;
+  pending: boolean;
   paid: boolean;
   hasRow: boolean;
   canShow: boolean;
@@ -41,7 +43,7 @@ function Row({ person, payer, amount, paid, hasRow, canShow, mode, canEdit, cust
         </span>
       </td>
       <td className="text-right text-body font-bold tabular-nums text-ink sm:table-cell sm:px-3 sm:py-3">
-        <Share person={person} amount={amount} editable={mode === "custom" && canEdit} value={custom} onChange={onCustom} />
+        <Share person={person} amount={amount} editable={mode === "custom" && canEdit} pending={pending} value={custom} onChange={onCustom} />
       </td>
       <td className="sm:table-cell sm:px-3 sm:py-3">
         <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm px-2 py-0.5 text-fine font-bold uppercase tracking-wider ${paid ? TONES.success.badge : TONES.warning.badge}`}>
@@ -63,9 +65,11 @@ function Row({ person, payer, amount, paid, hasRow, canShow, mode, canEdit, cust
 }
 
 /** Who pays what, whether they have, and the two things the organizer can do about it: show their QR and mark them paid. */
-export default function PayersTable({ people, shares, payer, mode, canEdit, custom, onCustom, isPaid, hasRow, onMark, onShow, drinksTo }: {
+export default function PayersTable({ people, shares, pending, payer, mode, canEdit, custom, onCustom, isPaid, hasRow, onMark, onShow, drinksTo }: {
   people: readonly BillPerson[];
   shares: Record<string, number>;
+  /** The shares are being worked out for what was just typed. */
+  pending: boolean;
   payer: string;
   mode: SplitMode;
   canEdit: boolean;
@@ -91,7 +95,7 @@ export default function PayersTable({ people, shares, payer, mode, canEdit, cust
         </thead>
         <tbody className="block divide-y divide-line sm:table-row-group">
           {people.map((p) => (
-            <Row key={p.id} person={p} payer={p.id === payer} amount={shares[p.id] ?? 0} paid={isPaid(p.id)} hasRow={hasRow(p.id)} canShow={hasRow(p.id) && p.id !== payer} mode={mode} canEdit={canEdit}
+            <Row key={p.id} person={p} payer={p.id === payer} amount={shares[p.id] ?? 0} pending={pending} paid={isPaid(p.id)} hasRow={hasRow(p.id)} canShow={hasRow(p.id) && p.id !== payer} mode={mode} canEdit={canEdit}
               custom={custom[p.id] ?? ""} onCustom={(v) => onCustom(p.id, String(digits(v)))} onMark={() => onMark(p.id, !isPaid(p.id))} onShow={() => onShow(p.id)} />
           ))}
         </tbody>
