@@ -19,7 +19,11 @@ import (
 
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/apikit"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/collections"
+<<<<<<< refs/heads/feature/habits-meetup-history-and-basic-personal-stats-ui
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/habits"
+=======
+	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/meetups"
+>>>>>>> refs/heads/main
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/members"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/migrate"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/seed"
@@ -66,9 +70,10 @@ func run() error {
 	}
 
 	accounts := members.New(pool)
-	api := collections.New(pool, collections.SessionFunc(func(r *http.Request) (collections.Caller, error) {
+	sessions := collections.SessionFunc(func(r *http.Request) (collections.Caller, error) {
 		who, err := accounts.Identify(r)
 		return collections.Caller{MemberID: who.MemberID, Role: who.Role}, err
+<<<<<<< refs/heads/feature/habits-meetup-history-and-basic-personal-stats-ui
 	}))
 	habitFigures := habits.New(pool, func(r *http.Request) (string, error) {
 		who, err := accounts.Identify(r)
@@ -77,6 +82,14 @@ func run() error {
 	srv := &http.Server{
 		Addr:    ":" + port(),
 		Handler: handler(pool.Ping, func(mux *http.ServeMux) { accounts.Register(mux); api.Register(mux); habitFigures.Register(mux) }, accounts.Guard),
+=======
+	})
+	api := collections.New(pool, sessions)
+	organizing := meetups.New(pool, sessions, api)
+	srv := &http.Server{
+		Addr:    ":" + port(),
+		Handler: handler(pool.Ping, func(mux *http.ServeMux) { accounts.Register(mux); api.Register(mux); organizing.Register(mux) }, accounts.Guard),
+>>>>>>> refs/heads/main
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,

@@ -3,6 +3,7 @@ package collections
 import (
 	"context"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -71,6 +72,7 @@ func New(pool *pgxpool.Pool, sessions Sessions) *Handler {
 
 // Register mounts the routes. They are /v1/..., the edge strips /api.
 func (h *Handler) Register(mux *http.ServeMux) {
+	mux.HandleFunc("GET /v1/meetup-stages", h.stages)
 	mux.HandleFunc("GET /v1/{collection}", h.list)
 	mux.HandleFunc("GET /v1/{collection}/{id}", h.one)
 	mux.HandleFunc("POST /v1/{collection}", h.create)
@@ -171,7 +173,11 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		failed(w, r, err)
 		return
 	}
-	p, perr := buildPlan(c, r.URL.Query(), caller.admin())
+	build := buildPlan
+	if c.Name == "meetups" {
+		build = func(_ *Collection, q url.Values, _ bool) (*plan, *apikit.Error) { return meetupPlan(q, caller) }
+	}
+	p, perr := build(c, r.URL.Query(), caller.admin())
 	if perr != nil {
 		apikit.Write(w, r, perr)
 		return
@@ -200,7 +206,14 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 			}
 			items = append(items, record(c, fields, vals, caller, false))
 		}
-		return rows.Err()
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return err
+		}
+		if c.Name == "meetups" {
+			return addMeetupFields(ctx, tx, items)
+		}
+		return nil
 	})
 	if err != nil {
 		failed(w, r, err)
@@ -222,7 +235,7 @@ func (h *Handler) one(w http.ResponseWriter, r *http.Request) {
 		failed(w, r, err)
 		return
 	}
-	rec, err := fetch(ctx, h.Pool, c, r.PathValue("id"), caller, false)
+	rec, err := h.read(ctx, c, r.PathValue("id"), caller)
 	if err != nil {
 		failed(w, r, err)
 		return

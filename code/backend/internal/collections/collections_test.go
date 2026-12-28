@@ -71,6 +71,9 @@ func setupWith(t *testing.T, files fs.FS) *env {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Kept in public: an extension made inside one test's schema goes with it, and the
+	// packages' tests share a database.
+	_, _ = admin.Exec(ctx, `CREATE EXTENSION IF NOT EXISTS unaccent SCHEMA public`)
 	schema := fmt.Sprintf("t_%d", os.Getpid()) + strings.ToLower(strings.ReplaceAll(t.Name(), "/", "_"))
 	if len(schema) > 60 {
 		schema = schema[:60]
@@ -188,7 +191,11 @@ func list(t *testing.T, e *env, target string, headers ...string) (int, map[stri
 func TestEveryCollectionIsSeededWithoutLoss(t *testing.T) {
 	e := setup(t)
 	for _, name := range []string{"banks", "meetups", "members", "menu_items", "orders", "payments", "responses", "venues"} {
-		code, out := list(t, e, "/v1/"+name+"?limit=100")
+		target := "/v1/" + name + "?limit=100"
+		if name == "meetups" {
+			target += "&scope=all"
+		}
+		code, out := list(t, e, target, asAdmin...)
 		if code != http.StatusOK {
 			t.Fatalf("%s: %d", name, code)
 		}
@@ -196,8 +203,13 @@ func TestEveryCollectionIsSeededWithoutLoss(t *testing.T) {
 		if int(out["total"].(float64)) != len(want) {
 			t.Errorf("%s: total %v, file has %d", name, out["total"], len(want))
 		}
-		if got := ids(items(t, out)); strings.Join(got, ",") != strings.Join(ids(want), ",") {
-			t.Errorf("%s: order %v, file order %v", name, got, ids(want))
+		got, file := ids(items(t, out)), ids(want)
+		if name == "meetups" { // the meetups list is newest day first, not the file's order
+			sort.Strings(got)
+			sort.Strings(file)
+		}
+		if strings.Join(got, ",") != strings.Join(file, ",") {
+			t.Errorf("%s: order %v, file order %v", name, got, file)
 		}
 	}
 }
@@ -205,7 +217,11 @@ func TestEveryCollectionIsSeededWithoutLoss(t *testing.T) {
 func TestProductionSeedHoldsOnlyTheBanks(t *testing.T) {
 	e := setupWith(t, nil)
 	for _, name := range []string{"banks", "meetups", "members", "menu_items", "orders", "payments", "responses", "venues"} {
-		code, out := list(t, e, "/v1/"+name+"?limit=100")
+		target := "/v1/" + name + "?limit=100"
+		if name == "meetups" {
+			target += "&scope=all"
+		}
+		code, out := list(t, e, target, asAdmin...)
 		if code != http.StatusOK {
 			t.Fatalf("%s: %d", name, code)
 		}
@@ -225,7 +241,7 @@ func TestSeededRecordsKeepTheirValues(t *testing.T) {
 	if item["price_m"] != float64(45000) || item["name"] != "Trà đào cam sả" || item["_source"] != "assumed" {
 		t.Errorf("menu item changed: %v", item)
 	}
-	_, meetup, _ := e.do(t, http.MethodGet, "/v1/meetups/m-14", nil)
+	_, meetup, _ := e.do(t, http.MethodGet, "/v1/meetups/m-14", nil, asAdmin...)
 	if meetup["invited"] != float64(7) || meetup["venue"] != "v-tra-chieu" {
 		t.Errorf("meetup changed: %v", meetup)
 	}
@@ -240,7 +256,7 @@ func TestSeededRecordsKeepTheirValues(t *testing.T) {
 	if order["amount"] != float64(52000) {
 		t.Errorf("seeded order not priced at size L: %v", order["amount"])
 	}
-	if code, _, _ := e.do(t, http.MethodGet, "/v1/meetups/nope", nil); code != http.StatusNotFound {
+	if code, _, _ := e.do(t, http.MethodGet, "/v1/meetups/nope", nil, asAdmin...); code != http.StatusNotFound {
 		t.Errorf("unknown id: %d", code)
 	}
 	if code, _, _ := e.do(t, http.MethodGet, "/v1/nothings", nil); code != http.StatusNotFound {
@@ -271,7 +287,7 @@ func TestPagingFiltersAndRanges(t *testing.T) {
 		}
 		return float64(n)
 	}
-	_, out = list(t, e, "/v1/meetups?status=locked&limit=100")
+	_, out = list(t, e, "/v1/meetups?status=locked&scope=all&limit=100", asAdmin...)
 	if out["total"] != count(func(r map[string]any) bool { return r["status"] == "locked" }) || out["total"] == float64(0) {
 		t.Errorf("status=locked: %v", out["total"])
 	}
@@ -280,11 +296,11 @@ func TestPagingFiltersAndRanges(t *testing.T) {
 			t.Errorf("not locked: %v", m["id"])
 		}
 	}
-	_, out = list(t, e, "/v1/meetups?status=locked&status=settled&limit=100")
+	_, out = list(t, e, "/v1/meetups?status=locked&status=settled&scope=all&limit=100", asAdmin...)
 	if out["total"] != count(func(r map[string]any) bool { return r["status"] == "locked" || r["status"] == "settled" }) {
 		t.Errorf("two statuses: %v", out["total"])
 	}
-	_, out = list(t, e, "/v1/meetups?date_from=2026-12-04&date_to=2026-12-30&limit=100")
+	_, out = list(t, e, "/v1/meetups?date_from=2026-12-04&date_to=2026-12-30&scope=all&limit=100", asAdmin...)
 	want := count(func(r map[string]any) bool { d := r["date"].(string); return d >= "2026-12-04" && d <= "2026-12-30" })
 	if out["total"] != want || want < 3 {
 		t.Errorf("date range includes both bounds: got %v, want %v", out["total"], want)
@@ -303,7 +319,7 @@ func TestPagingFiltersAndRanges(t *testing.T) {
 	if strings.Join(ids(items(t, empty)), ",") != strings.Join(ids(items(t, all)), ",") {
 		t.Error("an empty value filtered something")
 	}
-	_, out = list(t, e, "/v1/meetups?sort=-date&limit=2")
+	_, out = list(t, e, "/v1/meetups?sort=-date&scope=all&limit=2", asAdmin...)
 	if rows := items(t, out); rows[0]["id"] != "m-15" {
 		t.Errorf("sort=-date: %v", ids(rows))
 	}
@@ -351,7 +367,11 @@ func TestBadQueriesAreRefusedAndNamed(t *testing.T) {
 		"/v1/menu_items?price_m=cheap":   "price_m",
 		"/v1/meetups?orders_locked=nope": "orders_locked",
 	} {
-		code, out := list(t, e, target)
+		var who []string
+		if strings.HasPrefix(target, "/v1/meetups") {
+			who = asAdmin
+		}
+		code, out := list(t, e, target, who...)
 		if code != http.StatusUnprocessableEntity || errorField(out) != field {
 			t.Errorf("%s: %d, field %q", target, code, errorField(out))
 		}
@@ -537,12 +557,12 @@ func TestMeetupsGetAnInviteCodeAndADayAndKeepInvited(t *testing.T) {
 	if code, out, _ := e.do(t, http.MethodPost, "/v1/meetups", map[string]any{"name": "No day", "organizer": "m-linh"}, asAdmin...); code != http.StatusUnprocessableEntity || errorField(out) != "date" {
 		t.Errorf("no slots and no date: %d %v", code, out)
 	}
-	_, before, _ := e.do(t, http.MethodGet, "/v1/meetups/m-14", nil)
+	_, before, _ := e.do(t, http.MethodGet, "/v1/meetups/m-14", nil, asAdmin...)
 	guest := map[string]any{"meetup": "m-14", "name": "Khách", "rsvp": "going", "free_slots": []string{"2026-12-30T15:00"}}
 	if code, _, _ := e.do(t, http.MethodPost, "/v1/responses", guest); code != http.StatusCreated {
 		t.Fatalf("guest response: %d", code)
 	}
-	_, after, _ := e.do(t, http.MethodGet, "/v1/meetups/m-14", nil)
+	_, after, _ := e.do(t, http.MethodGet, "/v1/meetups/m-14", nil, asAdmin...)
 	if before["invited"] != float64(7) || after["invited"] != float64(7) {
 		t.Errorf("invited changed: %v -> %v", before["invited"], after["invited"])
 	}
@@ -662,7 +682,7 @@ func TestAFailedQueryIs500AndAnUnreachableDatabaseIs503(t *testing.T) {
 	if _, err := e.pool.Exec(context.Background(), `ALTER TABLE meetups RENAME TO meetups_gone`); err != nil {
 		t.Fatal(err)
 	}
-	code, out, _ := e.do(t, http.MethodGet, "/v1/meetups", nil)
+	code, out, _ := e.do(t, http.MethodGet, "/v1/meetups", nil, asAdmin...)
 	body, _ := json.Marshal(out)
 	if code != http.StatusInternalServerError || strings.Contains(string(body), "meetups") || out["error"].(map[string]any)["code"] != "INTERNAL" {
 		t.Errorf("failed query: %d %s", code, body)
@@ -690,13 +710,10 @@ func TestPaymentsKeepPaidAtInStepWithStatus(t *testing.T) {
 
 func TestSortWorksOnAnyField(t *testing.T) {
 	e := setup(t)
-	_, out := list(t, e, "/v1/meetups?sort=status&limit=100")
+	_, out := list(t, e, "/v1/meetups?sort=status&scope=all&limit=100", asAdmin...)
 	rows := items(t, out)
-	got := make([]string, 0, len(rows))
-	for _, r := range rows {
-		got = append(got, r["status"].(string))
-	}
-	if !sort.StringsAreSorted(got) {
-		t.Errorf("sort=status: %v", got)
+	journey := map[string]int{"surveying": 0, "locked": 1, "ordering": 2, "split": 3, "settled": 4}
+	if !sort.SliceIsSorted(rows, func(i, j int) bool { return journey[rows[i]["status"].(string)] < journey[rows[j]["status"].(string)] }) {
+		t.Errorf("sort=status follows the journey, not the alphabet: %v", rows)
 	}
 }
