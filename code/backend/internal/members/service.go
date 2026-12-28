@@ -97,8 +97,8 @@ RETURNING id, name, email, role, avatar, reminder_channel`,
 }
 
 func insertSession(ctx context.Context, q querier, id, member string) error {
-	_, err := q.Exec(ctx, `INSERT INTO sessions (id, member, expires_at) VALUES ($1, $2, now() + $3::interval)`,
-		id, member, SessionTTL.String())
+	_, err := q.Exec(ctx, `INSERT INTO sessions (id, member, expires_at) VALUES ($1, $2, now() + make_interval(secs => $3::double precision))`,
+		id, member, SessionTTL.Seconds())
 	return err
 }
 
