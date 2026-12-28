@@ -244,20 +244,16 @@ func (h *Handler) one(w http.ResponseWriter, r *http.Request) {
 		failed(w, r, err)
 		return
 	}
-<<<<<<< refs/heads/feature/invite-page-guest-survey-answers-rsvp-and-reminder-ui
 	if c.Name == "responses" {
 		if err := visibleResponse(ctx, h.Pool, r.PathValue("id"), caller); err != nil {
 			failed(w, r, err)
 			return
 		}
 	}
-	rec, err := fetch(ctx, h.Pool, c, r.PathValue("id"), caller, false)
+	rec, err := h.read(ctx, c, r.PathValue("id"), caller)
 	if err == nil && c.Name == "responses" {
 		err = addContacts(ctx, h.Pool, []map[string]any{rec}, caller)
 	}
-=======
-	rec, err := h.read(ctx, c, r.PathValue("id"), caller)
->>>>>>> refs/heads/main
 	if err != nil {
 		failed(w, r, err)
 		return
