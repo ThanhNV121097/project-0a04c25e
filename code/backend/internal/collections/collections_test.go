@@ -71,6 +71,9 @@ func setupWith(t *testing.T, files fs.FS) *env {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Kept in public: an extension made inside one test's schema goes with it, and the
+	// packages' tests share a database.
+	_, _ = admin.Exec(ctx, `CREATE EXTENSION IF NOT EXISTS unaccent SCHEMA public`)
 	schema := fmt.Sprintf("t_%d", os.Getpid()) + strings.ToLower(strings.ReplaceAll(t.Name(), "/", "_"))
 	if len(schema) > 60 {
 		schema = schema[:60]
