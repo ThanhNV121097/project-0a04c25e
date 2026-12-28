@@ -12,17 +12,17 @@ import (
 // Platform is the answer of GET /v1/admin/overview: every figure is
 // platform-wide.
 type Platform struct {
-	Meetups           int64            `json:"meetups"`
-	Members           int64            `json:"members"`
-	ActiveOrganizers  int64            `json:"active_organizers"`
-	Responses         int64            `json:"responses"`
-	Orders            int64            `json:"orders"`
-	MoneySplit        int64            `json:"money_split"`
-	CollectedPercent  int              `json:"collected_percent"`
-	Outstanding       int64            `json:"outstanding"`
-	MeetupsPerMonth   []MonthCount     `json:"meetups_per_month"`
-	MeetupsByStage    map[string]int   `json:"meetups_by_stage"`
-	BusiestOrganizers []BusyOrganizer  `json:"busiest_organizers"`
+	Meetups           int64           `json:"meetups"`
+	Members           int64           `json:"members"`
+	ActiveOrganizers  int64           `json:"active_organizers"`
+	Responses         int64           `json:"responses"`
+	Orders            int64           `json:"orders"`
+	MoneySplit        int64           `json:"money_split"`
+	CollectedPercent  int             `json:"collected_percent"`
+	Outstanding       int64           `json:"outstanding"`
+	MeetupsPerMonth   []MonthCount    `json:"meetups_per_month"`
+	MeetupsByStage    map[string]int  `json:"meetups_by_stage"`
+	BusiestOrganizers []BusyOrganizer `json:"busiest_organizers"`
 }
 
 // MonthCount is how many meetups are dated in a month.
