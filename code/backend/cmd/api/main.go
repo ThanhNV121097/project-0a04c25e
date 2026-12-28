@@ -76,15 +76,12 @@ func run() error {
 	})
 	api := collections.New(pool, sessions)
 	organizing := meetups.New(pool, sessions, api)
-<<<<<<< refs/heads/feature/split-the-bill-payments-transfer-qr-and-mark-who-h-ui
 	bills := billing.New(pool, func(r *http.Request) (billing.Caller, error) {
 		who, err := accounts.Identify(r)
 		return billing.Caller{MemberID: who.MemberID, Role: who.Role}, err
 	}, accounts.BankOf)
-=======
 	answers := responses.New(pool, sessions, api)
 	invite := invites.New(pool, sessions)
->>>>>>> refs/heads/main
 	drinks := orders.New(pool, func(r *http.Request) (orders.Caller, error) {
 		who, err := accounts.Identify(r)
 		return orders.Caller{MemberID: who.MemberID, Role: who.Role}, err
@@ -95,12 +92,9 @@ func run() error {
 			accounts.Register(mux)
 			api.Register(mux)
 			organizing.Register(mux)
-<<<<<<< refs/heads/feature/split-the-bill-payments-transfer-qr-and-mark-who-h-ui
 			bills.Register(mux)
-=======
 			answers.Register(mux)
 			invite.Register(mux)
->>>>>>> refs/heads/main
 			drinks.Register(mux)
 		}, accounts.Guard),
 		ReadHeaderTimeout: 5 * time.Second,
