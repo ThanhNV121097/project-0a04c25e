@@ -475,7 +475,7 @@ Check: fetch_url
 Traces: contract (§2.2: a client-sent role or member id never decides authorization)
 Check: fetch_url
 
-**Scenario**: CONTRACT-08 — Sign-in is refused for an Admin-only endpoint from an Organizer's session with a forged admin cookie
+**Scenario**: CONTRACT-08 — An Organizer's session is refused on an Admin-only endpoint
 **Given**: Linh Nguyen has an Organizer session cookie.
 **When**: `POST /v1/uploads` is sent with that cookie and a valid image in field `file`.
 **Then**: The status is 403 `PERMISSION_DENIED`; no file is stored.
