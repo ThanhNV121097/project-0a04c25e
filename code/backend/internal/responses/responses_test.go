@@ -128,7 +128,7 @@ var (
 	asAdmin = []string{"X-Test-Role", "admin", "X-Test-Member", "m-minh"}
 	asLinh  = []string{"X-Test-Role", "organizer", "X-Test-Member", "m-linh"} // organises m-14 and m-15
 	asAn    = []string{"X-Test-Role", "organizer", "X-Test-Member", "m-an"}   // organises m-16
-	asChi   = []string{"X-Test-Role", "organizer", "X-Test-Member", "m-chi"}
+	asDuy   = []string{"X-Test-Role", "organizer", "X-Test-Member", "m-duy"} // answered m-14 and m-16, not m-15
 )
 
 func guest(extra map[string]any) map[string]any {
@@ -269,7 +269,7 @@ func TestOnlyTheOwnerChangesAnAnswerAndNotGoingEmptiesTheSlots(t *testing.T) {
 	idA, tokenA := answer(t, e, guest(nil))
 	_, tokenB := answer(t, e, guest(map[string]any{"name": "Binh"}))
 	edit := map[string]any{"area": "Hacked"}
-	for label, headers := range map[string][]string{"another's token": {"X-Guest-Token", tokenB}, "no identity": nil, "a member who is not them": asChi, "the organizer": asLinh} {
+	for label, headers := range map[string][]string{"another's token": {"X-Guest-Token", tokenB}, "no identity": nil, "a member who is not them": asDuy, "the organizer": asLinh} {
 		if status, _, _ := e.do(t, http.MethodPut, "/v1/responses/"+idA, edit, headers...); status != http.StatusForbidden {
 			t.Errorf("%s: %d", label, status)
 		}
@@ -328,27 +328,27 @@ func TestOnceTheTimeIsLockedTheVotesStayAndTheRestChanges(t *testing.T) {
 
 func TestAMemberAnswersOnceThroughTheirSession(t *testing.T) {
 	e := setup(t)
-	status, out, _ := e.do(t, http.MethodPost, "/v1/responses", guest(nil), asChi...)
+	status, out, _ := e.do(t, http.MethodPost, "/v1/responses", guest(nil), asDuy...)
 	if status != http.StatusCreated || out["member"] != "m-chi" || out["personal_token"] != nil {
 		t.Fatalf("member answer: %d %v", status, out)
 	}
-	status, out, _ = e.do(t, http.MethodPost, "/v1/responses", guest(nil), asChi...)
+	status, out, _ = e.do(t, http.MethodPost, "/v1/responses", guest(nil), asDuy...)
 	if _, code := errCode(out); status != http.StatusConflict || code != "ALREADY_ANSWERED" {
 		t.Errorf("second answer: %d %v", status, out)
 	}
-	_, read, _ := e.do(t, http.MethodGet, "/v1/invites/tet-tea", nil, asChi...)
+	_, read, _ := e.do(t, http.MethodGet, "/v1/invites/tet-tea", nil, asDuy...)
 	if read["me"].(map[string]any)["response"] == nil {
 		t.Error("the member's answer is not found by session")
 	}
 	mine := read["me"].(map[string]any)["response"].(map[string]any)["id"].(string)
-	if status, _, _ := e.do(t, http.MethodPut, "/v1/responses/"+mine, map[string]any{"area": "Q7"}, asChi...); status != http.StatusOK {
+	if status, _, _ := e.do(t, http.MethodPut, "/v1/responses/"+mine, map[string]any{"area": "Q7"}, asDuy...); status != http.StatusOK {
 		t.Errorf("a member edits their own: %d", status)
 	}
 	status, out, _ = e.do(t, http.MethodPost, "/v1/responses", guest(nil), asAdmin...)
 	if status != http.StatusCreated || out["member"] != "m-minh" {
 		t.Errorf("an Admin answering through the invite: %d %v", status, out)
 	}
-	if status, _, _ := e.do(t, http.MethodPost, "/v1/responses", map[string]any{"meetup": "m-15", "name": "x"}, asChi...); status != http.StatusForbidden {
+	if status, _, _ := e.do(t, http.MethodPost, "/v1/responses", map[string]any{"meetup": "m-15", "name": "x"}, asDuy...); status != http.StatusForbidden {
 		t.Errorf("a member posting through the generic route: %d", status)
 	}
 }
@@ -365,7 +365,7 @@ func TestTheTwentyFirstSessionlessAnswerIsRefused(t *testing.T) {
 			t.Fatalf("answer 21: %d", status)
 		}
 	}
-	if status, _, _ := e.do(t, http.MethodPost, "/v1/responses", guest(nil), append(ip, asChi...)...); status != http.StatusCreated {
+	if status, _, _ := e.do(t, http.MethodPost, "/v1/responses", guest(nil), append(ip, asDuy...)...); status != http.StatusCreated {
 		t.Errorf("a member is limited as a visitor: %d", status)
 	}
 }
@@ -435,7 +435,7 @@ func TestTheReminderChoiceIsAPairAndItsContactIsPrivate(t *testing.T) {
 	if status, out, _ := e.do(t, http.MethodGet, "/v1/responses?sort=reminder_contact", nil, asLinh...); status != http.StatusUnprocessableEntity {
 		t.Errorf("sorting by the contact: %d %v", status, out)
 	}
-	_, list, _ = e.do(t, http.MethodGet, "/v1/responses?limit=100", nil, asChi...)
+	_, list, _ = e.do(t, http.MethodGet, "/v1/responses?limit=100", nil, asDuy...)
 	for _, it := range list["items"].([]any) {
 		row := it.(map[string]any)
 		if _, has := row["reminder_contact"]; row["id"] == id || has {
@@ -478,7 +478,7 @@ func TestTheReminderScheduleIsTheLockedTimeMinusADayAndAnHour(t *testing.T) {
 	}{
 		"anonymous":                   {"/v1/meetups/m-14/reminders", nil, http.StatusUnauthorized},
 		"a participant who is not it": {"/v1/meetups/m-14/reminders", asAn, http.StatusForbidden},
-		"a stranger":                  {"/v1/meetups/m-15/reminders", asChi, http.StatusNotFound},
+		"a stranger":                  {"/v1/meetups/m-15/reminders", asDuy, http.StatusNotFound},
 		"an unknown meetup":           {"/v1/meetups/nope/reminders", asLinh, http.StatusNotFound},
 		"an Admin":                    {"/v1/meetups/m-14/reminders", asAdmin, http.StatusOK},
 	} {
