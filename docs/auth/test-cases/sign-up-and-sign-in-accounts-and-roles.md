@@ -502,5 +502,5 @@ Check: fetch_url
 ## Count
 
 - Story criteria SC-1 … SC-40: 40 of 40 covered (see the coverage map above).
-- Scenarios written: 57 (48 from AUTH-001 … AUTH-007, 8 contract cases, 1 extra for AUTH-002-05 and AUTH-002-06 each); every scenario carries a `Traces:` line and a `Check:` line.
+- Scenarios written: 59 (51 from AUTH-001 … AUTH-007, 8 contract cases CONTRACT-01 … CONTRACT-08); every scenario carries a `Traces:` line and a `Check:` line.
 - Checks used: `fetch_url`, `render_url`, `interact_page`. No `measure_styles` case: every visual fact in the criteria is a text, a checked state or a disabled state, which `interact_page` and `render_url` read. No `manual` case.
