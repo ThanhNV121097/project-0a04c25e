@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   blank, columnsFromFields, fieldsOf, labelOf, missing, titleOf, type FieldSpec,
 } from "../components/admin/fields";
 import { deleteRow, newId, saveRow } from "../components/admin/store";
-import { collections, schema, setCollection, type Row } from "../data";
+import { schema, setCollection, type Row } from "../data";
+import { fakeApi } from "./fake-api";
 
 // THE MANAGEMENT SCREENS' ONE PIECE OF LOGIC.
 //
@@ -55,36 +56,39 @@ describe("the fields a management screen derives", () => {
   });
 });
 
-describe("what Save does in a design", () => {
+describe("what Save does", () => {
   const rows: Row[] = [
     { id: "a", name: "First" },
     { id: "b", name: "Second" },
     { id: "c", name: "Third" },
   ];
 
-  it("edits in place, keeping the person's place in the list", async () => {
-    setCollection("things", rows.map((r) => ({ ...r })));
-    await saveRow("things", { id: "b", name: "Second, edited" });
-    const after = collections().things;
-    expect(after.map((r) => r.id)).toEqual(["a", "b", "c"]);
-    expect(after[1].name).toBe("Second, edited");
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
-  it("gives a new record an id and puts it at the end", async () => {
-    setCollection("things", rows.map((r) => ({ ...r })));
+  it("changes the record with that id, and answers what the server stored", async () => {
+    const api = fakeApi({ things: rows.map((r) => ({ ...r })) });
+    const saved = await saveRow("things", { id: "b", name: "Second, edited" });
+    expect(saved).toMatchObject({ id: "b", name: "Second, edited" });
+    expect(api.calls.map((c) => `${c.method} ${c.url}`)).toEqual(["PUT /api/v1/things/b"]);
+  });
+
+  it("adds a record with no id, and the server gives it one", async () => {
+    const api = fakeApi({ things: rows.map((r) => ({ ...r })) });
     const saved = await saveRow("things", { id: "", name: "Fourth" });
     expect(saved.id).toBeTruthy();
-    expect(collections().things.map((r) => r.name)).toEqual(["First", "Second", "Third", "Fourth"]);
+    expect(api.calls.map((c) => `${c.method} ${c.url}`)).toEqual(["POST /api/v1/things"]);
   });
 
   it("removes exactly the row asked for", async () => {
-    setCollection("things", rows.map((r) => ({ ...r })));
+    const api = fakeApi({ things: rows.map((r) => ({ ...r })) });
     await deleteRow("things", "b");
-    expect(collections().things.map((r) => r.id)).toEqual(["a", "c"]);
+    expect(api.calls.map((c) => `${c.method} ${c.url}`)).toEqual(["DELETE /api/v1/things/b"]);
+    expect(api.data.things?.map((r) => r.id)).toEqual(["a", "c"]);
   });
 
   it("never gives two records the same id", () => {
-    setCollection("things", []);
     expect(newId("things")).not.toBe(newId("things"));
   });
 });

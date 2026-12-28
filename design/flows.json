@@ -4,6 +4,7 @@
     "steps": [
       {"action": "open", "path": "/sign-in"},
       {"action": "type", "selector": "#email", "value": "linh.nguyen@example.com"},
+      {"action": "type", "selector": "#password", "value": "chotdemo1"},
       {"action": "click", "selector": "[data-testid='sign-in']"},
       {"action": "expect", "selector": "[data-testid='overview-title']", "text": "Overview"}
     ]

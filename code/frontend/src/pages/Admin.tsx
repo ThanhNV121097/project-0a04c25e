@@ -10,6 +10,7 @@ import LineChart from "../components/LineChart";
 import RingChart from "../components/RingChart";
 import ProgressRows from "../components/ProgressRows";
 import RequireRole from "../components/RequireRole";
+import AdminsOnly from "../components/AdminsOnly";
 import Icon from "../components/Icon";
 import { formatPrice } from "../lib/format";
 import { grandTotal } from "../lib/split";
@@ -20,24 +21,12 @@ import { BTN } from "../lib/tone";
 
 const TABLES = ["meetups", "members", "venues", "menu-items", "responses", "orders", "payments", "banks"] as const;
 
-/** What anyone who is not an admin sees: no figures, no title of the platform page, no way into the tables. */
-function Denied() {
-  return (
-    <>
-      <PageTitle k="pages.admin.denied.title" testid="admin-denied" />
-      <ChartCard title={<T k="pages.admin.denied.card" />}>
-        <p className="max-w-[60ch] text-body"><T k="pages.admin.denied.line" /></p>
-      </ChartCard>
-    </>
-  );
-}
-
 /** The platform overview for the admin: how many meetups, members and dong have gone through, and the way into the data tables. */
 export default function Admin() {
   usePageMeta("pages.admin.title", "pages.admin.description");
   return (
     <AppShell>
-      <RequireRole roles={["admin"]} fallback={<Denied />}>
+      <RequireRole roles={["admin"]} fallback={<AdminsOnly />}>
         <PageTitle k="pages.admin.title" testid="admin-title">
           <Link to="/admin/data/meetups" className={BTN}><Icon name="folder" size={16} /><T k="pages.admin.manage" /></Link>
         </PageTitle>

@@ -7,57 +7,53 @@
  * does nothing), a password field that is a text field, an area whose pages
  * are gated while the door into them is not.
  *
- *   <Route path="/admin/sign-in" element={
- *     <SignInPage title={useContent("pages.admin.signin.title")} to="/admin" />
- *   } />
- *
- * TWO PIECES, BECAUSE THE FIRST VERSION WAS ONE AND COULD NOT BE PLACED.
- * SignInPage owns the whole screen — a card in the middle of it, the
- * management palette round it. A design that wanted its own photograph down
- * one side had nothing to put there but the whole screen again: on run
- * bd4d1058 it nested SignInPage, min-h-screen and all, inside a column of its
- * own layout. So the form is its own part:
- *
  *   <SignInForm to="/admin" />          the form alone, wherever you put it
  *   <SignInPage title=… to="/admin" />  the whole screen, for when you do not
  *
- * WHOSE SIGN-IN IT IS. Where more than one kind of person signs in, `roles`
- * draws the choice and the session carries it, which is what <RequireRole>
- * and design/pages.json's "roles" read.
- *
- * IT IS THE MOCK SESSION (src/lib/session.ts), as the whole design is: no
- * password is checked, because there is nothing yet to check one against.
- * The backend story replaces that one module behind the same three names.
+ * It signs in with the server's session (POST /v1/sessions): the password is
+ * checked, and the role comes from the account, never from a choice here.
  */
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import Choice from "./Choice";
 import { Button, Field, Input } from "./index";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
-import { signIn, useSession } from "../../lib/session";
+import { enterAs, useSession } from "../../lib/session";
+import { signInRequest } from "../../lib/auth";
+
+const REFUSED: Record<string, string> = {
+  invalid: "The email or password is not right.",
+  wait: "Too many attempts. Please wait a minute and try again.",
+  generic: "Something went wrong. Please try again.",
+};
 
 /** The form alone: no card, no screen. Carries the management palette with
  *  it, so it is right wherever a design places it. */
-export function SignInForm({ to = "/", roles, note }: {
+export function SignInForm({ to = "/", note }: {
   to?: string;
-  roles?: readonly (readonly [string, string])[];
   note?: React.ReactNode;
 }) {
   const navigate = useNavigate();
   const session = useSession();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState(roles?.[0]?.[0] ?? "");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!email.trim()) {
       setError("An email address is needed");
       return;
     }
-    signIn(email, undefined, role || undefined);
-    navigate(to);
+    setBusy(true);
+    setError("");
+    const result = await signInRequest({ email, password });
+    setBusy(false);
+    if (!result.ok) {
+      setError(REFUSED[result.error]);
+      return;
+    }
+    enterAs(result.account);
   }
 
   return (
@@ -73,13 +69,7 @@ export function SignInForm({ to = "/", roles, note }: {
           <Input type="password" autoComplete="current-password" value={password}
             onChange={(e) => setPassword(e.target.value)} />
         </Field>
-        {roles && roles.length > 1 && (
-          <Field label="Signing in as">
-            <Choice value={role} onChange={setRole} aria-label="Signing in as"
-              options={roles.map(([value, label]) => ({ value, label }))} />
-          </Field>
-        )}
-        <Button kind="primary" type="submit" className="h-9 w-full">Sign in</Button>
+        <Button kind="primary" type="submit" className="h-9 w-full" disabled={busy}>Sign in</Button>
       </form>
       {note && <p className="mt-4 text-center text-sm text-ink-soft">{note}</p>}
       {session && (
@@ -94,14 +84,12 @@ export function SignInForm({ to = "/", roles, note }: {
   );
 }
 
-export default function SignInPage({ title, description, to = "/", roles, note, brand }: {
+export default function SignInPage({ title, description, to = "/", note, brand }: {
   title: string;
   /** One line under the title: what this area is. */
   description?: string;
-  /** Where signing in lands. The area's overview. */
+  /** Where "Continue" goes when someone is already signed in. */
   to?: string;
-  /** [value, label] — "supplier", "Supplier". One kind of person needs none. */
-  roles?: readonly (readonly [string, string])[];
   /** A line under the button: who this area is for, who to ask for access. */
   note?: React.ReactNode;
   brand?: React.ReactNode;
@@ -116,7 +104,7 @@ export default function SignInPage({ title, description, to = "/", roles, note, 
             {description && <CardDescription>{description}</CardDescription>}
           </CardHeader>
           <CardContent>
-            <SignInForm to={to} roles={roles} note={note} />
+            <SignInForm to={to} note={note} />
           </CardContent>
         </Card>
       </div>
