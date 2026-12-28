@@ -19,10 +19,12 @@ import (
 
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/apikit"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/collections"
+	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/invites"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/meetups"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/members"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/migrate"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/orders"
+	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/responses"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/seed"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/migrations"
 )
@@ -73,6 +75,8 @@ func run() error {
 	})
 	api := collections.New(pool, sessions)
 	organizing := meetups.New(pool, sessions, api)
+	answers := responses.New(pool, sessions, api)
+	invite := invites.New(pool, sessions)
 	drinks := orders.New(pool, func(r *http.Request) (orders.Caller, error) {
 		who, err := accounts.Identify(r)
 		return orders.Caller{MemberID: who.MemberID, Role: who.Role}, err
@@ -83,6 +87,8 @@ func run() error {
 			accounts.Register(mux)
 			api.Register(mux)
 			organizing.Register(mux)
+			answers.Register(mux)
+			invite.Register(mux)
 			drinks.Register(mux)
 		}, accounts.Guard),
 		ReadHeaderTimeout: 5 * time.Second,

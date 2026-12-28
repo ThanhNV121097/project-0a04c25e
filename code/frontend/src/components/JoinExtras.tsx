@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { T } from "../editable";
-import { saveRecord, useCollection } from "../data";
+import { useCollection } from "../data";
 import ChartCard from "./ChartCard";
 import Select from "./Select";
 import QrBox from "./QrBox";
 import Icon from "./Icon";
 import { buildIcs, downloadIcs } from "../lib/ics";
+import { saveReminder } from "../lib/guest";
 import { formatPrice } from "../lib/format";
 import { vietQrPayload } from "../lib/vietqr";
 import { useWords } from "../lib/words";
@@ -19,11 +20,18 @@ export function JoinCalendar({ meetup, venue, response }: { meetup: Meetup; venu
   const [channel, setChannel] = useState<string>(String(response?.reminder_channel ?? "email"));
   const [contact, setContact] = useState(String(response?.reminder_contact ?? ""));
   const [saved, setSaved] = useState(false);
+  const [failed, setFailed] = useState(false);
   const add = () => downloadIcs(meetup.name, buildIcs({ uid: meetup.id, title: meetup.name, start: slot, location: venue ? `${venue.name}, ${venue.area}` : undefined, description: meetup.description }));
   const remind = async () => {
     if (!response) return;
-    await saveRecord("responses", { ...response, reminder_channel: channel, reminder_contact: contact.trim() });
-    setSaved(true);
+    try {
+      await saveReminder(meetup.invite_code, response.id, { reminder_channel: channel, reminder_contact: contact.trim() });
+      setFailed(false);
+      setSaved(true);
+    } catch {
+      setSaved(false);
+      setFailed(true);
+    }
   };
   return (
     <ChartCard title={<T k="app.join.calendar" />} bodyClassName="space-y-5 p-5">
@@ -37,6 +45,7 @@ export function JoinCalendar({ meetup, venue, response }: { meetup: Meetup; venu
         <div><label htmlFor="remind-contact" className={LABEL}>{channel === "zalo" ? w("zaloNumber") : w("emailAddress")}</label><input id="remind-contact" value={contact} onChange={(e) => setContact(e.target.value)} maxLength={120} className={FIELD} /></div>
         <button type="button" onClick={remind} disabled={!response || !contact.trim()} className={BTN_OUTLINE}><Icon name="notify" size={16} /><T k="app.join.remindSave" /></button>
         {saved && <p role="status" className="text-body font-semibold text-success-text"><T k="app.join.remindSaved" /></p>}
+        {failed && <p role="alert" className="text-body font-semibold text-danger-text"><T k="app.join.saveError" /></p>}
         {!response && <p className="text-caption text-ink-soft"><T k="app.join.answerFirst" /></p>}
       </div>
     </ChartCard>
