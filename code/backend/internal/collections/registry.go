@@ -72,25 +72,40 @@ var (
 )
 
 func text(key string, max int) Field { return Field{Key: key, Kind: Text, Max: max} }
+
 func long(key string, max int) Field { return Field{Key: key, Kind: Long, Max: max} }
-func ref(key, to string) Field       { return Field{Key: key, Kind: Ref, Ref: to} }
-func money(key string) Field         { return Field{Key: key, Kind: Money, Hi: maxMoney} }
-func num(key string, lo, hi int64) Field {
-	return Field{Key: key, Kind: Int, Lo: lo, Hi: hi}
-}
-func flag(key string) Field                     { return Field{Key: key, Kind: Bool} }
-func list(key string, p *regexp.Regexp) Field   { return Field{Key: key, Kind: List, Pattern: p} }
-func image(key string) Field                    { return Field{Key: key, Kind: Image, Null: true} }
-func instant(key string) Field                  { return Field{Key: key, Kind: Instant, ReadOnly: true} }
-func (f Field) req() Field                      { f.Required = true; return f }
-func (f Field) null() Field                     { f.Null = true; return f }
-func (f Field) def() Field                      { f.Def = true; return f }
-func (f Field) blank() Field                    { f.Blank, f.Def = true, true; return f }
-func (f Field) auto() Field                     { f.Auto = true; return f }
-func (f Field) priv() Field                     { f.Private = true; return f }
-func (f Field) pat(p *regexp.Regexp) Field      { f.Pattern = p; return f }
-func (f Field) oneOf(options ...string) Field   { f.Options = options; return f }
-func (f Field) readOnly() Field                 { f.ReadOnly = true; return f }
+
+func ref(key, to string) Field { return Field{Key: key, Kind: Ref, Ref: to} }
+
+func money(key string) Field { return Field{Key: key, Kind: Money, Hi: maxMoney} }
+
+func num(key string, lo, hi int64) Field { return Field{Key: key, Kind: Int, Lo: lo, Hi: hi} }
+
+func flag(key string) Field { return Field{Key: key, Kind: Bool} }
+
+func list(key string, p *regexp.Regexp) Field { return Field{Key: key, Kind: List, Pattern: p} }
+
+func image(key string) Field { return Field{Key: key, Kind: Image, Null: true} }
+
+func instant(key string) Field { return Field{Key: key, Kind: Instant, ReadOnly: true} }
+
+func (f Field) req() Field { f.Required = true; return f }
+
+func (f Field) null() Field { f.Null = true; return f }
+
+func (f Field) def() Field { f.Def = true; return f }
+
+func (f Field) blank() Field { f.Blank, f.Def = true, true; return f }
+
+func (f Field) auto() Field { f.Auto = true; return f }
+
+func (f Field) priv() Field { f.Private = true; return f }
+
+func (f Field) pat(p *regexp.Regexp) Field { f.Pattern = p; return f }
+
+func (f Field) oneOf(options ...string) Field { f.Options = options; return f }
+
+func (f Field) readOnly() Field { f.ReadOnly = true; return f }
 
 // All is the registry, in the order the seed loads it: a collection comes after
 // every collection it refers to.
@@ -200,5 +215,3 @@ var byName = func() map[string]*Collection {
 
 // Lookup finds a collection by the name its routes use ("menu_items").
 func Lookup(name string) *Collection { return byName[name] }
-
-// Instants are written with the business's offset; see bizclock.
