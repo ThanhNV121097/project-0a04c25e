@@ -179,7 +179,7 @@ The seeded sign-ins this gives (SC-23, SC-24): `linh.nguyen@example.com` (Organi
 | `src/components/admin/SignInPage.tsx` | Deleted: it calls the removed `signIn` and nothing imports it. |
 | `src/data/index.ts`, `src/canvas-mode.ts`, `src/theme.css`, `src/index.css` | **Not touched.** A `401` in the middle of use (a session that ended) shows the page's own load error; the next reload asks the server and redirects. Accepted: sessions last 30 days. |
 
-Redirect rule after sign-in is unchanged: Organizer `/`, Admin `/admin`. `design/pages.json` marks which pages need a session; `RequireRole` wraps exactly those (`/`, `/meetups…`, `/survey`, `/drinks`, `/bill`, `/habits`, `/account`) and `/admin`, `/admin/data/*` with `roles={["admin"]}`; `/join/:code`, policies, `/sign-in`, `/sign-up` are not wrapped.
+Redirect rule after sign-in is unchanged: Organizer `/`, Admin `/admin`. `design/pages.json` marks which pages need a session; `RequireRole` wraps exactly the pages marked `"auth": true` there (`/`, `/meetups`, `/meetups/new`, `/meetups/:id`, `/survey`, `/drinks`, `/bill`, `/habits`, `/account`) and, with `roles={["admin"]}`, `/admin` and `/admin/data/*`; `/join/:code`, policies, `/sign-in`, `/sign-up` are not wrapped.
 
 ## 8. How the acceptance criteria map to the contract
 
@@ -203,7 +203,7 @@ Redirect rule after sign-in is unchanged: Organizer `/`, Admin `/admin`. `design
 
 1. Migration `20261228000300_create_sessions.{up,down}.sql` (ERD extension §6).
 2. `internal/members`: cookie helpers, `Sessions`, the three account/session handlers behind `limits.SignUp()` / `limits.SignIn()`, `EnsureAccount`; tests against `TEST_DATABASE_URL` for every row of §3 and SC-5, 10, 11, 12, 16, 21, 30, 37–39.
-3. `internal/collections`: the `members` registry entry's `Write` policy (own record, §5.2) and the private-field viewer predicate (`Caller.MemberID == id \|\| admin`), `Cache-Control`/`Vary` on member reads.
+3. `internal/collections`: the `members` registry entry's `Write` policy (own record, §5.2) and the private-field viewer predicate (the caller is the record's member, or an Admin), `Cache-Control`/`Vary` on member reads.
 4. `internal/seed`: `RequirePassword` honoured as §6.1, `BackfillPasswords`, `MemberIDs`.
 5. `cmd/api/main.go`: wire `members.Sessions`, the routes (`POST /v1/accounts`, `POST /v1/sessions`, `GET`/`DELETE /v1/sessions/current` — literal paths beat the `{collection}` pattern), the start-up order of §6; `.env.example`.
 6. Frontend swap of §7 in the same pull request, so the mock is deleted when its replacement lands.
