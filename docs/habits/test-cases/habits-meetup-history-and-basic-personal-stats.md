@@ -59,7 +59,7 @@ Check: render_url
 Traces: SC-7 (HAB-001 AC-7)
 **Given**: Member A organised 2 meetups and answered 1 meetup as a member; Member B organised 3 meetups at "Cà phê Muối" that Member A did not attend.
 **When**: Member A opens `/habits`.
-**Then**: "Meetups together" reads `3` (A's 3 meetups, none of B's), and "Favourite café" does not read "Cà phê Muối" with `Visits: 3` unless A attended those meetups.
+**Then**: "Meetups together" reads `3` (A's 3 meetups, none of B's), and "Favourite café" reads `Trà Sữa Hẻm` with `Visits: 3`, never "Cà phê Muối".
 Check: render_url
 
 **Scenario**: The free-time bar chart counts free slots and started hours per hour of the day
