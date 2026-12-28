@@ -12,7 +12,7 @@ const TH = "px-3 py-2 text-fine font-bold uppercase tracking-wider text-ink-soft
 
 function Share({ person, amount, editable, value, onChange }: { person: BillPerson; amount: number; editable: boolean; value: string; onChange: (v: string) => void }) {
   if (!editable) return <>{formatPrice(amount)}</>;
-  return <input aria-label={person.name} inputMode="numeric" value={value} onChange={(e) => onChange(e.target.value)} className={`${FIELD} w-32 text-right tabular-nums`} />;
+  return <input type="number" min={0} step={1} aria-label={person.name} inputMode="numeric" value={value} onChange={(e) => onChange(e.target.value)} className={`${FIELD} w-32 text-right tabular-nums`} />;
 }
 
 function Row({ person, payer, amount, paid, hasRow, canShow, mode, canEdit, custom, onCustom, onMark, onShow }: {
