@@ -70,8 +70,9 @@ func run() error {
 	sessions := collections.SessionFunc(func(r *http.Request) (collections.Caller, error) {
 		who, err := accounts.Identify(r)
 		return collections.Caller{MemberID: who.MemberID, Role: who.Role}, err
-<<<<<<< refs/heads/feature/overview-dashboard-and-admin-platform-figures-ui
-	}))
+	})
+	api := collections.New(pool, sessions)
+	organizing := meetups.New(pool, sessions, api)
 	figures := overview.New(pool, func(r *http.Request) (overview.Caller, error) {
 		who, err := accounts.Identify(r)
 		return overview.Caller{MemberID: who.MemberID, Role: who.Role}, err
@@ -80,18 +81,11 @@ func run() error {
 		accounts.Register(mux)
 		figures.Register(mux)
 		api.Register(mux)
+		organizing.Register(mux)
 	}
 	srv := &http.Server{
 		Addr:              ":" + port(),
 		Handler:           handler(pool.Ping, routes, accounts.Guard),
-=======
-	})
-	api := collections.New(pool, sessions)
-	organizing := meetups.New(pool, sessions, api)
-	srv := &http.Server{
-		Addr:    ":" + port(),
-		Handler: handler(pool.Ping, func(mux *http.ServeMux) { accounts.Register(mux); api.Register(mux); organizing.Register(mux) }, accounts.Guard),
->>>>>>> refs/heads/main
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
