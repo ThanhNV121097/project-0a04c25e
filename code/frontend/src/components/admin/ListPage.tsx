@@ -137,17 +137,7 @@ export default function ListPage({
             ]}
           />
         )}
-        empty={error
-          ? <Empty title="These records could not be loaded" note={error.message} icon="alert" />
-          : (
-            <Empty
-              title={t.filtering ? "Nothing matches those filters" : "Nothing here yet"}
-              note={t.filtering ? "Clear a filter to see more." : undefined}
-              action={t.filtering
-                ? <Button onClick={t.clear}>Clear filters</Button>
-                : addButton}
-            />
-          )}
+        empty={<NoRows error={error} filtering={t.filtering} onClear={t.clear} addButton={addButton} />}
       />
 
       {/* Keyed on the record, so opening another one starts from ITS values
@@ -220,6 +210,23 @@ function RecordDialog({ collection, specs, record, heading, onClose }: {
       <Form fields={specs} values={values} errors={errors} columns={roomy ? 2 : 1}
         onChange={(key, v) => setValues((cur) => ({ ...cur, [key]: v }))} />
     </FormDialog>
+  );
+}
+
+/** What an empty table says: that the records could not be read, that a filter matched none, or that there are none yet. */
+function NoRows({ error, filtering, onClear, addButton }: {
+  error: Error | null;
+  filtering: boolean;
+  onClear: () => void;
+  addButton: React.ReactNode;
+}) {
+  if (error) return <Empty title="These records could not be loaded" note={error.message} icon="alert" />;
+  return (
+    <Empty
+      title={filtering ? "Nothing matches those filters" : "Nothing here yet"}
+      note={filtering ? "Clear a filter to see more." : undefined}
+      action={filtering ? <Button onClick={onClear}>Clear filters</Button> : addButton}
+    />
   );
 }
 
