@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useViewer } from "./app";
+import { apiBase } from "./auth";
 import { track } from "./first-data";
-import { fetchHistory, fetchStats } from "./mock/habits-meetup-history-and-basic-personal-stats";
 import type { Stage } from "./meetup";
 import type { Point } from "./stats";
 
@@ -15,7 +15,8 @@ export interface HabitStats {
   free_hours: number[];
   venues: { venue: string; name: string; meetups: number }[];
   top_drinks: { item: string; name: string; orders: number }[];
-  payers: { name: string; member: string; times_paid: number; still_owes: number }[];
+  /** `member` is null for a person known only by name (a guest, or a removed account). */
+  payers: { name: string; member: string | null; times_paid: number; still_owes: number }[];
 }
 
 /** One line of GET /v1/habits/history. `total` is null until a bill is split. */
@@ -62,6 +63,18 @@ export interface HabitView {
   payers: PayerRow[];
 }
 
+/** The caller is named by the session cookie alone; nothing in the request says whose figures to read. A non-2xx answer rejects. */
+async function read<T>(path: string): Promise<T> {
+  const res = await fetch(`${apiBase}/v1/habits/${path}`, { credentials: "include", headers: { Accept: "application/json" } });
+  if (!res.ok) throw new Error(`The habits request failed (${res.status}).`);
+  return (await res.json()) as T;
+}
+
+const fetchStats = () => read<HabitStats>("stats");
+
+const fetchHistory = ({ page, limit, sort }: HistoryQuery) =>
+  read<HistoryPage>(`history?${new URLSearchParams({ page: String(page), limit: String(limit), sort }).toString()}`);
+
 const hourLabel = (h: number) => `${String(h).padStart(2, "0")}:00`;
 
 /** Hours come straight from the server's Vietnam-time counts; nothing is converted in the browser. */
@@ -86,7 +99,7 @@ export function useHabitStats(): { stats: HabitStats | null; loading: boolean } 
   useEffect(() => {
     if (!email) return undefined;
     let live = true;
-    track(fetchStats(email))
+    track(fetchStats())
       .then((stats) => { if (live) setState({ stats, loading: false }); })
       .catch(() => { if (live) setState({ stats: null, loading: false }); });
     return () => { live = false; };
@@ -109,7 +122,7 @@ export function useHabitHistory({ page, limit, sort }: HistoryQuery): HistorySta
     if (!email) return undefined;
     let live = true;
     setState((s) => ({ ...s, loading: true }));
-    track(fetchHistory(email, { page, limit, sort }))
+    track(fetchHistory({ page, limit, sort }))
       .then((r) => { if (live) setState({ items: r.items, total: r.total, loading: false }); })
       .catch(() => { if (live) setState({ items: [], total: 0, loading: false }); });
     return () => { live = false; };
