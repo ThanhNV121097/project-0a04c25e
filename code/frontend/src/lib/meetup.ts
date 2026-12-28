@@ -61,6 +61,8 @@ export interface Response extends Row {
   budget: number;
   favourites: string;
   allergies: string;
+  /** Present only for the answer's owner, the meetup's Organizer and an Admin. */
+  reminder_contact?: string;
 }
 
 export interface Order extends Row {
