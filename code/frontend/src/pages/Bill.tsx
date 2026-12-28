@@ -88,6 +88,15 @@ function usePreviewOf(enabled: boolean, meetupId: string, draftKey: string, stam
   }, [enabled, meetupId, draftKey, stamp, show]);
 }
 
+/** Whether the shares on screen were worked out for the typed figures: the answer's own key, else the saved bill's. */
+function previewState(answer: Answer | null, stamp: number, draftKey: string, savedKey: string, active: boolean) {
+  const current = Boolean(answer) && answer?.key === `${stamp}:${draftKey}`;
+  const pending = active && (answer ? !current || !answer.preview : savedKey !== draftKey);
+  return { pending, failed: current && !answer?.preview };
+}
+
+const savedKeyOf = (b: BillData) => JSON.stringify(bodyOf({ total: b.bill_total, shipping: b.bill_shipping, discount: b.bill_discount, tip: b.bill_tip }, b.split_mode, b.payer.member));
+
 /** Save and mark: one call each, and a failure leaves the page as it was. */
 function useSplitActions(meetupId: string, draftKey: string, set: (b: BillData) => void, refresh: () => Promise<void>, stored: () => void) {
   const [ask, setAsk] = useState(false);
@@ -138,9 +147,7 @@ function BillView({ meetup, bill, refresh, set }: { meetup: Meetup; bill: BillDa
   const previewing = canEdit && bill.has_orders;
   usePreviewOf(previewing, meetup.id, draftKey, revision, setAnswer);
   // Shares worked out for other figures than the typed ones are not shown as shares.
-  const savedKey = JSON.stringify(bodyOf({ total: bill.bill_total, shipping: bill.bill_shipping, discount: bill.bill_discount, tip: bill.bill_tip }, bill.split_mode, bill.payer.member));
-  const pending = previewing && mode !== "custom" && (answer ? answer.key !== `${revision}:${draftKey}` || !answer.preview : savedKey !== draftKey);
-  const previewFailed = Boolean(answer && answer.key === `${revision}:${draftKey}` && !answer.preview);
+  const { pending, failed: previewFailed } = previewState(answer, revision, draftKey, savedKeyOf(bill), previewing && mode !== "custom");
 
   const stored = () => {
     setAnswer(null);
