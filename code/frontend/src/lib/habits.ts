@@ -114,7 +114,7 @@ export interface HistoryState {
   loading: boolean;
 }
 
-/** One page of the caller's meetups; the server pages and sorts. The previous page stays while the next loads. */
+/** One page of the caller's meetups; the server pages and sorts. While the next page loads the table shows its loading state, never the previous order. */
 export function useHabitHistory({ page, limit, sort }: HistoryQuery): HistoryState {
   const email = useViewer()?.email ?? "";
   const [state, setState] = useState<{ items: HistoryRow[]; total: number; loading: boolean }>({ items: [], total: 0, loading: true });
