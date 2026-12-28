@@ -1,6 +1,6 @@
 import { type ReactNode } from "react";
 import { Navigate } from "react-router-dom";
-import { allowed, useSession } from "../lib/session";
+import { allowed, useSession, useSessionStatus } from "../lib/session";
 import AppShell from "./AppShell";
 import AdminsOnly from "./AdminsOnly";
 
@@ -20,6 +20,9 @@ export default function RequireRole({ roles, children, fallback }: {
   fallback?: ReactNode;
 }) {
   const session = useSession();
+  const status = useSessionStatus();
+  // The server has not answered yet: drawing nothing beats sending a signed-in person to sign in.
+  if (status === "loading") return null;
   if (!session) return <Navigate to="/sign-in" replace />;
   if (allowed(session, roles)) return <>{children}</>;
   if (fallback !== undefined) return <>{fallback}</>;
