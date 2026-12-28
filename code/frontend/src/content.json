@@ -120,7 +120,7 @@
       "pay": "What you owe",
       "personal": "Keep this link to change your answers later. Only you can edit them.",
       "pickOne": "Choose Going or Not going to send your answers.",
-      "qrAria": "Transfer QR code",
+      "qrAria": "Transfer QR code for this share",
       "qrMissing": "{payer} has not added bank details yet. Ask them to.",
       "remindBy": "Remind me by",
       "remindLine": "Reminders are scheduled one day and one hour before.",
