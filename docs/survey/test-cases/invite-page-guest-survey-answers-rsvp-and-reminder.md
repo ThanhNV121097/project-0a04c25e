@@ -43,7 +43,7 @@ Check: render_url
 **Scenario**: Invite page has no sidebar at 1440 px (SC-1)
 **Given**: as in the previous case
 **When**: `/join/tet-tea` renders at 1440×790
-**Then**: no element matches `aside` on the page, and the body's first child is the public shell's main container (no `nav` with the sidebar links "Cuộc hẹn", "Khảo sát" is present)
+**Then**: no element matches `aside` on the page, and the page's width is the 640 px single column centred in the viewport
 Traces: SC-1 (SURV-001 AC-1)
 Check: measure_styles
 
