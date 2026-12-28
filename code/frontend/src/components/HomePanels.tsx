@@ -50,7 +50,7 @@ export default function HomePanels({ data }: { data: OverviewFigures }) {
             </>
           )}
         </ChartCard>
-        {next && <RemindersCard meetup={{ id: next.id, chosen_slot: next.chosen_slot ?? undefined }} />}
+        {next && <RemindersCard meetup={{ id: next.id, chosen_slot: next.chosen_slot ?? undefined }} name={next.name} />}
         <ChartCard title={<T k="pages.home.rules.title" />}>
           <ul className="space-y-3 text-body">
             {RULE_ICONS.map((name, i) => (
