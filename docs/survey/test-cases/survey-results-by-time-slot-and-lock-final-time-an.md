@@ -344,7 +344,7 @@ Traces: SC-29 (SURV-007 behaviour 2, NFR Localisation)
 Check: fetch_url
 
 **Scenario**: C-40 — the locked time shows as Vietnam time on the page and in the banner
-**Given**: M-VOTE is `surveying` with the slot `2027-01-01T00:30` (as C-39), and the page is opened from a browser whose clock zone is not Vietnam's
+**Given**: M-VOTE is `surveying` with the slot `2027-01-01T00:30` added (as C-39, before C-39's lock is sent), and the page is opened from a browser whose clock zone is not Vietnam's
 **When**: ORG locks slot `2027-01-01T00:30` at `v-hem-xanh` from `/survey?m=<M-VOTE id>`
 **Then**: the banner reads "Locked: 1 January 2027, 00:30 at Hẽm Xanh Coffee." and the slot row reads "1 January 2027" and "00:30"
 Traces: SC-29 (NFR Localisation)
