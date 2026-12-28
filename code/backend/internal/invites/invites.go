@@ -34,6 +34,11 @@ func New(pool *pgxpool.Pool, sessions collections.Sessions) *Service {
 // Register mounts the routes: /v1/..., the edge strips /api.
 func (s *Service) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /v1/invites/{code}", s.invite)
+	// The edge decodes %2F before forwarding, so a code with an encoded slash
+	// arrives as extra segments; answer it in the project's envelope, not ServeMux's text 404.
+	mux.HandleFunc("GET /v1/invites/{code}/{rest...}", func(w http.ResponseWriter, r *http.Request) {
+		apikit.Write(w, r, apikit.NotFound())
+	})
 	mux.HandleFunc("GET /v1/meetups/{id}/reminders", s.reminders)
 }
 
