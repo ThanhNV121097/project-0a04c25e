@@ -39,7 +39,7 @@ INSERT INTO meetups (id, position, name, status, organizer, venue, date, invite_
  ('m3', 2, 'Nobody ordered', 'ordering', 'o', 'v1', '2026-12-31', 'code3');
 INSERT INTO responses (id, position, meetup, member, name, token_hash) VALUES
  ('r-a', 0, 'm1', 'a', 'An', NULL),
- ('r-g', 1, 'm1', NULL, 'Guest Gia', $1);
+ ('r-g', 1, 'm1', NULL, 'Guest Gia', NULL);
 INSERT INTO orders (id, position, meetup, member, response, name, item, amount) VALUES
  ('l1', 0, 'm1', 'a', NULL, 'An', 'i1', 100000),
  ('l2', 1, 'm1', 'b', NULL, 'Binh', 'i1', 50000),
@@ -68,9 +68,17 @@ func newEnv(t *testing.T) env {
 		t.Fatal(err)
 	}
 	schema := "billing_" + hex.EncodeToString(b[:])
-	if _, err := admin.Exec(ctx, `CREATE SCHEMA `+schema); err != nil {
+	schemaDDL := func(verb string) string {
+		var ddl string
+		if err := admin.QueryRow(ctx, `SELECT format($1::text, $2::text)`, verb, schema).Scan(&ddl); err != nil {
+			t.Fatal(err)
+		}
+		return ddl
+	}
+	if _, err := admin.Exec(ctx, schemaDDL("CREATE SCHEMA %I")); err != nil {
 		t.Fatal(err)
 	}
+	drop := schemaDDL("DROP SCHEMA IF EXISTS %I CASCADE")
 	cfg, err := pgxpool.ParseConfig(dsn)
 	if err != nil {
 		t.Fatal(err)
@@ -82,7 +90,7 @@ func newEnv(t *testing.T) env {
 	}
 	t.Cleanup(func() {
 		pool.Close()
-		_, _ = admin.Exec(ctx, `DROP SCHEMA IF EXISTS `+schema+` CASCADE`)
+		_, _ = admin.Exec(ctx, drop)
 		admin.Close()
 	})
 	for _, name := range []string{"20261228000200_create_site_tables.up.sql", "20261228000500_payments_meetup_index.up.sql"} {
@@ -95,7 +103,10 @@ func newEnv(t *testing.T) env {
 		}
 	}
 	sum := sha256.Sum256([]byte(guestToken))
-	if _, err := pool.Exec(ctx, fixture, hex.EncodeToString(sum[:])); err != nil {
+	if _, err := pool.Exec(ctx, fixture); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE responses SET token_hash = $1 WHERE id = 'r-g'`, hex.EncodeToString(sum[:])); err != nil {
 		t.Fatal(err)
 	}
 	identify := func(r *http.Request) (Caller, error) {
@@ -492,19 +503,19 @@ func TestAFailedQueryIs500AndLeaksNothing(t *testing.T) {
 func TestPayerWhoOrderedNothingStillHasARow(t *testing.T) {
 	e := newEnv(t)
 	body := strings.Replace(byOrder, `"split_mode":"by_order"`, `"split_mode":"equal"`, 1)
-	body = strings.Replace(body, `"bill_total":200000`, `"bill_total":100000`, 1)
+	body = strings.Replace(body, `"bill_total":200000`, `"bill_total":100500`, 1)
 	code, out := e.save(t, body, "o")
 	if code != http.StatusOK {
 		t.Fatalf("%d %v", code, out)
 	}
-	if payer := rowOf(t, out, "member:o"); payer["share"] != 100000.0-3*25000.0 && payer["share"] != 28000.0 {
+	if payer := rowOf(t, out, "member:o"); payer["share"] != 25500.0 {
 		t.Fatalf("the payer takes the rounding: %v", payer)
 	}
 	var sum float64
 	for _, p := range out["people"].([]any) {
 		sum += p.(map[string]any)["share"].(float64)
 	}
-	if sum != 100000 {
+	if sum != 100500 {
 		t.Fatalf("shares add up to %v", sum)
 	}
 }
