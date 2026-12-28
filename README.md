@@ -89,15 +89,15 @@ Each story is built, reviewed, tested and merged on its own.
 | # | Story | Module | Priority | Status |
 |---|---|---|---|---|
 | 1 | The site as designed | site | P1 | done |
-| 2 | Site data from the database | data | P1 | planned |
-| 3 | Sign up and sign-in: accounts and roles | auth | P1 | planned |
-| 4 | Create and manage meetups: meetups and invite link | meetups | P1 | planned |
-| 5 | Invite page: guest survey answers, RSVP and reminder choice: responses | survey | P1 | planned |
-| 6 | Survey results by time slot and lock final time and venue | survey | P1 | planned |
-| 7 | Drink orders: pick drinks, own-order edit, totals and lock orders | drinks | P1 | planned |
-| 8 | Split the bill: payments, transfer QR and mark who has paid | billing | P1 | planned |
-| 9 | Habits: meetup history and basic personal stats | habits | P1 | planned |
-| 10 | Overview dashboard and admin platform figures | overview | P1 | planned |
+| 2 | Site data from the database | data | P1 | in progress |
+| 3 | Sign up and sign-in: accounts and roles | auth | P1 | in progress |
+| 4 | Create and manage meetups: meetups and invite link | meetups | P1 | in progress |
+| 5 | Invite page: guest survey answers, RSVP and reminder choice: responses | survey | P1 | in progress |
+| 6 | Survey results by time slot and lock final time and venue | survey | P1 | in progress |
+| 7 | Drink orders: pick drinks, own-order edit, totals and lock orders | drinks | P1 | in progress |
+| 8 | Split the bill: payments, transfer QR and mark who has paid | billing | P1 | in progress |
+| 9 | Habits: meetup history and basic personal stats | habits | P1 | in progress |
+| 10 | Overview dashboard and admin platform figures | overview | P1 | in progress |
 
 ## Built with
 
@@ -138,6 +138,16 @@ Each story is built, reviewed, tested and merged on its own.
 - [`docs/overview/SRS.md`](docs/overview/SRS.md) — requirements for the `overview` module
 - [`docs/site/SRS.md`](docs/site/SRS.md) — requirements for the `site` module
 - [`docs/survey/SRS.md`](docs/survey/SRS.md) — requirements for the `survey` module
+- [`docs/data/test-cases/`](docs/data/test-cases) — 1 test case file(s)
+- [`docs/auth/stories/sign-up-and-sign-in-accounts-and-roles.md`](docs/auth/stories/sign-up-and-sign-in-accounts-and-roles.md)
+- [`docs/billing/stories/split-the-bill-payments-transfer-qr-and-mark-who-h.md`](docs/billing/stories/split-the-bill-payments-transfer-qr-and-mark-who-h.md)
+- [`docs/data/stories/site-data-from-the-database.md`](docs/data/stories/site-data-from-the-database.md)
+- [`docs/drinks/stories/drink-orders-pick-drinks-own-order-edit-totals-and.md`](docs/drinks/stories/drink-orders-pick-drinks-own-order-edit-totals-and.md)
+- [`docs/habits/stories/habits-meetup-history-and-basic-personal-stats.md`](docs/habits/stories/habits-meetup-history-and-basic-personal-stats.md)
+- [`docs/meetups/stories/create-and-manage-meetups-meetups-and-invite-link.md`](docs/meetups/stories/create-and-manage-meetups-meetups-and-invite-link.md)
+- [`docs/overview/stories/overview-dashboard-and-admin-platform-figures.md`](docs/overview/stories/overview-dashboard-and-admin-platform-figures.md)
+- [`docs/survey/stories/invite-page-guest-survey-answers-rsvp-and-reminder.md`](docs/survey/stories/invite-page-guest-survey-answers-rsvp-and-reminder.md)
+- [`docs/survey/stories/survey-results-by-time-slot-and-lock-final-time-an.md`](docs/survey/stories/survey-results-by-time-slot-and-lock-final-time-an.md)
 
 ## Getting started
 
