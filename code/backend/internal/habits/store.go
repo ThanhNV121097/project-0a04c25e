@@ -36,11 +36,12 @@ WHERE o.meetup IN (` + scopeSQL + `)
 GROUP BY o.item, mi.name`
 
 	debts = `
-SELECT p.member, min(COALESCE(mem.name, p.name)), sum(p.amount)::bigint
+SELECT p.member, min(COALESCE(mem.name, p.name)),
+       COALESCE(sum(p.amount) FILTER (WHERE p.status = 'unpaid' AND (m.organizer = $1 OR m.paid_by = $1)), 0)::bigint
 FROM payments p
 JOIN meetups m ON m.id = p.meetup
 LEFT JOIN members mem ON mem.id = p.member
-WHERE p.status = 'unpaid' AND (m.organizer = $1 OR m.paid_by = $1)
+WHERE p.meetup IN (` + scopeSQL + `)
 GROUP BY p.member, CASE WHEN p.member IS NULL THEN lower(p.name) END`
 
 	historyCount = `SELECT count(*) FROM meetups m WHERE m.id IN (` + scopeSQL + `)`
