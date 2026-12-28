@@ -2,47 +2,82 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { T } from "../editable";
 import { signIn } from "../lib/session";
+import { signUpRequest, AUTH_LIMITS, type AuthFailure } from "../lib/auth";
 import { usePageMeta } from "../seo";
-import { MAX_LENGTH, focusFirstInvalid } from "../lib/forms";
+import { focusFirstInvalid } from "../lib/forms";
 import AuthFrame from "../components/AuthFrame";
 import Icon from "../components/Icon";
 import { BTN, FIELD, LABEL } from "../lib/tone";
 
-/** Create an organizer account. Mock: it signs the visitor in and opens the overview. */
+type SignUpError = AuthFailure | "name" | "email";
+
+/** Create an organizer account. The role is never asked for: the server makes every sign-up an Organizer. */
 export default function SignUp() {
   usePageMeta("pages.signUp.title", "pages.signUp.description");
   const navigate = useNavigate();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<SignUpError | "">("");
+  const [busy, setBusy] = useState(false);
 
-  const submit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!e.currentTarget.checkValidity()) {
-      focusFirstInvalid(e.currentTarget);
-      return;
-    }
-    signIn(email, name, "organizer");
-    navigate("/");
+  // Typing is not capped at the limit, so a longer value reaches here and is named, not silently cut.
+  const tooLong = (): "name" | "email" | "" => {
+    if (name.trim().length > AUTH_LIMITS.name) return "name";
+    return email.trim().length > AUTH_LIMITS.email ? "email" : "";
   };
 
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    if (!form.checkValidity()) {
+      focusFirstInvalid(form);
+      return;
+    }
+    const long = tooLong();
+    if (long) {
+      setError(long);
+      form.querySelector<HTMLElement>(`#${long}`)?.focus();
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const result = await signUpRequest({ name, email, password });
+      if (!result.ok) {
+        setError(result.error);
+        form.querySelector<HTMLElement>(result.error === "taken" ? "#email" : "#name")?.focus();
+        return;
+      }
+      signIn(result.account.email, result.account.name, result.account.role);
+      navigate("/");
+    } catch {
+      setError("generic");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const described = error ? "auth-error" : undefined;
   return (
     <AuthFrame page="signUp">
       <T k="pages.signUp.title" as="h2" className="text-h2 font-bold text-ink" />
       <form onSubmit={submit} className="mt-6 space-y-4">
         <div>
           <label htmlFor="name" className={LABEL}><T k="pages.signUp.name" /></label>
-          <input id="name" required autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={MAX_LENGTH.name} className={FIELD} />
+          <input id="name" required autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} aria-invalid={error === "name" || undefined} aria-describedby={error === "name" ? described : undefined} className={FIELD} />
         </div>
         <div>
           <label htmlFor="email" className={LABEL}><T k="pages.signUp.email" /></label>
-          <input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={MAX_LENGTH.email} className={FIELD} />
+          <input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={error === "email" || error === "taken" || undefined} aria-describedby={error === "email" || error === "taken" ? described : undefined} className={FIELD} />
         </div>
         <div>
           <label htmlFor="password" className={LABEL}><T k="pages.signUp.password" /></label>
-          <input id="password" type="password" required minLength={8} autoComplete="new-password" maxLength={MAX_LENGTH.text} className={FIELD} />
+          <input id="password" type="password" required minLength={8} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} maxLength={AUTH_LIMITS.password} className={FIELD} />
           <T k="pages.signUp.hint" as="p" className="mt-1 text-caption text-ink-soft" />
         </div>
-        <button type="submit" data-testid="sign-up" className={`${BTN} w-full`}><Icon name="login" size={16} /><T k="pages.signUp.submit" /></button>
+        {error && <p id="auth-error" role="alert" className="text-body font-semibold text-danger-text"><T k={`pages.signUp.errors.${error}`} /></p>}
+        <button type="submit" disabled={busy} data-testid="sign-up" className={`${BTN} w-full`}><Icon name="login" size={16} /><T k="pages.signUp.submit" /></button>
       </form>
       <hr className="my-6 border-line" />
       <p className="text-body"><T k="pages.signUp.have" /> <Link to="/sign-in" className="inline-flex items-center gap-1 font-semibold text-accent-text hover:underline"><Icon name="login" size={14} /><T k="pages.signUp.signIn" /></Link></p>
