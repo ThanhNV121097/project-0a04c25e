@@ -237,6 +237,13 @@ Traces: SC-29 (HAB-001 AC-2; Failure: upstream)
 **Then**: The four figures read `—`, the "Meetup history" table shows its loading state and then no rows, and no error screen is shown.
 Check: interact_page
 
+**Scenario**: The rendered history of a page beyond the last shows no rows
+Traces: SC-26 (HAB-004 boundary)
+**Given**: Member A is signed in and has 11 meetups (8 per page, so 2 pages).
+**When**: Member A opens `/habits?page=3` in the browser.
+**Then**: The table "Meetup history" shows no data rows, and the page shows no meetup name of A's meetups.
+Check: interact_page
+
 ## Not checked here
 
 - Stats endpoint and history endpoint responses (shape, 400 on unknown fields, paging parameters): these endpoints are defined at this story's technical design and are not in `docs/architecture/services.md` yet. Re-check the contract and add cases at that point. Reason: no contract to trace to.
