@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { T, useContent } from "../editable";
-import { saveRecord, useCollection } from "../data";
+import { useCollection } from "../data";
 import { usePageMeta } from "../seo";
 import AppShell from "../components/AppShell";
 import PageTitle from "../components/PageTitle";
@@ -11,10 +11,9 @@ import Icon, { type IconName } from "../components/Icon";
 import { MAX_LENGTH, focusFirstInvalid } from "../lib/forms";
 import { businessNow } from "../lib/format";
 import { shiftLocal } from "../lib/reminders";
-import { useViewer } from "../lib/app";
 import { useWords } from "../lib/words";
 import { STAGES, type Venue } from "../lib/meetup";
-import { mockInviteCode } from "../lib/mock/create-and-manage-meetups-meetups-and-invite-link";
+import { createMeetup, createVenue } from "../lib/create-and-manage-meetups-meetups-and-invite-link";
 import { BTN, BTN_OUTLINE, FIELD, FOCUS, LABEL } from "../lib/tone";
 
 interface Slot {
@@ -28,7 +27,6 @@ const NEXT_ICONS: IconName[] = ["share", "reports", "date", "wallet"];
 export default function MeetupNew() {
   usePageMeta("pages.meetupNew.title", "pages.meetupNew.description");
   const navigate = useNavigate();
-  const viewer = useViewer();
   const { items: venues } = useCollection<Venue>("venues", { pageSize: 50 });
   const w = useWords("pages.meetupNew");
   const a = useWords("app");
@@ -46,10 +44,15 @@ export default function MeetupNew() {
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   const addVenue = async () => {
     if (!venueName.trim()) return;
-    const saved = await saveRecord("venues", { id: "", name: venueName.trim(), area: venueArea.trim(), kind: "coffee", notes: "", _source: "owner" });
-    setPicked((p) => [...p, saved.id]);
-    setVenueName("");
-    setVenueArea("");
+    try {
+      const saved = await createVenue({ name: venueName.trim(), area: venueArea.trim() });
+      setPicked((p) => [...p, saved.id]);
+      setVenueName("");
+      setVenueArea("");
+      setError("");
+    } catch {
+      setError(w("errorFailed"));
+    }
   };
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
@@ -58,18 +61,14 @@ export default function MeetupNew() {
       focusFirstInvalid(e.currentTarget);
       return;
     }
-    const times = slots.filter((s) => s.day && s.time).map((s) => `${s.day}T${s.time}`).sort();
+    const times = [...new Set(slots.filter((s) => s.day && s.time).map((s) => `${s.day}T${s.time}`))].sort();
     if (times.length === 0) {
       setError(w("errorNoSlot"));
       return;
     }
     setError("");
     try {
-      const saved = await saveRecord("meetups", {
-        id: "", name: name.trim(), description: description.trim(), status: "surveying", organizer: viewer?.memberId ?? "m-linh",
-        venue_options: picked, slots: times, date: times[0].slice(0, 10), invite_code: mockInviteCode(), invited: 0, guests: 0,
-        orders_locked: false, bill_total: 0, bill_shipping: 0, bill_discount: 0, bill_tip: 0, split_mode: "by_order", paid_by: viewer?.memberId ?? "m-linh", _source: "owner",
-      });
+      const saved = await createMeetup({ name: name.trim(), description: description.trim(), slots: times, venue_options: picked });
       navigate(`/meetups/${saved.id}`);
     } catch {
       setError(w("errorFailed"));
