@@ -77,15 +77,13 @@ func run() error {
 	})
 	api := collections.New(pool, sessions)
 	organizing := meetups.New(pool, sessions, api)
-<<<<<<< refs/heads/feature/habits-meetup-history-and-basic-personal-stats-ui
-	habitFigures := habits.New(pool, func(r *http.Request) (string, error) {
-		who, err := accounts.Identify(r)
-		return who.MemberID, err
-=======
 	surveys := survey.New(pool, func(r *http.Request) (survey.Identity, error) {
 		who, err := accounts.Identify(r)
 		return survey.Identity{MemberID: who.MemberID, Role: who.Role}, err
->>>>>>> refs/heads/main
+	})
+	habitFigures := habits.New(pool, func(r *http.Request) (string, error) {
+		who, err := accounts.Identify(r)
+		return who.MemberID, err
 	})
 	answers := responses.New(pool, sessions, api)
 	invite := invites.New(pool, sessions)
