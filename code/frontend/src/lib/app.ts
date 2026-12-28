@@ -26,7 +26,8 @@ export function useViewer(): Viewer | null {
   const member = items[0];
   return {
     email,
-    name: session?.name ?? member?.name ?? "",
+    // The record wins over the session's copy, so a renamed profile shows in the top bar at once.
+    name: member?.name ?? session?.name ?? "",
     role: session?.role === "admin" ? "admin" : "organizer",
     memberId: member?.id ?? "m-linh",
     avatar: member?.avatar,
