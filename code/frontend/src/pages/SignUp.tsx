@@ -1,20 +1,19 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { T } from "../editable";
-import { signIn } from "../lib/session";
-import { signUpRequest, AUTH_LIMITS, type AuthFailure } from "../lib/auth";
+import { enterAs } from "../lib/session";
+import { signUpRequest, AUTH_LIMITS, type SignUpFailure } from "../lib/auth";
 import { usePageMeta } from "../seo";
 import { focusFirstInvalid } from "../lib/forms";
 import AuthFrame from "../components/AuthFrame";
 import Icon from "../components/Icon";
 import { BTN, FIELD, LABEL } from "../lib/tone";
 
-type SignUpError = AuthFailure | "name" | "email";
+type SignUpError = SignUpFailure;
 
 /** Create an organizer account. The role is never asked for: the server makes every sign-up an Organizer. */
 export default function SignUp() {
   usePageMeta("pages.signUp.title", "pages.signUp.description");
-  const navigate = useNavigate();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -49,8 +48,7 @@ export default function SignUp() {
         form.querySelector<HTMLElement>(result.error === "taken" ? "#email" : "#name")?.focus();
         return;
       }
-      signIn(result.account.email, result.account.name, result.account.role);
-      navigate("/");
+      enterAs(result.account);
     } catch {
       setError("generic");
     } finally {
