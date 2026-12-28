@@ -11,6 +11,8 @@ import { BTN, FIELD, LABEL } from "../lib/tone";
 
 type SignUpError = SignUpFailure;
 
+const MIN_PASSWORD = 8;
+
 /** Create an organizer account. The role is never asked for: the server makes every sign-up an Organizer. */
 export default function SignUp() {
   usePageMeta("pages.signUp.title", "pages.signUp.description");
@@ -19,6 +21,7 @@ export default function SignUp() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<SignUpError | "">("");
   const [busy, setBusy] = useState(false);
+  const [short, setShort] = useState(false);
 
   // Typing is not capped at the limit, so a longer value reaches here and is named, not silently cut.
   const tooLong = (): "name" | "email" | "" => {
@@ -31,6 +34,12 @@ export default function SignUp() {
     const form = e.currentTarget;
     if (!form.checkValidity()) {
       focusFirstInvalid(form);
+      return;
+    }
+    // minLength only judges what a person typed, so a value set another way is checked here too.
+    if (password.length < MIN_PASSWORD) {
+      setShort(true);
+      form.querySelector<HTMLElement>("#password")?.focus();
       return;
     }
     const long = tooLong();
@@ -71,7 +80,7 @@ export default function SignUp() {
         </div>
         <div>
           <label htmlFor="password" className={LABEL}><T k="pages.signUp.password" /></label>
-          <input id="password" type="password" required minLength={8} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} maxLength={AUTH_LIMITS.password} className={FIELD} />
+          <input id="password" type="password" required minLength={8} autoComplete="new-password" value={password} onChange={(e) => { setPassword(e.target.value); setShort(false); }} maxLength={AUTH_LIMITS.password} aria-invalid={short || undefined} className={FIELD} />
           <T k="pages.signUp.hint" as="p" className="mt-1 text-caption text-ink-soft" />
         </div>
         {error && <p id="auth-error" role="alert" className="text-body font-semibold text-danger-text"><T k={`pages.signUp.errors.${error}`} /></p>}
