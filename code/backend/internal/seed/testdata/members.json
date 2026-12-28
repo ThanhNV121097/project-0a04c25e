@@ -1,0 +1,12 @@
+[
+  {"id": "m-linh", "name": "Linh Nguyen", "email": "linh.nguyen@example.com", "avatar": "/images/avatar-linh.webp", "reminder_channel": "zalo", "joined": "2026-01-05", "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "m-an", "name": "An Pham", "email": "an.pham@example.com", "reminder_channel": "email", "joined": "2026-01-10", "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "m-bao", "name": "Bao Le", "email": "bao.le@example.com", "reminder_channel": "zalo", "joined": "2026-01-10", "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "m-chi", "name": "Chi Vo", "email": "chi.vo@example.com", "reminder_channel": "email", "joined": "2026-02-07", "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "m-duy", "name": "Duy Hoang", "email": "duy.hoang@example.com", "reminder_channel": "zalo", "joined": "2026-03-14", "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "m-hana", "name": "Hana Dang", "email": "hana.dang@example.com", "reminder_channel": "email", "joined": "2026-04-11", "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "m-khoa", "name": "Khoa Bui", "email": "khoa.bui@example.com", "reminder_channel": "zalo", "joined": "2026-06-13", "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "m-mai", "name": "Mai Ngo", "email": "mai.ngo@example.com", "reminder_channel": "email", "joined": "2026-07-11", "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "m-nam", "name": "Nam Do", "email": "nam.do@example.com", "reminder_channel": "email", "joined": "2026-09-12", "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "m-minh", "name": "Minh Tran", "email": "admin@example.com", "reminder_channel": "email", "joined": "2026-01-01", "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"}
+]
