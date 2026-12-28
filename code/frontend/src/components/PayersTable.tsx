@@ -15,12 +15,13 @@ function Share({ person, amount, editable, value, onChange }: { person: BillPers
   return <input aria-label={person.name} inputMode="numeric" value={value} onChange={(e) => onChange(e.target.value)} className={`${FIELD} w-32 text-right tabular-nums`} />;
 }
 
-function Row({ person, payer, amount, paid, hasRow, mode, canEdit, custom, onCustom, onMark, onShow }: {
+function Row({ person, payer, amount, paid, hasRow, canShow, mode, canEdit, custom, onCustom, onMark, onShow }: {
   person: BillPerson;
   payer: boolean;
   amount: number;
   paid: boolean;
   hasRow: boolean;
+  canShow: boolean;
   mode: SplitMode;
   canEdit: boolean;
   custom: string;
@@ -49,7 +50,7 @@ function Row({ person, payer, amount, paid, hasRow, mode, canEdit, custom, onCus
       </td>
       <td className="w-full sm:table-cell sm:w-auto sm:px-5 sm:py-3 sm:text-right">
         <span className="inline-flex flex-wrap gap-2 sm:flex-nowrap sm:justify-end">
-          <button type="button" onClick={onShow} className={BTN_OUTLINE}><Icon name="qr" size={16} /><T k="pages.bill.who.qr" /></button>
+          <button type="button" onClick={onShow} disabled={!canShow} className={BTN_OUTLINE}><Icon name="qr" size={16} /><T k="pages.bill.who.qr" /></button>
           {canEdit && !payer && (
             <button type="button" onClick={onMark} disabled={!hasRow} data-testid={`mark-paid-${person.id}`} className={paid ? BTN_OUTLINE : BTN}>
               <Icon name="check" size={16} /><T k={paid ? "pages.bill.who.unmark" : "pages.bill.who.mark"} />
@@ -90,7 +91,7 @@ export default function PayersTable({ people, shares, payer, mode, canEdit, cust
         </thead>
         <tbody className="block divide-y divide-line sm:table-row-group">
           {people.map((p) => (
-            <Row key={p.id} person={p} payer={p.id === payer} amount={shares[p.id] ?? 0} paid={isPaid(p.id)} hasRow={hasRow(p.id)} mode={mode} canEdit={canEdit}
+            <Row key={p.id} person={p} payer={p.id === payer} amount={shares[p.id] ?? 0} paid={isPaid(p.id)} hasRow={hasRow(p.id)} canShow={hasRow(p.id) && p.id !== payer} mode={mode} canEdit={canEdit}
               custom={custom[p.id] ?? ""} onCustom={(v) => onCustom(p.id, String(digits(v)))} onMark={() => onMark(p.id, !isPaid(p.id))} onShow={() => onShow(p.id)} />
           ))}
         </tbody>
