@@ -21,6 +21,7 @@ import (
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/collections"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/members"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/migrate"
+	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/overview"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/seed"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/migrations"
 )
@@ -69,9 +70,17 @@ func run() error {
 		who, err := accounts.Identify(r)
 		return collections.Caller{MemberID: who.MemberID, Role: who.Role}, err
 	}))
+	figures := overview.New(pool, func(r *http.Request) (overview.Caller, error) {
+		who, err := accounts.Identify(r)
+		return overview.Caller{MemberID: who.MemberID, Role: who.Role}, err
+	})
 	srv := &http.Server{
-		Addr:    ":" + port(),
-		Handler: handler(pool.Ping, func(mux *http.ServeMux) { accounts.Register(mux); api.Register(mux) }, accounts.Guard),
+		Addr: ":" + port(),
+		Handler: handler(pool.Ping, func(mux *http.ServeMux) {
+			accounts.Register(mux)
+			figures.Register(mux)
+			api.Register(mux)
+		}, accounts.Guard),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
