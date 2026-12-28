@@ -775,6 +775,7 @@
         "noAnswers": "Nobody has answered yet. Send the invite link to your group.",
         "title": "No answers yet"
       },
+      "error": "We could not load or save this just now. Your choices are kept. Try again in a moment.",
       "fig": {
         "answered": "Answers in",
         "answeredSub": "of {n} invited",
