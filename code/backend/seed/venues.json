@@ -1,0 +1,6 @@
+[
+  {"id": "v-hem-xanh", "name": "Hẽm Xanh Coffee", "area": "Bình Thạnh", "kind": "coffee", "notes": "Quiet upstairs room, good for groups of six to eight.", "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "v-tra-chieu", "name": "Trà Chiều 27", "area": "District 3", "kind": "tea", "notes": "Tea house with a long shared table.", "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "v-nha-rang", "name": "Nhà Rang", "area": "District 1", "kind": "coffee", "notes": "Small roastery, beans ground to order.", "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"},
+  {"id": "v-sen-tea", "name": "Sen Tea House", "area": "District 7", "kind": "tea", "notes": "Lotus-tea menu and a garden terrace.", "_source": "assumed", "updated_at": "2026-12-20T09:00:00+07:00"}
+]
