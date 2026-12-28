@@ -465,7 +465,7 @@ func TestAMemberChangesOnlyTheirOwnAnswer(t *testing.T) {
 	if code, _, _ := e.do(t, http.MethodPut, "/v1/responses/r-14-bao", map[string]any{"rsvp": "not_going"}, an...); code != http.StatusForbidden {
 		t.Errorf("another's answer: %d", code)
 	}
-	if code, out, _ := e.do(t, http.MethodPut, "/v1/responses/r-14-an", map[string]any{"rsvp": "going", "name": "Mallory"}, an...); code != http.StatusBadRequest || errField(out) != "name" {
+	if code, out, _ := e.do(t, http.MethodPut, "/v1/responses/r-14-an", map[string]any{"rsvp": "going", "meetup": "m-15"}, an...); code != http.StatusBadRequest || errField(out) != "meetup" {
 		t.Errorf("another field: %d %v", code, out)
 	}
 	if code, _, _ := e.do(t, http.MethodPut, "/v1/responses/r-14-an", map[string]any{"rsvp": "maybe"}, an...); code != http.StatusUnprocessableEntity {
