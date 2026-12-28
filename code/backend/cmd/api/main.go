@@ -21,6 +21,7 @@ import (
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/collections"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/members"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/migrate"
+	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/orders"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/seed"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/migrations"
 )
@@ -69,9 +70,13 @@ func run() error {
 		who, err := accounts.Identify(r)
 		return collections.Caller{MemberID: who.MemberID, Role: who.Role}, err
 	}))
+	drinks := orders.New(pool, func(r *http.Request) (orders.Caller, error) {
+		who, err := accounts.Identify(r)
+		return orders.Caller{MemberID: who.MemberID, Role: who.Role}, err
+	}, api)
 	srv := &http.Server{
 		Addr:    ":" + port(),
-		Handler: handler(pool.Ping, func(mux *http.ServeMux) { accounts.Register(mux); api.Register(mux) }, accounts.Guard),
+		Handler: handler(pool.Ping, func(mux *http.ServeMux) { accounts.Register(mux); api.Register(mux); drinks.Register(mux) }, accounts.Guard),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
