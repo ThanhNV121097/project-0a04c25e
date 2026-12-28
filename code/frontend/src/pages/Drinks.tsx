@@ -13,9 +13,9 @@ import Icon from "../components/Icon";
 import { useFocusMeetup, useViewer } from "../lib/app";
 import { formatPrice } from "../lib/format";
 import { useWords } from "../lib/words";
-import { fill, indexById, orderTotal, type Meetup, type MenuItem, type Order, type Response } from "../lib/meetup";
+import { fill, type Meetup, type MenuItem } from "../lib/meetup";
 import { BTN } from "../lib/tone";
-import { lockOrders } from "../lib/mock/drink-orders-pick-drinks-own-order-edit-totals-and";
+import { lockOrders, useOrderSummary } from "../lib/drink-orders";
 
 /** Drinks: pick yours, see what everyone ordered by person and by item, and lock the orders. */
 export default function Drinks() {
@@ -28,7 +28,7 @@ export default function Drinks() {
   const lock = async () => {
     if (!meetup || !viewer) return;
     try {
-      await lockOrders(meetup.id, viewer.memberId);
+      await lockOrders(meetup.id);
       setFailed(false);
     } catch {
       setFailed(true);
@@ -58,12 +58,11 @@ function DrinksBody({ meetup }: { meetup: Meetup }) {
   const viewer = useViewer();
   const w = useWords("pages.drinks");
   const { items: menu } = useCollection<MenuItem>("menu_items", { where: { venue: meetup.venue ?? "-" }, pageSize: 100 });
-  const { items: orders } = useCollection<Order>("orders", { where: { meetup: meetup.id }, pageSize: 200 });
-  const { items: responses } = useCollection<Response>("responses", { where: { meetup: meetup.id }, pageSize: 100 });
-  const going = responses.filter((r) => r.rsvp === "going");
-  const ordered = new Set(orders.map((o) => o.member || o.name));
-  const waiting = going.filter((r) => !ordered.has(r.member || r.name));
-  const done = going.length - waiting.length;
+  // The server counts who is Going and who has ordered: a Member cannot read other people's answers.
+  const { summary } = useOrderSummary(meetup.id);
+  const waiting = summary?.still_to_order ?? [];
+  const going = summary?.going ?? 0;
+  const done = summary?.people_ordered ?? 0;
 
   if (!meetup.venue) {
     return <section><ChartCard title={<T k="pages.drinks.noVenue.title" />}><p className="max-w-[60ch] text-body"><T k="pages.drinks.noVenue.line" /></p></ChartCard></section>;
@@ -73,17 +72,17 @@ function DrinksBody({ meetup }: { meetup: Meetup }) {
       {meetup.orders_locked && <LockedLine />}
       {!meetup.orders_locked && meetup.organizer === viewer?.memberId && <T k="pages.drinks.lockHint" as="p" className="mb-6 max-w-[60ch] text-caption text-ink-soft" />}
       <section className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4" aria-label={w("figures")}>
-        <FigureCard label={<T k="pages.drinks.fig.count" />} tone="accent" icon="coffee" count>{orders.reduce((s, o) => s + (o.qty || 1), 0)}</FigureCard>
-        <FigureCard label={<T k="pages.drinks.fig.total" />} tone="success" icon="wallet">{formatPrice(orderTotal(orders, indexById(menu)))}</FigureCard>
-        <FigureCard label={<T k="pages.drinks.fig.people" />} tone="info" icon="people" bar={going.length ? (100 * done) / going.length : 0}>{done} / {going.length}</FigureCard>
+        <FigureCard label={<T k="pages.drinks.fig.count" />} tone="accent" icon="coffee" count>{summary?.drinks_ordered ?? 0}</FigureCard>
+        <FigureCard label={<T k="pages.drinks.fig.total" />} tone="success" icon="wallet">{formatPrice(summary?.order_total ?? 0)}</FigureCard>
+        <FigureCard label={<T k="pages.drinks.fig.people" />} tone="info" icon="people" bar={going ? (100 * done) / going : 0}>{done} / {going}</FigureCard>
         <FigureCard label={<T k="pages.drinks.fig.waiting" />} tone="warning" icon="hours" sub={waiting.length ? waiting.map((r) => r.name).join(", ") : w("fig.nobody")} count>{waiting.length}</FigureCard>
       </section>
       <section className="mt-6">
         {viewer && <DrinkPicker meetup={meetup} menu={menu} who={{ member: viewer.memberId, name: viewer.name }} />}
       </section>
       <section className="mt-6">
-        <OrderTotals meetup={meetup} menu={menu} orders={orders} isOrganizer={meetup.organizer === viewer?.memberId} />
-        <p className="mt-3 text-caption text-ink-soft">{fill(w("rule"), { n: orders.length })}</p>
+        <OrderTotals meetup={meetup} menu={menu} summary={summary} isOrganizer={meetup.organizer === viewer?.memberId} />
+        <p className="mt-3 text-caption text-ink-soft">{fill(w("rule"), { n: summary?.lines ?? 0 })}</p>
       </section>
     </>
   );
