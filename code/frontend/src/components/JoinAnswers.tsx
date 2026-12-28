@@ -4,7 +4,7 @@ import ChartCard from "./ChartCard";
 import Select from "./Select";
 import CopyButton from "./CopyButton";
 import Icon from "./Icon";
-import { MAX_LENGTH, focusFirstInvalid } from "../lib/forms";
+import { focusFirstInvalid } from "../lib/forms";
 import { formatDate, formatPrice, formatTime } from "../lib/format";
 import { useWords } from "../lib/words";
 import { createAnswer, tokenFor, updateAnswer, type AnswerBody } from "../lib/guest";
@@ -12,6 +12,7 @@ import type { Meetup, Response } from "../lib/meetup";
 import { BTN, FIELD, FOCUS, LABEL } from "../lib/tone";
 
 const BUDGETS = [40000, 50000, 60000];
+const NAME_MAX = 80;
 
 interface Draft {
   name: string;
@@ -145,7 +146,7 @@ export default function JoinAnswers({ meetup, response, onSaved }: { meetup: Mee
       <form onSubmit={submit} className="space-y-5">
         <div>
           <label htmlFor="guest-name" className={LABEL}><T k="app.join.name" /></label>
-          <input id="guest-name" required value={draft.name} onChange={(e) => set("name", e.target.value)} maxLength={MAX_LENGTH.name} autoComplete="given-name" className={FIELD} />
+          <input id="guest-name" required value={draft.name} onChange={(e) => set("name", e.target.value)} maxLength={NAME_MAX} autoComplete="given-name" className={FIELD} />
         </div>
         <fieldset>
           <legend className={LABEL}><T k="app.join.coming" /></legend>
