@@ -14,7 +14,7 @@ import SurveyPreferences from "../components/SurveyPreferences";
 import { useFocusMeetup, useViewer } from "../lib/app";
 import { useWords } from "../lib/words";
 import { indexById, type Meetup, type Venue } from "../lib/meetup";
-import { lockMeetup, useSurveyResults } from "../lib/survey-results";
+import { lockMeetup, useSurveyResults, type SurveyResults } from "../lib/survey-results";
 import { BTN } from "../lib/tone";
 
 /** The organizer's reading of the survey: who is free when, where and for how much, and the button that locks the time and café. */
@@ -53,12 +53,21 @@ function NoAnswers({ meetup }: { meetup: Meetup }) {
 
 function SurveyBody({ meetup }: { meetup: Meetup }) {
   const { status, results, reload } = useSurveyResults(meetup.id);
+  if (status === "loading") return null;
+  // A meetup the person reads but does not organise answers 403, one they cannot read 404: both are "nothing to read".
+  if (status === "forbidden" || status === "missing") return <NoMeetup />;
+  if (!results) return <LoadFailed />;
+  if (results.responses === 0) return <NoAnswers meetup={meetup} />;
+  return <SurveyReady meetup={meetup} results={results} reload={reload} />;
+}
+
+function SurveyReady({ meetup, results, reload }: { meetup: Meetup; results: SurveyResults; reload: () => void }) {
   const { items: venues } = useCollection<Venue>("venues", { pageSize: 50 });
   const viewer = useViewer();
   const [slot, setSlot] = useState(meetup.chosen_slot ?? "");
   const [venue, setVenue] = useState(meetup.venue ?? "");
   const [lockFailed, setLockFailed] = useState(false);
-  const best = results?.slots.find((s) => s.is_best_fit)?.slot;
+  const best = results.slots.find((s) => s.is_best_fit)?.slot;
   const venueBy = indexById(venues);
   const ids = (meetup.venue_options?.length ? meetup.venue_options : venues.map((v) => v.id)).filter((id) => venueBy[id]);
   const slotValue = slot || best || "";
@@ -73,12 +82,6 @@ function SurveyBody({ meetup }: { meetup: Meetup }) {
       setLockFailed(true);
     }
   };
-
-  if (status === "loading") return null;
-  // A meetup the person reads but does not organise answers 403, one they cannot read 404: both are "nothing to read".
-  if (status === "forbidden" || status === "missing") return <NoMeetup />;
-  if (!results) return <LoadFailed />;
-  if (results.responses === 0) return <NoAnswers meetup={meetup} />;
   return (
     <>
       {lockFailed && <LoadFailed />}
