@@ -102,27 +102,14 @@ func run() error {
 		surveys.Register(mux)
 		api.Register(mux)
 		organizing.Register(mux)
+		habitFigures.Register(mux)
 		answers.Register(mux)
 		invite.Register(mux)
 		drinks.Register(mux)
 	}
 	srv := &http.Server{
-<<<<<<< refs/heads/feature/overview-dashboard-and-admin-platform-figures-ui
 		Addr:              ":" + port(),
 		Handler:           handler(pool.Ping, routes, accounts.Guard),
-=======
-		Addr: ":" + port(),
-		Handler: handler(pool.Ping, func(mux *http.ServeMux) {
-			accounts.Register(mux)
-			surveys.Register(mux)
-			api.Register(mux)
-			organizing.Register(mux)
-			habitFigures.Register(mux)
-			answers.Register(mux)
-			invite.Register(mux)
-			drinks.Register(mux)
-		}, accounts.Guard),
->>>>>>> refs/heads/main
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
