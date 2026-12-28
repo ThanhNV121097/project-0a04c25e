@@ -20,7 +20,7 @@ export default function Habits() {
   const statsFailed = !statsLoading && stats === null;
   const { set } = t;
   // The default order is not in the address, so the hook's own toggle would drop the sort it is already on: choose the next order here.
-  const onSort = (field: string) => set("sort", sort === field ? `-${field}` : sort === `-${field}` ? field : field);
+  const onSort = (field: string) => set("sort", sort === field ? `-${field}` : field);
   return (
     <AppShell>
       <PageTitle k="pages.habits.title" testid="habits-title" />
