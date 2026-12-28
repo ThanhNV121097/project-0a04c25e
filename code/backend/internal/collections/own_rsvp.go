@@ -3,6 +3,7 @@ package collections
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"sort"
 
@@ -84,7 +85,7 @@ func (h *Handler) resolveInvite(ctx context.Context, body map[string]json.RawMes
 	}
 	err := h.Pool.QueryRow(ctx, `SELECT id FROM meetups WHERE invite_code = $1`, code).Scan(&meetup)
 	switch {
-	case err == pgx.ErrNoRows:
+	case errors.Is(err, pgx.ErrNoRows):
 		return refused("invite_code", "REF_NOT_FOUND", "No meetup has this invite code.")
 	case err != nil:
 		return apikit.Classify(err)
