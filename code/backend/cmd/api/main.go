@@ -76,15 +76,12 @@ func run() error {
 	})
 	api := collections.New(pool, sessions)
 	organizing := meetups.New(pool, sessions, api)
-<<<<<<< refs/heads/feature/survey-results-by-time-slot-and-lock-final-time-an-ui
 	surveys := survey.New(pool, func(r *http.Request) (survey.Identity, error) {
 		who, err := accounts.Identify(r)
 		return survey.Identity{MemberID: who.MemberID, Role: who.Role}, err
 	})
-=======
 	answers := responses.New(pool, sessions, api)
 	invite := invites.New(pool, sessions)
->>>>>>> refs/heads/main
 	drinks := orders.New(pool, func(r *http.Request) (orders.Caller, error) {
 		who, err := accounts.Identify(r)
 		return orders.Caller{MemberID: who.MemberID, Role: who.Role}, err
