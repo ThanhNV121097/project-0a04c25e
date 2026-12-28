@@ -15,18 +15,18 @@ func get(h http.Handler, target string) *httptest.ResponseRecorder {
 }
 
 func TestHealthzFollowsTheDatabase(t *testing.T) {
-	up := handler(func(context.Context) error { return nil })
+	up := handler(func(context.Context) error { return nil }, nil, nil)
 	if rec := get(up, "/healthz"); rec.Code != http.StatusOK {
 		t.Fatalf("healthy database: got %d", rec.Code)
 	}
-	down := handler(func(context.Context) error { return errors.New("down") })
+	down := handler(func(context.Context) error { return errors.New("down") }, nil, nil)
 	if rec := get(down, "/healthz"); rec.Code != http.StatusServiceUnavailable {
 		t.Fatalf("unreachable database: got %d", rec.Code)
 	}
 }
 
 func TestAClimbingPathIsNotFound(t *testing.T) {
-	h := handler(func(context.Context) error { return nil })
+	h := handler(func(context.Context) error { return nil }, nil, nil)
 	if rec := get(h, "/v1/files/..%2Fsecret"); rec.Code != http.StatusNotFound {
 		t.Fatalf("got %d", rec.Code)
 	}

@@ -8,7 +8,7 @@ import MobileMenu from "./MobileMenu";
 import SideNav from "./SideNav";
 import Avatar from "./Avatar";
 import AppFooter from "./AppFooter";
-import { signOut } from "../lib/session";
+import { signOut, useSessionStatus } from "../lib/session";
 import { useViewer } from "../lib/app";
 import { FOCUS } from "../lib/tone";
 
@@ -29,7 +29,9 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const bell = useContent<string>("app.bell");
   const signOutLabel = useContent<string>("app.signOut");
   const { total: unpaid } = useCollection("payments", { where: { status: "unpaid" }, pageSize: 1 });
+  const status = useSessionStatus();
   useEffect(() => { setOpen(false); }, [pathname]);
+  if (status === "loading") return null;
   if (!viewer) return <Navigate to="/sign-in" replace />;
 
   const search = (e: FormEvent) => {
