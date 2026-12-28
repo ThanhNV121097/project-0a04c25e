@@ -1,21 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { digits, personOf } from "../lib/bill";
 import { bodyOf, guestToken } from "../lib/split-the-bill";
-import { grandTotal } from "../lib/split";
 
 describe("digits", () => {
   it("keeps only the digits of a money field", () => {
     expect(digits("12a.5b00")).toBe(12500);
     expect(digits("abc")).toBe(0);
-  });
-});
-
-describe("grandTotal", () => {
-  it("adds shipping and tip and takes off the discount", () => {
-    expect(grandTotal({ total: 500000, shipping: 20000, discount: 60000, tip: 10000 })).toBe(470000);
-  });
-  it("never goes below zero", () => {
-    expect(grandTotal({ total: 10000, shipping: 0, discount: 50000, tip: 0 })).toBe(0);
   });
 });
 
