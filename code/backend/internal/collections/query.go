@@ -154,7 +154,7 @@ func buildPlan(c *Collection, q url.Values, admin bool) (*plan, *apikit.Error) {
 			n := arg(w)
 			var ors []string
 			for _, f := range searchIn {
-				ors = append(ors, "strpos(unaccent(lower(coalesce("+quote(f.Key)+", ''))), unaccent(lower("+n+"))) > 0")
+				ors = append(ors, "strpos(lower(unaccent(coalesce("+quote(f.Key)+", ''))), lower(unaccent("+n+"))) > 0")
 			}
 			if len(ors) > 0 {
 				conds = append(conds, "("+strings.Join(ors, " OR ")+")")
