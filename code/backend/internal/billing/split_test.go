@@ -127,7 +127,7 @@ func TestVietQR(t *testing.T) {
 			t.Fatalf("payload %q lacks %q", p, want)
 		}
 	}
-	if body := p[:len(p)-4]; !strings.HasSuffix(p, strings.ToUpper(strings.TrimLeft(crcHex(body), " "))) {
+	if !strings.HasSuffix(p, crcHex(p[:len(p)-4])) {
 		t.Fatalf("the payload does not end with its own checksum: %q", p)
 	}
 	if !strings.HasPrefix(payload("970436", "1", 0, ""), "000201010211") {
