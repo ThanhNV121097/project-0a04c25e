@@ -72,6 +72,13 @@ function dropNulls<T>(value: T): T {
   return value;
 }
 
+/** A non-2xx answer: the server's own words and its status. */
+class ApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
 /** A request to the API; a non-2xx answer throws the server's own words. */
 async function request<T>(method: string, path: string, code: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
@@ -87,7 +94,7 @@ async function request<T>(method: string, path: string, code: string, body?: unk
   const data = (await res.json().catch(() => null)) as T | { error?: { message?: string } } | null;
   if (!res.ok) {
     const message = (data as { error?: { message?: string } } | null)?.error?.message;
-    throw new Error(message || "The server could not be reached.");
+    throw new ApiError(message || "The server could not be reached.", res.status);
   }
   return dropNulls(data) as T;
 }
@@ -113,12 +120,11 @@ export function useInvite(code: string) {
         if (linked && invite.me.response) rememberToken(code, linked);
         setState({ status: "ready", invite });
       })
-      .catch(async (err: unknown) => {
+      .catch((err: unknown) => {
         if (!live) return;
-        // 404 is the one answer that means the link is not valid; the server says nothing else about it.
-        const missing = await notFound(code);
+        // 404 is the one answer that means the link is not valid; anything else is a failure to load.
+        const missing = err instanceof ApiError && err.status === 404;
         setState((s) => (missing ? { status: "missing" } : s.invite ? s : { status: "error" }));
-        void err;
       });
     return () => {
       live = false;
@@ -127,16 +133,6 @@ export function useInvite(code: string) {
 
   const reload = useCallback(() => setRound((n) => n + 1), []);
   return { ...state, response: state.invite?.me.response, reload };
-}
-
-/** Whether the invite read answers 404, asked only after a failure, to tell "not valid" from "could not load". */
-async function notFound(code: string): Promise<boolean> {
-  try {
-    const res = await fetch(`${apiBase}/v1/invites/${encodeURIComponent(code)}`, { credentials: "include", headers: { Accept: "application/json" } });
-    return res.status === 404;
-  } catch {
-    return false;
-  }
 }
 
 /** A Meetup of the shape the drink and calendar components take, built from the invite's public facts. */
