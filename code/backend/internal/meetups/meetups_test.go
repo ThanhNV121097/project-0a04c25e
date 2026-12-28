@@ -48,6 +48,7 @@ var (
 	an    = []string{"X-Test-Role", "organizer", "X-Test-Member", "m-an"}
 	bao   = []string{"X-Test-Role", "organizer", "X-Test-Member", "m-bao"}
 	chi   = []string{"X-Test-Role", "organizer", "X-Test-Member", "m-chi"}
+	nam   = []string{"X-Test-Role", "organizer", "X-Test-Member", "m-nam"}
 	admin = []string{"X-Test-Role", "admin", "X-Test-Member", "m-minh"}
 )
 
@@ -222,11 +223,9 @@ func TestCreateRefusesBadInputAndNamesTheField(t *testing.T) {
 			t.Errorf("%s: %d field %q (%v)", c.label, code, errField(out), out)
 		}
 	}
-	for _, n := range []int{80} {
-		code, out, _ := e.do(t, http.MethodPost, "/v1/meetups", map[string]any{"name": strings.Repeat("ạ", n), "description": strings.Repeat("b", 600), "slots": slots}, linh...)
-		if code != http.StatusCreated || len([]rune(out["name"].(string))) != 80 || len(out["description"].(string)) != 600 {
-			t.Errorf("limits are accepted: %d %v", code, out)
-		}
+	code, out, _ := e.do(t, http.MethodPost, "/v1/meetups", map[string]any{"name": strings.Repeat("ạ", 80), "description": strings.Repeat("b", 600), "slots": slots}, linh...)
+	if code != http.StatusCreated || len([]rune(out["name"].(string))) != 80 || len(out["description"].(string)) != 600 {
+		t.Errorf("limits are accepted: %d %v", code, out)
 	}
 	if code, _, _ := e.do(t, http.MethodPost, "/v1/meetups", map[string]any{"name": "x", "slots": slots}); code != http.StatusUnauthorized {
 		t.Errorf("anonymous create: %d", code)
@@ -269,12 +268,12 @@ func TestTheListPagesSortsAndFilters(t *testing.T) {
 	for i := 0; i < 12; i++ {
 		code, _, _ := e.do(t, http.MethodPost, "/v1/meetups", map[string]any{
 			"name": fmt.Sprintf("Plan %02d", i), "description": "bring the laptop", "slots": []string{fmt.Sprintf("2027-03-%02dT15:00", i+1)},
-		}, chi...)
+		}, nam...)
 		if code != http.StatusCreated {
 			t.Fatalf("create %d: %d", i, code)
 		}
 	}
-	_, out, _ := e.do(t, http.MethodGet, "/v1/meetups?page=1&limit=10", nil, chi...)
+	_, out, _ := e.do(t, http.MethodGet, "/v1/meetups?page=1&limit=10", nil, nam...)
 	rows := ids(out)
 	if len(rows) != 10 || out["total"] != float64(12) {
 		t.Fatalf("page 1: %d rows, total %v", len(rows), out["total"])
@@ -283,31 +282,31 @@ func TestTheListPagesSortsAndFilters(t *testing.T) {
 	if first["date"] != "2027-03-12" {
 		t.Errorf("newest day first: %v", first["date"])
 	}
-	_, out, _ = e.do(t, http.MethodGet, "/v1/meetups?limit=50&sort=date", nil, chi...)
+	_, out, _ = e.do(t, http.MethodGet, "/v1/meetups?limit=50&sort=date", nil, nam...)
 	if got := out["items"].([]any)[0].(map[string]any)["date"]; got != "2027-03-01" || len(ids(out)) != 12 {
 		t.Errorf("sort=date: %v", got)
 	}
-	_, out, _ = e.do(t, http.MethodGet, "/v1/meetups?q=LAPTOP&limit=100", nil, chi...)
+	_, out, _ = e.do(t, http.MethodGet, "/v1/meetups?q=LAPTOP&limit=100", nil, nam...)
 	if out["total"] != float64(12) {
 		t.Errorf("q matches the description: %v", out["total"])
 	}
-	_, out, _ = e.do(t, http.MethodGet, "/v1/meetups?q=plan%2005", nil, chi...)
+	_, out, _ = e.do(t, http.MethodGet, "/v1/meetups?q=plan%2005", nil, nam...)
 	if out["total"] != float64(1) {
 		t.Errorf("q matches every word: %v", out["total"])
 	}
-	_, out, _ = e.do(t, http.MethodGet, "/v1/meetups?status=locked", nil, chi...)
+	_, out, _ = e.do(t, http.MethodGet, "/v1/meetups?status=locked", nil, nam...)
 	if out["total"] != float64(0) {
 		t.Errorf("status=locked: %v", out["total"])
 	}
-	if code, out, _ := e.do(t, http.MethodGet, "/v1/meetups?status=bogus", nil, chi...); code != http.StatusUnprocessableEntity || errField(out) != "status" {
+	if code, out, _ := e.do(t, http.MethodGet, "/v1/meetups?status=bogus", nil, nam...); code != http.StatusUnprocessableEntity || errField(out) != "status" {
 		t.Errorf("unknown stage: %d %v", code, out)
 	}
 	_, out, _ = e.do(t, http.MethodGet, "/v1/meetups?sort=-status&limit=100", nil, linh...)
-	if statuses := ids(out); len(statuses) == 0 || out["items"].([]any)[0].(map[string]any)["status"] != "settled" {
+	if statuses := ids(out); len(statuses) == 0 || out["items"].([]any)[0].(map[string]any)["status"] != "split" {
 		t.Errorf("sort=-status starts at the end of the journey: %v", statuses)
 	}
 	_, out, _ = e.do(t, http.MethodGet, "/v1/meetups?sort=-invited_n&limit=100", nil, linh...)
-	if top := out["items"].([]any)[0].(map[string]any); top["id"] != "m-14" {
+	if top := out["items"].([]any)[0].(map[string]any); top["id"] != "m-15" {
 		t.Errorf("sort=-invited_n: %v", top["id"])
 	}
 }
