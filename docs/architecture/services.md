@@ -122,7 +122,7 @@ Input is validated at the **handler edge**: `apikit.Decode` (shape, types, unkno
 
 - A request field the contract does not define is rejected with **`400 MALFORMED_REQUEST`**, `details[0] = {field, code: "UNKNOWN_FIELD"}` — never accepted and ignored. This is `apikit.Decode`, and it applies to every typed endpoint in §3.
 - **Deviation, generic collection writes (DATA-004.4, AC-6/AC-7):** on `POST`/`PUT /v1/<collection>` a field the schema does not name is `422 VALIDATION_FAILED` with `details[0] = {field, code: "UNKNOWN_FIELD"}` naming it, because the SRS and its test cases say 422 for those routes.
-- **Defined but server-owned fields are accepted and discarded**, the one exception to "never ignored", because the frontend sends a loaded record back whole: `updated_at`, `paid_at` and `payments.amount` (readonly in `schema.json`); `orders.amount` (DRNK-002 AC-4 and DATA-005 AC-3 post a client price and read the server's); and `organizer` on `POST /v1/meetups` (MEET-001 AC-11 posts another member's id and reads the session's). Their values never reach a column.
+- **Defined but server-owned fields are accepted and discarded**, the one exception to "never ignored", because the frontend sends a loaded record back whole: `updated_at`, `paid_at` and `payments.amount` (readonly in `schema.json`); `orders.amount` (DRNK-002 AC-4 and DATA-005 AC-3 post a client price and read the server's); and `organizer` on `POST /v1/meetups` (MEET-001 AC-11 posts another member's id and reads the session's). Their values never reach a column. Also `shares` on `PUT /v1/meetups/{id}/bill` outside `custom` mode (BILL-002 AC-8).
 - Strings are trimmed; length is counted in Unicode code points; `max` as in `schema.json`. Arrays are capped (`slots` ≤ 20, `venue_options` ≤ 20, `free_slots` ≤ 20, `shares` ≤ 100).
 - Ids of different kinds are different shapes in different places (`{id}` of a meetup is never accepted where an order id is expected: the row is looked up in its own table, so a swap is 404).
 
@@ -276,7 +276,7 @@ A Guest has no access to the generic routes: guests use §3.10–3.16 with their
 
 Success `201` + `Location: /v1/meetups/{id}` → `Meetup`. The server sets `status = surveying`, `organizer` = caller, `date` = first slot's day, `invited = 0`, `guests = 0`, `orders_locked = false`, bill fields `0`, `split_mode = by_order`, `venue`, `chosen_slot`, `paid_by` null, and `invite_code`: 10 characters from a 32-letter alphabet drawn from `crypto/rand` (50 bits, ≥ 8 characters, unique — a collision retries up to 3 times, then `500`). A half-filled slot row is dropped by the frontend, not sent.
 
-Errors: `401`; `403` Anonymous can't reach it, a signed-in member always can — none; `422` (`name` `REQUIRED`/`TOO_LONG`, `description` `TOO_LONG`, `slots` `REQUIRED`/`TOO_MANY`/`INVALID_FORMAT`/`DUPLICATE`, `venue_options` `REF_NOT_FOUND`/`TOO_MANY`/`DUPLICATE`).
+Errors: `401` (no session); `422` (`name` `REQUIRED`/`TOO_LONG`, `description` `TOO_LONG`, `slots` `REQUIRED`/`TOO_MANY`/`INVALID_FORMAT`/`DUPLICATE`, `venue_options` `REF_NOT_FOUND`/`TOO_MANY`/`DUPLICATE`).
 
 **`PUT /v1/meetups/{id}`** — **Purpose** MEET-004.1: change a meetup. **Auth** the meetup's organizer, or Admin (all schema fields via the registry). **Body (organizer)**: any of `name`, `description`, `slots`, `venue_options` (same constraints). Success `200` `Meetup`. When `slots` changes: only while `status = surveying`, no proposed slot a response has voted for may be removed (`409 STAGE_NOT_ALLOWED`), and `date` is recomputed to the first slot's day. Stage, lock fields, bill fields and `invited` are not in the body (`400 UNKNOWN_FIELD`).
 
@@ -316,9 +316,9 @@ Request `{ "slot": LocalDateTime, "venue": string }`, both required. Success `20
 
 ```json
 {
-  "meetup": { "id": "m-14", "name": "Friday coffee", "description": "", "status": "surveying",
-    "organizer_name": "Linh Nguyen", "slots": ["2026-12-30T15:00"], "chosen_slot": null,
-    "venue": null, "orders_locked": false },
+  "meetup": { "id": "m-14", "name": "Friday coffee", "description": "", "status": "locked",
+    "organizer_name": "Linh Nguyen", "slots": ["2026-12-30T15:00"], "chosen_slot": "2026-12-30T15:00",
+    "orders_locked": false },
   "venue": { "id": "v-3", "name": "Cà phê Muối", "area": "District 1" },
   "menu": [ { "id": "mi-1", "name": "Cà phê muối", "kind": "coffee", "price_m": 45000, "price_l": 52000 } ],
   "me": {
@@ -332,7 +332,7 @@ Request `{ "slot": LocalDateTime, "venue": string }`, both required. Success `20
 
 | Field | Type | Nullable | Description |
 |---|---|---|---|
-| `meetup` | object | no | Public facts only: no bill figures, no `invited`, no `invite_code`, no `organizer` id |
+| `meetup` | object | no | Public facts only (`id`, `name`, `description`, `status`, `organizer_name`, `slots`, `chosen_slot`, `orders_locked`): no bill figures, no `invited`, no `invite_code`, no `organizer` id |
 | `venue` | `{id,name,area}` | yes | Null until a café is locked |
 | `menu` | MenuItem[] | no | The locked café's menu in file order; `[]` while no café is locked or the menu is empty |
 | `me.response` | `Response` | yes | The caller's own answer (a Guest by token, a Member by `member` = themself); null when none. Includes the caller's own `reminder_contact`. |
