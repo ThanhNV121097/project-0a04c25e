@@ -97,6 +97,8 @@ export interface Order extends Row {
   ice: string;
   note: string;
   qty: number;
+  /** What the server priced the line at, from the menu at the time. */
+  amount?: number;
 }
 
 export interface Payment extends Row {
