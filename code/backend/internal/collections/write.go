@@ -39,14 +39,20 @@ var discarded = map[string]bool{
 }
 
 // constraintFields names the field of a constraint whose name does not say it.
-var constraintFields = map[string]string{
-	"ck_responses_not_going_no_slots":     "free_slots",
-	"ck_payments_paid_at_matches_status":  "status",
-	"ck_meetups_bill_nonneg":              "bill_total",
-	"ck_meetups_counts_nonneg":            "invited",
-	"uq_responses_meetup_member":          "member",
-	"uq_payments_meetup_member":           "member",
-	"uq_payments_meetup_response":         "member",
+func constraintFields(name string) (string, bool) {
+	switch name {
+	case "ck_responses_not_going_no_slots":
+		return "free_slots", true
+	case "ck_payments_paid_at_matches_status":
+		return "status", true
+	case "ck_meetups_bill_nonneg":
+		return "bill_total", true
+	case "ck_meetups_counts_nonneg":
+		return "invited", true
+	case "uq_responses_meetup_member", "uq_payments_meetup_member", "uq_payments_meetup_response":
+		return "member", true
+	}
+	return "", false
 }
 
 func itoa(n int) string { return strconv.Itoa(n) }
@@ -187,8 +193,7 @@ func (f *Field) coerce(raw json.RawMessage, o op) (v any, skip bool, d *apikit.D
 		}
 		return n, false, nil
 	case Bool:
-		switch {
-		case isStr || (lit != "true" && lit != "false"):
+		if isStr || (lit != "true" && lit != "false") {
 			return nil, false, bad(f, "INVALID_TYPE", "Must be true or false.")
 		}
 		return lit == "true", false, nil
@@ -688,7 +693,7 @@ func mapDB(c *Collection, deleting bool, err error) error {
 
 // constraintField is the field a constraint named ck_/uq_/fk_<table>_<field>… guards.
 func constraintField(c *Collection, name string) string {
-	if f, ok := constraintFields[name]; ok {
+	if f, ok := constraintFields(name); ok {
 		return f
 	}
 	rest := name
