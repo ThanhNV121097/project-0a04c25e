@@ -65,6 +65,9 @@ func setup(t *testing.T) *env {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Kept in public: an extension made inside one test's schema goes with it, and the
+	// packages' tests share a database.
+	_, _ = root.Exec(ctx, `CREATE EXTENSION IF NOT EXISTS unaccent SCHEMA public`)
 	schema := fmt.Sprintf("t_%d", os.Getpid()) + strings.ToLower(strings.ReplaceAll(t.Name(), "/", "_"))
 	if len(schema) > 60 {
 		schema = schema[:60]
@@ -302,12 +305,23 @@ func TestTheListPagesSortsAndFilters(t *testing.T) {
 		t.Errorf("unknown stage: %d %v", code, out)
 	}
 	_, out, _ = e.do(t, http.MethodGet, "/v1/meetups?sort=-status&limit=100", nil, linh...)
-	if statuses := ids(out); len(statuses) == 0 || out["items"].([]any)[0].(map[string]any)["status"] != "split" {
-		t.Errorf("sort=-status starts at the end of the journey: %v", statuses)
+	rank := map[string]int{"surveying": 0, "locked": 1, "ordering": 2, "split": 3, "settled": 4}
+	prev := 5
+	for _, row := range out["items"].([]any) {
+		r := rank[row.(map[string]any)["status"].(string)]
+		if r > prev {
+			t.Fatalf("sort=-status is not in journey order: %v", ids(out))
+		}
+		prev = r
 	}
 	_, out, _ = e.do(t, http.MethodGet, "/v1/meetups?sort=-invited_n&limit=100", nil, linh...)
-	if top := out["items"].([]any)[0].(map[string]any); top["id"] != "m-15" {
-		t.Errorf("sort=-invited_n: %v", top["id"])
+	last := float64(1 << 30)
+	for _, row := range out["items"].([]any) {
+		n := row.(map[string]any)["counts"].(map[string]any)["invited_n"].(float64)
+		if n > last {
+			t.Fatalf("sort=-invited_n is not in order of N: %v", ids(out))
+		}
+		last = n
 	}
 }
 
@@ -340,11 +354,20 @@ func TestCountsFollowTheOneDefinitionOfInvited(t *testing.T) {
 
 func TestStageCountsCoverTheCallersMeetups(t *testing.T) {
 	e := setup(t)
+	_, before, _ := e.do(t, http.MethodGet, "/v1/meetup-stages", nil, an...)
 	create(t, e, "Another surveying", an)
 	code, out, _ := e.do(t, http.MethodGet, "/v1/meetup-stages", nil, an...)
 	counts, _ := out["counts"].(map[string]any)
-	if code != http.StatusOK || len(counts) != 5 || out["total"] != float64(4) || counts["surveying"] != float64(2) || counts["locked"] != float64(1) {
-		t.Errorf("stages: %d %v", code, out)
+	was, _ := before["counts"].(map[string]any)
+	if code != http.StatusOK || len(counts) != 5 || out["total"] != before["total"].(float64)+1 || counts["surveying"] != was["surveying"].(float64)+1 || counts["locked"] != was["locked"] {
+		t.Errorf("stages: %d %v after %v", code, out, before)
+	}
+	var sum float64
+	for _, v := range counts {
+		sum += v.(float64)
+	}
+	if sum != out["total"] {
+		t.Errorf("the stages add up to %v, not %v", sum, out["total"])
 	}
 	if code, _, _ := e.do(t, http.MethodGet, "/v1/meetup-stages", nil); code != http.StatusUnauthorized {
 		t.Errorf("anonymous stages: %d", code)
