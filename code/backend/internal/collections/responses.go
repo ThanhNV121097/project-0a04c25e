@@ -2,6 +2,7 @@ package collections
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/url"
 
@@ -45,7 +46,7 @@ func scopeResponses(p *plan, q url.Values, caller Caller) *apikit.Error {
 
 // visibleResponse says whether the caller may read one answer: an Admin any,
 // anyone else their own or one of a meetup they organise.
-func visibleResponse(ctx context.Context, q querier, id string, caller Caller) *apikit.Error {
+func visibleResponse(ctx context.Context, q querier, id string, caller Caller) error {
 	if !caller.signedIn() {
 		return apikit.Unauthenticated()
 	}
@@ -57,10 +58,10 @@ func visibleResponse(ctx context.Context, q querier, id string, caller Caller) *
 	if err == nil {
 		return nil
 	}
-	if err == pgx.ErrNoRows { //nolint:errorlint // pgx returns the sentinel itself
+	if errors.Is(err, pgx.ErrNoRows) {
 		return apikit.NotFound()
 	}
-	return apikit.E(http.StatusInternalServerError, apikit.CodeInternal, "Something went wrong.")
+	return err
 }
 
 // addContacts puts reminder_contact on the answers whose contact the caller may
