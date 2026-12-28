@@ -70,21 +70,12 @@ function JoinBody({ invite, code, reload }: { invite: Invite; code: string; relo
   };
   return (
     <div className="space-y-6">
-<<<<<<< refs/heads/feature/split-the-bill-payments-transfer-qr-and-mark-who-h-ui
-      <Banner meetup={meetup} organizer={members.find((m) => m.id === meetup.organizer)?.name ?? ""} venue={venues.find((v) => v.id === meetup.venue)} />
-      <section><ChartCard title={<T k="app.join.steps" />}><ProgressRows rows={stepRows(w, Boolean(response), ordered, Boolean(meetup.chosen_slot))} /></ChartCard></section>
-      <section><JoinAnswers meetup={meetup} response={response} onSaved={remember} /></section>
-      {response?.rsvp !== "not_going" && <section><Drinks meetup={meetup} response={response} menu={menu} /></section>}
-      <section><JoinCalendar key={response?.id ?? "none"} meetup={meetup} venue={venues.find((v) => v.id === meetup.venue)} response={response} /></section>
-      <section><JoinPay meetup={meetup} /></section>
-=======
       <Banner meetup={meetup} organizer={invite.meetup.organizer_name} venue={venue} />
       <section><ChartCard title={<T k="app.join.steps" />}><ProgressRows rows={stepRows(w, Boolean(response), invite.me.orders.length > 0, Boolean(meetup.chosen_slot))} /></ChartCard></section>
       <section><JoinAnswers meetup={meetup} response={response} onSaved={saved} /></section>
       {response?.rsvp !== "not_going" && <section><Drinks meetup={meetup} response={response} menu={invite.menu} /></section>}
       <section><JoinCalendar key={response?.id ?? "none"} meetup={meetup} venue={venue} response={response} /></section>
-      <section><JoinPay meetup={meetup} response={response} /></section>
->>>>>>> refs/heads/main
+      <section><JoinPay meetup={meetup} /></section>
     </div>
   );
 }
