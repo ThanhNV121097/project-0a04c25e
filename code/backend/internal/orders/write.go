@@ -25,7 +25,6 @@ const (
 	maxMenuPrice  = 9_999_999
 	maxMenuName   = 80
 	defaultKind   = "other"
-	memberKeyHead = "member:"
 )
 
 var (
@@ -172,33 +171,6 @@ type createIn struct {
 	lineIn
 	// Amount is defined and discarded: the price is the menu's, never the browser's.
 	Amount json.RawMessage `json:"amount"`
-}
-
-// UnmarshalJSON lets the embedded body's fields sit beside meetup and amount
-// while apikit.Decode still refuses any other key.
-func (c *createIn) UnmarshalJSON(b []byte) error {
-	var flat struct {
-		Meetup *string         `json:"meetup"`
-		Item   *string         `json:"item"`
-		Size   *string         `json:"size"`
-		Sugar  *string         `json:"sugar"`
-		Ice    *string         `json:"ice"`
-		Note   *string         `json:"note"`
-		Qty    *int            `json:"qty"`
-		Amount json.RawMessage `json:"amount"`
-	}
-	if err := decodeStrict(b, &flat); err != nil {
-		return err
-	}
-	c.Meetup, c.Amount = flat.Meetup, flat.Amount
-	c.lineIn = lineIn{Item: flat.Item, Size: flat.Size, Sugar: flat.Sugar, Ice: flat.Ice, Note: flat.Note, Qty: flat.Qty}
-	return nil
-}
-
-func decodeStrict(b []byte, v any) error {
-	dec := json.NewDecoder(strings.NewReader(string(b)))
-	dec.DisallowUnknownFields()
-	return dec.Decode(v)
 }
 
 func str(p *string, dflt string) string {
@@ -412,10 +384,6 @@ func (a actor) open(ctx context.Context, tx pgx.Tx, id string) (line, meetupRow,
 		return l, m, st, errDenied("You can only change your own drinks.")
 	}
 	return l, m, st, apikit.NotFound()
-}
-
-type updateIn struct {
-	lineIn
 }
 
 func (s *Service) update(w http.ResponseWriter, r *http.Request) {
