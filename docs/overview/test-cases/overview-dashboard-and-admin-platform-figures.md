@@ -73,7 +73,7 @@ Traces: SC-6 (OVER-001 AC-4)
 Check: render_url
 
 **Scenario**: Not paid yet lists the names of the people who have not paid
-**Given**: Organizer A's meetup has two unpaid payments, for members "Chi {{unique}}" and "Nam {{unique}}" — the names are set to exactly `Chi` and `Nam` in the test data, and the meetup has no other unpaid payments.
+**Given**: Organizer A's meetup has two unpaid payments, for members whose display names are exactly `Chi` and `Nam` (created with `set_db_state`), and no other unpaid payment.
 **When**: Organizer A opens `/`.
 **Then**: The "Not paid yet" figure reads `2` and its sub-line reads exactly `Chi, Nam`.
 Traces: SC-7 (OVER-001 AC-5)
