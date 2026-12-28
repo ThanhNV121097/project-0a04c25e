@@ -168,9 +168,16 @@ type lineIn struct {
 	Qty   *int    `json:"qty"`
 }
 
+// createIn is spelled out rather than embedding lineIn: encoding/json names an
+// embedded type in the field of a wrong-type error ("lineIn.qty").
 type createIn struct {
 	Meetup *string `json:"meetup"`
-	lineIn
+	Item   *string `json:"item"`
+	Size   *string `json:"size"`
+	Sugar  *string `json:"sugar"`
+	Ice    *string `json:"ice"`
+	Note   *string `json:"note"`
+	Qty    *int    `json:"qty"`
 	// Amount is defined and discarded: the price is the menu's, never the browser's.
 	Amount json.RawMessage `json:"amount"`
 }
