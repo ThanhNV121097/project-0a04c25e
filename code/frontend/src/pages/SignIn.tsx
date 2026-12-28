@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { T } from "../editable";
-import { signIn } from "../lib/session";
+import { enterAs } from "../lib/session";
 import { signInRequest, type AuthFailure } from "../lib/auth";
 import { usePageMeta } from "../seo";
 import { MAX_LENGTH, focusFirstInvalid } from "../lib/forms";
@@ -12,7 +12,6 @@ import { BTN, FIELD, LABEL } from "../lib/tone";
 /** Sign in with an email and password. One error for every refusal, so it never says which of the two was wrong. */
 export default function SignIn() {
   usePageMeta("pages.signIn.title", "pages.signIn.description");
-  const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<AuthFailure | "">("");
@@ -32,8 +31,7 @@ export default function SignIn() {
         setError(result.error);
         return;
       }
-      signIn(result.account.email, result.account.name, result.account.role);
-      navigate(result.account.role === "admin" ? "/admin" : "/");
+      enterAs(result.account);
     } catch {
       setError("generic");
     } finally {
