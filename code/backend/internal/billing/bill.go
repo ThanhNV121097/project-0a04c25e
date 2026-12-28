@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/apikit"
+	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/bizclock"
 )
 
 type personOut struct {
@@ -161,9 +162,21 @@ type billBody struct {
 	Shares       []shareIn `json:"shares"`
 }
 
+// saveBody repeats billBody's fields instead of embedding it: encoding/json
+// names a wrong-typed field of an embedded struct "billBody.bill_total".
 type saveBody struct {
-	billBody
-	ConfirmPaidChanges bool `json:"confirm_paid_changes"`
+	BillTotal          *int64    `json:"bill_total"`
+	BillShipping       *int64    `json:"bill_shipping"`
+	BillDiscount       *int64    `json:"bill_discount"`
+	BillTip            *int64    `json:"bill_tip"`
+	SplitMode          *string   `json:"split_mode"`
+	PaidBy             *string   `json:"paid_by"`
+	Shares             []shareIn `json:"shares"`
+	ConfirmPaidChanges bool      `json:"confirm_paid_changes"`
+}
+
+func (b saveBody) bill() billBody {
+	return billBody{BillTotal: b.BillTotal, BillShipping: b.BillShipping, BillDiscount: b.BillDiscount, BillTip: b.BillTip, SplitMode: b.SplitMode, PaidBy: b.PaidBy, Shares: b.Shares}
 }
 
 type draft struct {
@@ -393,6 +406,7 @@ func paidChanges(pl *plan, m meetupRow) []apikit.Detail {
 // apply stores the shares: the payer's row is paid at once, the previous
 // payer's row is unpaid, every other existing row keeps its mark and its time.
 func apply(ctx context.Context, q querier, m meetupRow, pl *plan) error {
+	now := bizclock.Now()
 	oldKey, newKey := "", "member:"+pl.Payer
 	if m.PaidBy != nil {
 		oldKey = "member:" + *m.PaidBy
@@ -410,8 +424,8 @@ func apply(ctx context.Context, q querier, m meetupRow, pl *plan) error {
 			}
 			if _, err := q.Exec(ctx, `
 UPDATE payments SET amount = $2, status = $3::text,
-    paid_at = CASE WHEN $3::text = 'paid' THEN COALESCE(paid_at, now()) END, updated_at = now()
-WHERE id = $1`, p.Pay.ID, share, status); err != nil {
+    paid_at = CASE WHEN $3::text = 'paid' THEN COALESCE(paid_at, $4::timestamptz) END, updated_at = $4::timestamptz
+WHERE id = $1`, p.Pay.ID, share, status, now); err != nil {
 				return err
 			}
 			continue
@@ -426,8 +440,8 @@ WHERE id = $1`, p.Pay.ID, share, status); err != nil {
 		}
 		if _, err := q.Exec(ctx, `
 INSERT INTO payments (position, meetup, member, response, name, amount, status, paid_at)
-SELECT COALESCE(MAX(position) + 1, 0), $1::text, $2::text, $3::text, $4::text, $5::bigint, $6::text, CASE WHEN $6::text = 'paid' THEN now() END FROM payments`,
-			m.ID, p.Member, response, p.Name, share, status); err != nil {
+SELECT COALESCE(MAX(position) + 1, 0), $1::text, $2::text, $3::text, $4::text, $5::bigint, $6::text, CASE WHEN $6::text = 'paid' THEN $7::timestamptz END FROM payments`,
+			m.ID, p.Member, response, p.Name, share, status, now); err != nil {
 			return err
 		}
 	}
@@ -472,7 +486,7 @@ func (s *Service) saveOf(ctx context.Context, id string, c Caller, body saveBody
 	if e := authorize(acc, true); e != nil {
 		return billOut{}, e
 	}
-	d, ds := body.check()
+	d, ds := body.bill().check()
 	if len(ds) == 0 && d.Bill.Grand() == 0 {
 		ds = append(ds, apikit.Detail{Field: "bill_total", Code: "OUT_OF_RANGE"})
 	}
@@ -494,8 +508,8 @@ func (s *Service) saveOf(ctx context.Context, id string, c Caller, body saveBody
 		return billOut{}, errors.New("billing: the shares do not add up to the grand total")
 	}
 	if _, err := tx.Exec(ctx, `
-UPDATE meetups SET bill_total = $2, bill_shipping = $3, bill_discount = $4, bill_tip = $5, split_mode = $6, paid_by = $7, updated_at = now()
-WHERE id = $1`, m.ID, d.Bill.Total, d.Bill.Shipping, d.Bill.Discount, d.Bill.Tip, d.Mode, d.Payer); err != nil {
+UPDATE meetups SET bill_total = $2, bill_shipping = $3, bill_discount = $4, bill_tip = $5, split_mode = $6, paid_by = $7, updated_at = $8::timestamptz
+WHERE id = $1`, m.ID, d.Bill.Total, d.Bill.Shipping, d.Bill.Discount, d.Bill.Tip, d.Mode, d.Payer, bizclock.Now()); err != nil {
 		return billOut{}, err
 	}
 	if err := apply(ctx, tx, m, pl); err != nil {
