@@ -18,6 +18,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/apikit"
+	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/billing"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/collections"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/members"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/migrate"
@@ -69,9 +70,13 @@ func run() error {
 		who, err := accounts.Identify(r)
 		return collections.Caller{MemberID: who.MemberID, Role: who.Role}, err
 	}))
+	bills := billing.New(pool, func(r *http.Request) (billing.Caller, error) {
+		who, err := accounts.Identify(r)
+		return billing.Caller{MemberID: who.MemberID, Role: who.Role}, err
+	}, accounts.BankOf)
 	srv := &http.Server{
 		Addr:    ":" + port(),
-		Handler: handler(pool.Ping, func(mux *http.ServeMux) { accounts.Register(mux); api.Register(mux) }, accounts.Guard),
+		Handler: handler(pool.Ping, func(mux *http.ServeMux) { accounts.Register(mux); api.Register(mux); bills.Register(mux) }, accounts.Guard),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
