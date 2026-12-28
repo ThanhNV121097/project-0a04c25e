@@ -561,7 +561,6 @@ func TestAVisitorAddsAnOrderOnTheServersTerms(t *testing.T) {
 	if code, _, _ := e.do(t, http.MethodPost, "/v1/responses", map[string]any{"meetup": "m-15", "name": "Khách"}); code != http.StatusUnauthorized {
 		t.Errorf("a visitor posting to the generic responses route: %d", code)
 	}
-	code := 0
 	order := map[string]any{"meetup": "m-14", "name": "Khách", "item": "mi-tc-1", "size": "L", "qty": 2, "amount": 1}
 	code, created, _ := e.do(t, http.MethodPost, "/v1/orders", order)
 	if code != http.StatusCreated || created["amount"] != float64(104000) || created["sugar"] != "50" {
