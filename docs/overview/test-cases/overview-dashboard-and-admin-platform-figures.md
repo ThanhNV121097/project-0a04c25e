@@ -93,6 +93,13 @@ Check: render_url
 Traces: SC-9 (OVER-001 AC-7)
 Check: fetch_url
 
+**Scenario**: Figures on the page exclude another organizer's meetups
+**Given**: The same data as the case above: Organizer A has one upcoming meetup; Organizer B has three upcoming meetups, one unpaid payment and a grand total of 900.000 ₫.
+**When**: Organizer A signs in through the page and opens `/`.
+**Then**: The "Upcoming meetups" figure reads exactly `1`, the "Total to split" figure does not read `900.000 ₫` or any value that includes it, and the "Not paid yet" list does not name Organizer B's payer.
+Traces: SC-9 (OVER-001 AC-7)
+Check: interact_page
+
 **Scenario**: A meetup dated today counts as upcoming in the Vietnam day
 **Given**: The business clock reads `2026-12-30T08:00:00+07:00`. Organizer A has one meetup dated 30/12/2026 that is not settled.
 **When**: Organizer A opens `/`.
