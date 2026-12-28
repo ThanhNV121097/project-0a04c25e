@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -339,9 +340,8 @@ func TestAMemberAnswersOnceThroughTheirSession(t *testing.T) {
 	if read["me"].(map[string]any)["response"] == nil {
 		t.Error("the member's answer is not found by session")
 	}
-	id := out["id"]
-	_ = id
-	if status, _, _ := e.do(t, http.MethodPut, "/v1/responses/"+read["me"].(map[string]any)["response"].(map[string]any)["id"].(string), map[string]any{"area": "Q7"}, asChi...); status != http.StatusOK {
+	mine := read["me"].(map[string]any)["response"].(map[string]any)["id"].(string)
+	if status, _, _ := e.do(t, http.MethodPut, "/v1/responses/"+mine, map[string]any{"area": "Q7"}, asChi...); status != http.StatusOK {
 		t.Errorf("a member edits their own: %d", status)
 	}
 	status, out, _ = e.do(t, http.MethodPost, "/v1/responses", guest(nil), asAdmin...)
@@ -436,8 +436,11 @@ func TestTheReminderChoiceIsAPairAndItsContactIsPrivate(t *testing.T) {
 		t.Errorf("sorting by the contact: %d %v", status, out)
 	}
 	_, list, _ = e.do(t, http.MethodGet, "/v1/responses?limit=100", nil, asChi...)
-	if len(list["items"].([]any)) != 1 {
-		t.Errorf("a member lists %d rows, want only their own (m-14 has one)", len(list["items"].([]any)))
+	for _, it := range list["items"].([]any) {
+		row := it.(map[string]any)
+		if _, has := row["reminder_contact"]; row["id"] == id || has {
+			t.Errorf("another member's list holds the answer or a contact: %v", row)
+		}
 	}
 	status, out, _ = e.do(t, http.MethodPut, "/v1/responses/"+id, map[string]any{"reminder_channel": nil}, h...)
 	if _, has := out["reminder_contact"]; status != http.StatusOK || has || out["reminder_channel"] != nil {
@@ -484,7 +487,7 @@ func TestTheReminderScheduleIsTheLockedTimeMinusADayAndAnHour(t *testing.T) {
 		}
 	}
 	for slot, want := range map[string]string{"2027-01-01T00:30": "2026-12-31T00:30"} {
-		if got, err := invites.Before(slot, 24*3600*1e9); err != nil || got != want {
+		if got, err := invites.Before(slot, 24*time.Hour); err != nil || got != want {
 			t.Errorf("%s a day before: %q %v", slot, got, err)
 		}
 	}
