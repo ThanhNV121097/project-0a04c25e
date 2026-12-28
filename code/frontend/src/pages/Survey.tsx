@@ -21,7 +21,7 @@ import { BTN } from "../lib/tone";
 /** The organizer's reading of the survey: who is free when, where and for how much, and the button that locks the time and café. */
 export default function Survey() {
   usePageMeta("pages.survey.title", "pages.survey.description");
-  const { meetup, meetups, choose } = useFocusMeetup(["surveying", "locked"]);
+  const { meetup, meetups, choose, error } = useFocusMeetup(["surveying", "locked"]);
   const w = useWords("pages.survey");
   const [params, setParams] = useSearchParams();
   const asked = params.has("m");
@@ -32,7 +32,7 @@ export default function Survey() {
       <PageTitle k="pages.survey.title" testid="survey-title">
         {meetup && <Select value={meetup.id} onChange={choose} aria-label={w("pick")} className="w-64 max-w-full" options={meetups.map((m) => ({ value: m.id, label: m.name }))} />}
       </PageTitle>
-      {meetup ? <SurveyBody key={meetup.id} meetup={meetup} onMissing={asked ? dropAsked : undefined} /> : <NoMeetup />}
+      {meetup ? <SurveyBody key={meetup.id} meetup={meetup} onMissing={asked ? dropAsked : undefined} /> : error ? <LoadFailed /> : <NoMeetup />}
     </AppShell>
   );
 }
