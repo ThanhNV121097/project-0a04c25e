@@ -5,7 +5,6 @@ import MeetupNew from "./pages/MeetupNew";
 import MeetupDetail from "./pages/MeetupDetail";
 import Survey from "./pages/Survey";
 import Drinks from "./pages/Drinks";
-import Bill from "./pages/Bill";
 import Account from "./pages/Account";
 import Join from "./pages/Join";
 import SignIn from "./pages/SignIn";
@@ -19,6 +18,7 @@ import { Motion } from "./motion";
 // Pages that carry the table kit (src/components/admin, src/components/ui) are loaded on demand,
 // so the script every visitor downloads first does not hold the management area.
 const Meetups = lazy(() => import("./pages/Meetups"));
+const Bill = lazy(() => import("./pages/Bill"));
 const Habits = lazy(() => import("./pages/Habits"));
 const Admin = lazy(() => import("./pages/Admin"));
 const AdminTable = lazy(() => import("./pages/AdminTable"));
