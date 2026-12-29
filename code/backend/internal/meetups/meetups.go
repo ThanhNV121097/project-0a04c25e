@@ -5,9 +5,12 @@
 package meetups
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
+	"encoding/json"
 	"errors"
+	"io"
 	"log/slog"
 	"mime"
 	"net/http"
@@ -232,6 +235,14 @@ func newCode() (string, error) {
 	return string(out), nil
 }
 
+// namesAnOrganizer says whether a create body carries a non-empty organizer.
+func namesAnOrganizer(raw []byte) bool {
+	var b struct {
+		Organizer *string `json:"organizer"`
+	}
+	return json.Unmarshal(raw, &b) == nil && b.Organizer != nil && strings.TrimSpace(*b.Organizer) != ""
+}
+
 func (s *Service) create(admin http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		caller, ok := s.caller(w, r)
@@ -239,8 +250,20 @@ func (s *Service) create(admin http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 		if caller.Role == "admin" {
-			admin(w, r)
-			return
+			// An Admin who names an organizer (the management area's form) is
+			// handed to the generic create, which takes it as given. One who does
+			// not (the New meetup form) organizes it: the form has no such field,
+			// and a refusal of "organizer: Required" asked for what it cannot send.
+			raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, apikit.MaxBody))
+			if err != nil {
+				apikit.Write(w, r, apikit.E(http.StatusBadRequest, apikit.CodeMalformed, "The request body could not be read."))
+				return
+			}
+			r.Body = io.NopCloser(bytes.NewReader(raw))
+			if namesAnOrganizer(raw) {
+				admin(w, r)
+				return
+			}
 		}
 		var in createBody
 		if e := readJSON(w, r, &in); e != nil {
