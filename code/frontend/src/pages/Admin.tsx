@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 import { T } from "../editable";
 import { usePageMeta } from "../seo";
-import AppShell from "../components/AppShell";
 import PageTitle from "../components/PageTitle";
 import PlatformFigures from "../components/PlatformFigures";
 import RequireRole from "../components/RequireRole";
@@ -21,13 +20,13 @@ function AdminBody() {
 export default function Admin() {
   usePageMeta("pages.admin.title", "pages.admin.description");
   return (
-    <AppShell>
+    <>
       <RequireRole roles={["admin"]} fallback={<AdminsOnly />}>
         <PageTitle k="pages.admin.title" testid="admin-title">
           <Link to="/admin/data/meetups" className={BTN}><Icon name="folder" size={16} /><T k="pages.admin.manage" /></Link>
         </PageTitle>
         <AdminBody />
       </RequireRole>
-    </AppShell>
+    </>
   );
 }
