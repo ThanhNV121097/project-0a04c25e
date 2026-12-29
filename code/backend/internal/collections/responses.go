@@ -23,6 +23,14 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) { h.update(w, r
 // them. A payment is who owes whom and how much: it is never a public list.
 func scopedToTheirPeople(name string) bool { return name == "responses" || name == "payments" }
 
+// needsSession names the reference lists that only signed-in pages read: the
+// cafés, their menus and the banks. A guest with an invite link is served by
+// the invite's own routes and never asks for these, so an address is not all
+// somebody needs to list them.
+func needsSession(name string) bool {
+	return name == "venues" || name == "menu_items" || name == "banks"
+}
+
 // ownsResponses is the condition that narrows a list of answers to the ones the
 // caller organises or gave themself, with the member id as parameter n.
 func ownsResponses(n string) string {
