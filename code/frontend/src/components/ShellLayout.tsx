@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { Outlet } from "react-router-dom";
 import AppShell from "./AppShell";
-import { Skeleton } from "./ui/skeleton";
 
 /**
  * The one layout route of every signed-in screen: the sidebar and the top bar
@@ -12,7 +11,7 @@ import { Skeleton } from "./ui/skeleton";
 export default function ShellLayout() {
   return (
     <AppShell>
-      <Suspense fallback={<Skeleton aria-busy="true" className="h-64 w-full" />}>
+      <Suspense fallback={<div aria-busy="true" className="h-64 w-full rounded bg-wash" />}>
         <Outlet />
       </Suspense>
     </AppShell>
