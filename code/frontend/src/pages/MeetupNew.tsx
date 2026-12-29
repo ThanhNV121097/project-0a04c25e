@@ -3,7 +3,6 @@ import { Link, useNavigate } from "react-router-dom";
 import { T, useContent } from "../editable";
 import { useCollection } from "../data";
 import { usePageMeta } from "../seo";
-import AppShell from "../components/AppShell";
 import PageTitle from "../components/PageTitle";
 import ChartCard from "../components/ChartCard";
 import ProgressRows from "../components/ProgressRows";
@@ -78,7 +77,7 @@ export default function MeetupNew() {
   const rows = STAGES.map((s) => ({ key: s.key, label: a(`stage.${s.key}`), value: s.pct, tone: s.tone }));
 
   return (
-    <AppShell>
+    <>
       <PageTitle k="pages.meetupNew.title" testid="new-title" />
       <section className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         <form onSubmit={submit} className="min-w-0 xl:col-span-8">
@@ -148,6 +147,6 @@ export default function MeetupNew() {
           </ChartCard>
         </div>
       </section>
-    </AppShell>
+    </>
   );
 }
