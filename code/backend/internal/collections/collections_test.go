@@ -192,7 +192,7 @@ func TestEveryCollectionIsSeededWithoutLoss(t *testing.T) {
 	e := setup(t)
 	for _, name := range []string{"banks", "meetups", "members", "menu_items", "orders", "payments", "responses", "venues"} {
 		target := "/v1/" + name + "?limit=100"
-		if name == "meetups" || name == "responses" { // read by their organizer and owner, or an Admin asking for all
+		if name == "meetups" || name == "responses" || name == "payments" { // read by their organizer and owner, or an Admin asking for all
 			target += "&scope=all"
 		}
 		code, out := list(t, e, target, asAdmin...)
@@ -218,7 +218,7 @@ func TestProductionSeedHoldsOnlyTheBanks(t *testing.T) {
 	e := setupWith(t, nil)
 	for _, name := range []string{"banks", "meetups", "members", "menu_items", "orders", "payments", "responses", "venues"} {
 		target := "/v1/" + name + "?limit=100"
-		if name == "meetups" || name == "responses" {
+		if name == "meetups" || name == "responses" || name == "payments" {
 			target += "&scope=all"
 		}
 		code, out := list(t, e, target, asAdmin...)
@@ -704,5 +704,30 @@ func TestSortWorksOnAnyField(t *testing.T) {
 	journey := map[string]int{"surveying": 0, "locked": 1, "ordering": 2, "split": 3, "settled": 4}
 	if !sort.SliceIsSorted(rows, func(i, j int) bool { return journey[rows[i]["status"].(string)] < journey[rows[j]["status"].(string)] }) {
 		t.Errorf("sort=status follows the journey, not the alphabet: %v", rows)
+	}
+}
+
+func TestPaymentsAreNeverAPublicList(t *testing.T) {
+	e := setup(t)
+	if code, out := list(t, e, "/v1/payments?limit=100"); code != http.StatusUnauthorized || len(items(t, out)) != 0 {
+		t.Errorf("anonymous list: %d with %d records", code, len(items(t, out)))
+	}
+	if code, _, _ := e.do(t, http.MethodGet, "/v1/payments/p-13-linh", nil); code != http.StatusUnauthorized {
+		t.Errorf("anonymous read of one: %d", code)
+	}
+	stranger := []string{"X-Test-Role", "member", "X-Test-Member", "m-nobody"}
+	if code, out := list(t, e, "/v1/payments?limit=100", stranger...); code != http.StatusOK || len(items(t, out)) != 0 {
+		t.Errorf("a stranger's list: %d with %d records", code, len(items(t, out)))
+	}
+	if code, _, _ := e.do(t, http.MethodGet, "/v1/payments/p-13-linh", nil, stranger...); code != http.StatusNotFound {
+		t.Errorf("a stranger's read of one: %d", code)
+	}
+	payer := []string{"X-Test-Role", "member", "X-Test-Member", "m-an"}
+	if code, out := list(t, e, "/v1/payments?limit=100", payer...); code != http.StatusOK || len(items(t, out)) != 1 {
+		t.Errorf("a payer's list: %d with %d records, want their own one", code, len(items(t, out)))
+	}
+	organizer := []string{"X-Test-Role", "organizer", "X-Test-Member", "m-linh"}
+	if code, out := list(t, e, "/v1/payments?limit=100", organizer...); code != http.StatusOK || len(items(t, out)) != 6 {
+		t.Errorf("the organizer's list: %d with %d records, want all 6 of their meetup", code, len(items(t, out)))
 	}
 }

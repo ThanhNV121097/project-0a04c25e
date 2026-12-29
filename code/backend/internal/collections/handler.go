@@ -203,7 +203,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		apikit.Write(w, r, perr)
 		return
 	}
-	if c.Name == "responses" {
+	if scopedToTheirPeople(c.Name) {
 		if perr := scopeResponses(p, r.URL.Query(), caller); perr != nil {
 			apikit.Write(w, r, perr)
 			return
@@ -265,8 +265,8 @@ func (h *Handler) one(w http.ResponseWriter, r *http.Request) {
 		failed(w, r, err)
 		return
 	}
-	if c.Name == "responses" {
-		if err := visibleResponse(ctx, h.Pool, r.PathValue("id"), caller); err != nil {
+	if scopedToTheirPeople(c.Name) {
+		if err := visibleResponse(ctx, h.Pool, c.Name, r.PathValue("id"), caller); err != nil {
 			failed(w, r, err)
 			return
 		}
