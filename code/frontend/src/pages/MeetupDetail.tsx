@@ -2,7 +2,6 @@ import { Link, useParams } from "react-router-dom";
 import { T } from "../editable";
 import { useCollection, useRecord } from "../data";
 import { useRecordMeta } from "../seo";
-import AppShell from "../components/AppShell";
 import PageTitle from "../components/PageTitle";
 import ChartCard from "../components/ChartCard";
 import StatusBadge from "../components/StatusBadge";
@@ -22,7 +21,7 @@ const NEXT_TO = { surveying: "/survey", locked: "/drinks", ordering: "/drinks", 
 
 function Missing() {
   return (
-    <AppShell>
+    <>
       <PageTitle k="pages.meetup.missing" />
       <section>
         <ChartCard title={<T k="pages.meetup.missingCard" />}>
@@ -30,7 +29,7 @@ function Missing() {
           <Link to="/meetups" className={BTN}><Icon name="back" size={16} /><T k="pages.meetup.all" /></Link>
         </ChartCard>
       </section>
-    </AppShell>
+    </>
   );
 }
 
@@ -54,7 +53,7 @@ function Found({ m }: { m: Meetup }) {
   const addToCalendar = () => downloadIcs(m.name, buildIcs({ uid: m.id, title: m.name, start: slot, location: venue ? `${venue.name}, ${venue.area}` : undefined, description: m.description }));
 
   return (
-    <AppShell>
+    <>
       <PageTitle title={<span className="flex flex-wrap items-center gap-3">{m.name}<StatusBadge stage={m.status} /></span>} testid="meetup-title">
         <Link to={`${NEXT_TO[step]}?m=${m.id}`} data-magnetic className={BTN} data-testid="next-step"><Icon name="arrow" size={16} /><T k={`pages.meetup.next.${step}`} /></Link>
         <button type="button" onClick={addToCalendar} disabled={!slot} className={BTN_OUTLINE} data-testid="add-to-calendar"><Icon name="date" size={16} /><T k="pages.meetup.addToCalendar" /></button>
@@ -84,6 +83,6 @@ function Found({ m }: { m: Meetup }) {
         </ChartCard>
         <RemindersCard meetup={m} />
       </section>
-    </AppShell>
+    </>
   );
 }
