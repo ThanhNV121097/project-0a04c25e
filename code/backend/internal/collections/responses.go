@@ -18,6 +18,11 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) { h.create(w, r
 // Update serves a PUT of the collection and record the path values name.
 func (h *Handler) Update(w http.ResponseWriter, r *http.Request) { h.update(w, r) }
 
+// scopedToTheirPeople names the collections whose rows belong to a member and a
+// meetup, so that only the member, the meetup's organizer or an Admin may read
+// them. A payment is who owes whom and how much: it is never a public list.
+func scopedToTheirPeople(name string) bool { return name == "responses" || name == "payments" }
+
 // ownsResponses is the condition that narrows a list of answers to the ones the
 // caller organises or gave themself, with the member id as parameter n.
 func ownsResponses(n string) string {
@@ -44,9 +49,9 @@ func scopeResponses(p *plan, q url.Values, caller Caller) *apikit.Error {
 	return nil
 }
 
-// visibleResponse says whether the caller may read one answer: an Admin any,
+// visibleResponse says whether the caller may read one answer or payment: an Admin any,
 // anyone else their own or one of a meetup they organise.
-func visibleResponse(ctx context.Context, q querier, id string, caller Caller) error {
+func visibleResponse(ctx context.Context, q querier, table, id string, caller Caller) error {
 	if !caller.signedIn() {
 		return apikit.Unauthenticated()
 	}
@@ -54,7 +59,7 @@ func visibleResponse(ctx context.Context, q querier, id string, caller Caller) e
 		return nil
 	}
 	var one int
-	err := q.QueryRow(ctx, sqlOf(`SELECT 1 FROM "responses" WHERE "id" = $1 AND `, ownsResponses("$2")), id, caller.MemberID).Scan(&one)
+	err := q.QueryRow(ctx, sqlOf(`SELECT 1 FROM `, quote(table), ` WHERE "id" = $1 AND `, ownsResponses("$2")), id, caller.MemberID).Scan(&one)
 	if err == nil {
 		return nil
 	}
