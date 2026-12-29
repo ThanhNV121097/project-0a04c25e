@@ -511,3 +511,22 @@ func TestAFailedQueryIs500AndLeaksNothing(t *testing.T) {
 		t.Errorf("closed pool: %d %v", code, out)
 	}
 }
+
+func TestAnAdminWhoNamesNoOrganizerOrganizesTheMeetupThemself(t *testing.T) {
+	e := setup(t)
+	code, out, _ := e.do(t, http.MethodPost, "/v1/meetups", map[string]any{
+		"name": "Admin's coffee", "slots": []string{"2026-12-30T15:00"},
+	}, admin...)
+	if code != http.StatusCreated {
+		t.Fatalf("an Admin's New meetup form: %d %v", code, out)
+	}
+	if out["organizer"] != "m-minh" || out["status"] != "surveying" || len(fmt.Sprint(out["invite_code"])) != 12 {
+		t.Errorf("organizer %v, status %v, invite_code %v", out["organizer"], out["status"], out["invite_code"])
+	}
+	code, out, _ = e.do(t, http.MethodPost, "/v1/meetups", map[string]any{
+		"name": "For Bao", "organizer": "m-bao", "slots": []string{"2026-12-30T15:00"},
+	}, admin...)
+	if code != http.StatusCreated || out["organizer"] != "m-bao" {
+		t.Errorf("an Admin naming an organizer: %d, organizer %v", code, out["organizer"])
+	}
+}
