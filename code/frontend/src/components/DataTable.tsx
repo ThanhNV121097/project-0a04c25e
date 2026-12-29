@@ -1,4 +1,5 @@
 import { type ReactNode } from "react";
+import { Link } from "react-router-dom";
 import Icon from "./Icon";
 import Choice from "./admin/Choice";
 import { Button } from "./ui/button";
@@ -135,7 +136,7 @@ export default function DataTable<T>({
                       // and the actions are scrolled out of sight.
                       <div className="line-clamp-2 max-w-xs min-w-16 whitespace-normal wrap-anywhere">
                         {i === firstText(columns) && href ? (
-                          <a href={href(row)} className="font-medium hover:underline">{cell(c, row)}</a>
+                          <Link to={href(row)} className="font-medium hover:underline">{cell(c, row)}</Link>
                         ) : (
                           cell(c, row)
                         )}
