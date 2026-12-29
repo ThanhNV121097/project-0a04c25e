@@ -194,6 +194,10 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		failed(w, r, err)
 		return
 	}
+	if needsSession(c.Name) && !caller.signedIn() {
+		apikit.Write(w, r, apikit.Unauthenticated())
+		return
+	}
 	build := buildPlan
 	if c.Name == "meetups" {
 		build = func(_ *Collection, q url.Values, _ bool) (*plan, *apikit.Error) { return meetupPlan(q, caller) }
@@ -263,6 +267,10 @@ func (h *Handler) one(w http.ResponseWriter, r *http.Request) {
 	caller, err := h.Sessions.Caller(r)
 	if err != nil {
 		failed(w, r, err)
+		return
+	}
+	if needsSession(c.Name) && !caller.signedIn() {
+		apikit.Write(w, r, apikit.Unauthenticated())
 		return
 	}
 	if scopedToTheirPeople(c.Name) {

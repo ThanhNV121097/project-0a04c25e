@@ -110,6 +110,18 @@ func setupWith(t *testing.T, files fs.FS) *env {
 	return &env{pool: pool, h: apikit.RequestID(apikit.PathGuard(mux))}
 }
 
+// anonymous marks a request as made with no session, so that `do` leaves it so.
+var anonymous = []string{"X-Test-Anonymous", "1"}
+
+func readsAReferenceList(target string) bool {
+	for _, name := range []string{"/v1/venues", "/v1/menu_items", "/v1/banks"} {
+		if strings.HasPrefix(target, name) {
+			return true
+		}
+	}
+	return false
+}
+
 var asAdmin = []string{"X-Test-Role", "admin", "X-Test-Member", "m-minh"}
 
 // do sends one request; body, when not nil, is JSON.
@@ -124,6 +136,12 @@ func (e *env) do(t *testing.T, method, target string, body any, headers ...strin
 		rd = bytes.NewReader(raw)
 	}
 	req := httptest.NewRequest(method, target, rd)
+	// The reference lists answer only a signed-in caller, and most of these
+	// tests are about how a list behaves, not who may read it: a plain read of
+	// one is made as a member unless the test says it is anonymous.
+	if len(headers) == 0 && method == http.MethodGet && readsAReferenceList(target) {
+		headers = []string{"X-Test-Role", "member", "X-Test-Member", "m-an"}
+	}
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
@@ -729,5 +747,23 @@ func TestPaymentsAreNeverAPublicList(t *testing.T) {
 	organizer := []string{"X-Test-Role", "organizer", "X-Test-Member", "m-linh"}
 	if code, out := list(t, e, "/v1/payments?limit=100", organizer...); code != http.StatusOK || len(items(t, out)) != 6 {
 		t.Errorf("the organizer's list: %d with %d records, want all 6 of their meetup", code, len(items(t, out)))
+	}
+}
+
+// The cafés, their menus and the banks are read only by signed-in pages: the
+// guest's invite link has routes of its own. An address alone must not list them.
+func TestReferenceListsNeedASession(t *testing.T) {
+	e := setup(t)
+	for _, name := range []string{"venues", "menu_items", "banks"} {
+		if code, out := list(t, e, "/v1/"+name+"?limit=5", anonymous...); code != http.StatusUnauthorized || len(items(t, out)) != 0 {
+			t.Errorf("anonymous list of %s: %d with %d records", name, code, len(items(t, out)))
+		}
+		if code, _, _ := e.do(t, http.MethodGet, "/v1/"+name+"/any-id", nil, anonymous...); code != http.StatusUnauthorized {
+			t.Errorf("anonymous read of one %s: %d", name, code)
+		}
+		member := []string{"X-Test-Role", "member", "X-Test-Member", "m-an"}
+		if code, _ := list(t, e, "/v1/"+name+"?limit=5", member...); code != http.StatusOK {
+			t.Errorf("a member's list of %s: %d", name, code)
+		}
 	}
 }
