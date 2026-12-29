@@ -12,6 +12,7 @@ import SignIn from "./pages/SignIn";
 import SignUp from "./pages/SignUp";
 import Policy from "./pages/Policy";
 import NotFound from "./pages/NotFound";
+import ShellLayout from "./components/ShellLayout";
 import ContactDock from "./components/ContactDock";
 import { Motion } from "./motion";
 
@@ -20,20 +21,13 @@ import { Motion } from "./motion";
 const Meetups = lazy(() => import("./pages/Meetups"));
 const Habits = lazy(() => import("./pages/Habits"));
 const Admin = lazy(() => import("./pages/Admin"));
-const AdminMeetups = lazy(() => import("./pages/AdminMeetups"));
-const AdminMembers = lazy(() => import("./pages/AdminMembers"));
-const AdminVenues = lazy(() => import("./pages/AdminVenues"));
-const AdminMenuItems = lazy(() => import("./pages/AdminMenuItems"));
-const AdminResponses = lazy(() => import("./pages/AdminResponses"));
-const AdminOrders = lazy(() => import("./pages/AdminOrders"));
-const AdminPayments = lazy(() => import("./pages/AdminPayments"));
-const AdminBanks = lazy(() => import("./pages/AdminBanks"));
+const AdminTable = lazy(() => import("./pages/AdminTable"));
 
 /**
- * The router. Every page draws its own shell: the signed-in screens sit in
- * AppShell (gradient sidebar, white top bar), the invite page and the policies
- * in PublicShell, sign-in and sign-up on the gradient, the data tables in the
- * management layout.
+ * The router. The signed-in screens share ONE layout route (ShellLayout: the
+ * gradient sidebar and white top bar stay mounted while the page inside
+ * changes); the invite page and the policies draw PublicShell, sign-in and
+ * sign-up the gradient, and the data tables the management layout.
  */
 export default function App() {
   return (
@@ -42,15 +36,18 @@ export default function App() {
       <Motion />
       <Suspense fallback={null}>
         <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/meetups" element={<Meetups />} />
-          <Route path="/meetups/new" element={<MeetupNew />} />
-          <Route path="/meetups/:id" element={<MeetupDetail />} />
-          <Route path="/survey" element={<Survey />} />
-          <Route path="/drinks" element={<Drinks />} />
-          <Route path="/bill" element={<Bill />} />
-          <Route path="/habits" element={<Habits />} />
-          <Route path="/account" element={<Account />} />
+          <Route element={<ShellLayout />}>
+            <Route path="/" element={<Home />} />
+            <Route path="/meetups" element={<Meetups />} />
+            <Route path="/meetups/new" element={<MeetupNew />} />
+            <Route path="/meetups/:id" element={<MeetupDetail />} />
+            <Route path="/survey" element={<Survey />} />
+            <Route path="/drinks" element={<Drinks />} />
+            <Route path="/bill" element={<Bill />} />
+            <Route path="/habits" element={<Habits />} />
+            <Route path="/account" element={<Account />} />
+            <Route path="/admin" element={<Admin />} />
+          </Route>
           <Route path="/join/:code" element={<Join />} />
           <Route path="/sign-in" element={<SignIn />} />
           <Route path="/sign-up" element={<SignUp />} />
@@ -58,15 +55,7 @@ export default function App() {
           <Route path="/policies/delivery" element={<Policy name="delivery" />} />
           <Route path="/policies/privacy" element={<Policy name="privacy" />} />
           <Route path="/policies/terms" element={<Policy name="terms" />} />
-          <Route path="/admin" element={<Admin />} />
-          <Route path="/admin/data/meetups" element={<AdminMeetups />} />
-          <Route path="/admin/data/members" element={<AdminMembers />} />
-          <Route path="/admin/data/venues" element={<AdminVenues />} />
-          <Route path="/admin/data/menu-items" element={<AdminMenuItems />} />
-          <Route path="/admin/data/responses" element={<AdminResponses />} />
-          <Route path="/admin/data/orders" element={<AdminOrders />} />
-          <Route path="/admin/data/payments" element={<AdminPayments />} />
-          <Route path="/admin/data/banks" element={<AdminBanks />} />
+          <Route path="/admin/data/:table" element={<AdminTable />} />
           {/* An address the site does not have: keep this the last route. */}
           <Route path="*" element={<NotFound />} />
         </Routes>
