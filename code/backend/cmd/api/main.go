@@ -20,6 +20,7 @@ import (
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/apikit"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/billing"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/collections"
+	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/demo"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/habits"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/invites"
 	"github.com/ThanhNV121097/project-0a04c25e/backend/internal/meetups"
@@ -72,6 +73,13 @@ func run() error {
 		return err
 	}
 
+	// The made-up records every screen shows, owned by the accounts above: once,
+	// at the first start after this ships. Clear all data (the admin's Data
+	// panel) removes them, and a restart does not bring them back.
+	if err := demo.Seed(ctx, pool); err != nil {
+		return err
+	}
+
 	accounts := members.New(pool)
 	sessions := collections.SessionFunc(func(r *http.Request) (collections.Caller, error) {
 		who, err := accounts.Identify(r)
@@ -101,8 +109,13 @@ func run() error {
 		who, err := accounts.Identify(r)
 		return orders.Caller{MemberID: who.MemberID, Role: who.Role}, err
 	}, api)
+	data := demo.New(pool, func(r *http.Request) (demo.Caller, error) {
+		who, err := accounts.Identify(r)
+		return demo.Caller{MemberID: who.MemberID, Role: who.Role}, err
+	})
 	routes := func(mux *http.ServeMux) {
 		accounts.Register(mux)
+		data.Register(mux)
 		figures.Register(mux)
 		surveys.Register(mux)
 		api.Register(mux)
