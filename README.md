@@ -24,7 +24,7 @@ The owner's description, as they wrote it:
 
 ## Status
 
-Finished — 10 of 10 stories done — but not online yet.
+Finished — 10 of 10 stories done — and live at http://proj-0a04c25e2d944006.localhost.
 
 ## What it must do
 
@@ -202,7 +202,7 @@ cd code/backend && go vet ./... && go test ./...   # SQL tests read TEST_DATABAS
 
 ## Deployment
 
-Every push to `main` runs CI, builds the containers and publishes their images, tagged by commit SHA (`.github/workflows/publish.yml`); there is no `latest`. Agent Team deploys the head of `main` once every story is merged, and again when the owner publishes changes from the Studio.
+Every push to `main` runs CI, builds the containers and publishes their images, tagged by commit SHA (`.github/workflows/publish.yml`); there is no `latest`. Agent Team deploys the head of `main` once every story is merged, and again when the owner publishes changes from the Studio. The site answers at http://proj-0a04c25e2d944006.localhost.
 
 ---
 
