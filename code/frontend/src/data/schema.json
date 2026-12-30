@@ -41,6 +41,7 @@
     },
     "venues": {
       "label": "Venues",
+      "master": true,
       "fields": [
         {"key": "name", "label": "Name", "type": "text", "max": 80, "required": true},
         {"key": "area", "label": "Area", "type": "text", "max": 60},
@@ -51,6 +52,7 @@
     },
     "menu_items": {
       "label": "Menu items",
+      "master": true,
       "fields": [
         {"key": "venue", "label": "Venue", "type": "ref:venues", "required": true},
         {"key": "name", "label": "Drink", "type": "text", "max": 80, "required": true},
@@ -107,6 +109,7 @@
     },
     "banks": {
       "label": "Banks",
+      "master": true,
       "fields": [
         {"key": "name", "label": "Bank", "type": "text", "max": 60, "required": true},
         {"key": "bin", "label": "VietQR bank code (BIN)", "type": "text", "max": 8, "required": true},

@@ -2,6 +2,7 @@ package demo_test
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -297,5 +298,34 @@ func TestOnlyAnAdminMayChangeTheDataAndClearingNeedsTheWord(t *testing.T) {
 	}
 	if got := call(mux, "POST", "/v1/admin/demo/clear", `{"confirm":"CLEAR"}`).Code; got != 200 {
 		t.Errorf("clear with the word: %d", got)
+	}
+}
+
+// The schema says which collections are master data and Clear keeps them: the
+// two must name the same ones (members are kept for another reason — they are
+// the accounts that sign in — and are not flagged).
+func TestTheSchemaAndClearAgreeWhatMasterDataIs(t *testing.T) {
+	raw, err := os.ReadFile("../../../frontend/src/data/schema.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Collections map[string]struct {
+			Master bool `json:"master"`
+		} `json:"collections"`
+	}
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatal(err)
+	}
+	kept := map[string]bool{}
+	for _, c := range demo.Master {
+		if c != "members" {
+			kept[c] = true
+		}
+	}
+	for name, c := range doc.Collections {
+		if c.Master != kept[name] {
+			t.Errorf("%s: schema master=%v, Clear keeps it=%v", name, c.Master, kept[name])
+		}
 	}
 }
