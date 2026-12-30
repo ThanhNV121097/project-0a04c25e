@@ -6,18 +6,20 @@ import AppShell from "../components/AppShell";
 import AdminsOnly from "../components/AdminsOnly";
 import NotFound from "./NotFound";
 import { useAdminNav } from "../lib/admin-nav";
+import { spec as meetups } from "./AdminMeetups";
+import { spec as members } from "./AdminMembers";
+import { spec as venues } from "./AdminVenues";
+import { spec as menuItems } from "./AdminMenuItems";
+import { spec as responses } from "./AdminResponses";
+import { spec as orders } from "./AdminOrders";
+import { spec as payments } from "./AdminPayments";
+import { spec as banks } from "./AdminBanks";
+
+/** One management table: its address, its collection and the menu word that titles it. Each Admin<Name>.tsx says its own. */
+export type TableSpec = { slug: string; collection: string; word: string };
 
 // One page for every table, so moving between tables keeps the management menu mounted.
-const TABLES = [
-  { slug: "meetups", collection: "meetups", word: "meetups" },
-  { slug: "members", collection: "members", word: "members" },
-  { slug: "venues", collection: "venues", word: "venues" },
-  { slug: "menu-items", collection: "menu_items", word: "menu" },
-  { slug: "responses", collection: "responses", word: "responses" },
-  { slug: "orders", collection: "orders", word: "orders" },
-  { slug: "payments", collection: "payments", word: "payments" },
-  { slug: "banks", collection: "banks", word: "banks" },
-] as const;
+const TABLES: TableSpec[] = [meetups, members, venues, menuItems, responses, orders, payments, banks];
 
 /** The management table the address names (/admin/data/:table). */
 export default function AdminTable() {
