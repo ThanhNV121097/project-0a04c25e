@@ -200,7 +200,7 @@
               "to": "/bill"
             }
           ],
-          "label": "Order \u0026 pay"
+          "label": "Order & pay"
         },
         {
           "items": [
@@ -410,6 +410,30 @@
       "title": "Platform overview",
       "top": {
         "title": "Busiest organizers"
+      },
+      "demo": {
+        "title": "Demo data",
+        "line": "Made-up meetups, answers, orders and payments so every screen has something to show. Each belongs to an account that exists: your own, or a made-up member who cannot sign in.",
+        "counts": "What the site holds",
+        "names": {
+          "meetups": "Meetups",
+          "responses": "Answers",
+          "orders": "Orders",
+          "payments": "Payments"
+        },
+        "made": "{n} records are made up.",
+        "load": "Load demo data",
+        "clear": "Clear all data",
+        "loaded": "The demo data is loaded.",
+        "cleared": "Cleared. Banks, venues, menus and the accounts that sign in were kept.",
+        "failed": "That did not work. Try again.",
+        "confirm": {
+          "title": "Clear {n} records?",
+          "keeps": "Every meetup with its answers, orders and payments goes, and so do the made-up members. Banks, venues, menus and the accounts that sign in stay. This cannot be undone.",
+          "type": "Type {word} to confirm",
+          "go": "Clear all data",
+          "cancel": "Keep everything"
+        }
       }
     },
     "bill": {
