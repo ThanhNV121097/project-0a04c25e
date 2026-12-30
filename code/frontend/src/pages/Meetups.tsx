@@ -2,7 +2,6 @@ import { Link } from "react-router-dom";
 import { T, useContent } from "../editable";
 import { useCollection } from "../data";
 import { usePageMeta } from "../seo";
-import AppShell from "../components/AppShell";
 import PageTitle from "../components/PageTitle";
 import ChartCard from "../components/ChartCard";
 import StageLegend from "../components/StageLegend";
@@ -42,7 +41,7 @@ export default function Meetups() {
   ];
 
   return (
-    <AppShell>
+    <>
       <PageTitle k="pages.meetups.title" testid="meetups-title">
         <Link to="/meetups/new" data-magnetic className={BTN}><Icon name="plus" size={16} /><T k="pages.meetups.new" /></Link>
       </PageTitle>
@@ -60,6 +59,6 @@ export default function Meetups() {
             empty={<div className="space-y-3"><p><T k="pages.meetups.empty" /></p><Link to="/meetups/new" className={BTN}><Icon name="plus" size={16} /><T k="pages.meetups.new" /></Link></div>} />
         </ChartCard>
       </section>
-    </AppShell>
+    </>
   );
 }

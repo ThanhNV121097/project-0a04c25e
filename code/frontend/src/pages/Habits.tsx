@@ -1,6 +1,5 @@
 import { T } from "../editable";
 import { usePageMeta } from "../seo";
-import AppShell from "../components/AppShell";
 import PageTitle from "../components/PageTitle";
 import HabitFigures from "../components/HabitFigures";
 import { WhenWhere, DrinksAndPayers } from "../components/HabitCharts";
@@ -22,7 +21,7 @@ export default function Habits() {
   // The default order is not in the address, so the hook's own toggle would drop the sort it is already on: choose the next order here.
   const onSort = (field: string) => set("sort", sort === field ? `-${field}` : field);
   return (
-    <AppShell>
+    <>
       <PageTitle k="pages.habits.title" testid="habits-title" />
       <HabitFigures together={view.together} start={view.start} venue={view.venue} drink={view.drink} />
       <WhenWhere hours={view.hours} venues={view.venues} />
@@ -30,6 +29,6 @@ export default function Habits() {
       <MeetupHistory rows={statsFailed ? [] : history.items} total={statsFailed ? 0 : history.total} page={t.page} pages={statsFailed ? 1 : history.pages} size={t.size} sort={sort}
         loading={history.loading || statsLoading} onSort={onSort} onPage={t.setPage} />
       <p className="mt-4 max-w-[70ch] text-caption text-ink-soft"><T k="pages.habits.note" /></p>
-    </AppShell>
+    </>
   );
 }

@@ -1,6 +1,5 @@
 import { Link } from "react-router-dom";
 import { T } from "../editable";
-import AppShell from "../components/AppShell";
 import PageTitle from "../components/PageTitle";
 import HomeFigures from "../components/HomeFigures";
 import HomeCharts from "../components/HomeCharts";
@@ -9,7 +8,7 @@ import Icon from "../components/Icon";
 import { useOverviewFigures } from "../lib/overview";
 import { BTN } from "../lib/tone";
 
-/** Asked inside the shell, so a visitor who is sent to sign in never calls the figures endpoint. */
+/** Drawn inside the shell's Outlet, so a visitor who is sent to sign in never calls the figures endpoint. */
 function HomeBody() {
   const { data, ready } = useOverviewFigures();
   return (
@@ -33,9 +32,5 @@ function HomeBody() {
 
 /** The overview: four figures, the spending line beside who is coming, meetups in progress beside what is next. */
 export default function Home() {
-  return (
-    <AppShell>
-      <HomeBody />
-    </AppShell>
-  );
+  return <HomeBody />;
 }

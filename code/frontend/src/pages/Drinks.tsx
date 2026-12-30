@@ -2,7 +2,6 @@ import { useState } from "react";
 import { T } from "../editable";
 import { useCollection } from "../data";
 import { usePageMeta } from "../seo";
-import AppShell from "../components/AppShell";
 import PageTitle from "../components/PageTitle";
 import FigureCard from "../components/FigureCard";
 import ChartCard from "../components/ChartCard";
@@ -36,7 +35,7 @@ export default function Drinks() {
     }
   };
   return (
-    <AppShell>
+    <>
       <PageTitle k="pages.drinks.title" testid="drinks-title">
         {meetup && <Select value={meetup.id} onChange={choose} aria-label={w("pick")} className="w-64 max-w-full" options={meetups.map((m) => ({ value: m.id, label: m.name }))} />}
         {meetup && <span data-testid="drinks-stage"><StatusBadge stage={meetup.status} /></span>}
@@ -44,7 +43,7 @@ export default function Drinks() {
       </PageTitle>
       {failed && <p role="alert" className="mb-6 text-body font-semibold text-danger-text"><T k="app.drinks.error" /></p>}
       {meetup ? <DrinksBody key={meetup.id} meetup={meetup} /> : <section><ChartCard title={<T k="pages.drinks.empty.title" />}><p className="text-body"><T k="pages.drinks.empty.line" /></p></ChartCard></section>}
-    </AppShell>
+    </>
   );
 }
 

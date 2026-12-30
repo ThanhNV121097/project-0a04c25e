@@ -1,7 +1,6 @@
 import { T } from "../editable";
 import { useRecord } from "../data";
 import { usePageMeta } from "../seo";
-import AppShell from "../components/AppShell";
 import PageTitle from "../components/PageTitle";
 import ChartCard from "../components/ChartCard";
 import ProfileCard from "../components/ProfileCard";
@@ -22,7 +21,7 @@ export default function Account() {
   const viewer = useViewer();
   const { item: member } = useRecord<Member>("members", viewer?.memberId);
   return (
-    <AppShell>
+    <>
       <PageTitle k="pages.account.title" testid="account-title">
         <button type="button" onClick={signOut} className={BTN_OUTLINE}><Icon name="logout" size={16} /><T k="pages.account.signOut" /></button>
       </PageTitle>
@@ -46,6 +45,6 @@ export default function Account() {
           </ChartCard>
         </div>
       </section>
-    </AppShell>
+    </>
   );
 }

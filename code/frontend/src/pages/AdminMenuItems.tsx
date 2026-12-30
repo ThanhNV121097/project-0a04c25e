@@ -1,11 +1,4 @@
-import { useContent } from "../editable";
-import ListPage from "../components/admin/ListPage";
-import RequireRole from "../components/RequireRole";
-import { useAdminNav } from "../lib/admin-nav";
+import type { TableSpec } from "./AdminTable";
 
-/** The management table of menu items. */
-export default function AdminMenuItems() {
-  const nav = useAdminNav();
-  const title = useContent<string>("pages.admin.nav.menu");
-  return <RequireRole roles={["admin"]}><ListPage collection="menu_items" title={title} nav={nav} /></RequireRole>;
-}
+/** The management table of menu items: its address, its collection and the menu word that titles it. AdminTable draws every table. */
+export const spec: TableSpec = { slug: "menu-items", collection: "menu_items", word: "menu" };

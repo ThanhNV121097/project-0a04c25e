@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { T } from "../editable";
 import { useCollection } from "../data";
 import { usePageMeta } from "../seo";
-import AppShell from "../components/AppShell";
 import PageTitle from "../components/PageTitle";
 import ChartCard from "../components/ChartCard";
 import Select from "../components/Select";
@@ -28,12 +27,12 @@ export default function Bill() {
   const { meetup, meetups, choose } = useFocusMeetup(["split", "ordering"]);
   const w = useWords("pages.bill");
   return (
-    <AppShell>
+    <>
       <PageTitle k="pages.bill.title" testid="bill-title">
         {meetup && <Select value={meetup.id} onChange={choose} aria-label={w("pick")} className="w-64 max-w-full" options={meetups.map((m) => ({ value: m.id, label: m.name }))} />}
       </PageTitle>
       {meetup ? <BillBody key={meetup.id} meetup={meetup} /> : <section><ChartCard title={<T k="pages.bill.empty.title" />}><p className="text-body"><T k="pages.bill.empty.line" /></p></ChartCard></section>}
-    </AppShell>
+    </>
   );
 }
 

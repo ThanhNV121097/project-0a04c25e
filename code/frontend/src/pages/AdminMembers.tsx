@@ -1,11 +1,4 @@
-import { useContent } from "../editable";
-import ListPage from "../components/admin/ListPage";
-import RequireRole from "../components/RequireRole";
-import { useAdminNav } from "../lib/admin-nav";
+import type { TableSpec } from "./AdminTable";
 
-/** The management table of members. */
-export default function AdminMembers() {
-  const nav = useAdminNav();
-  const title = useContent<string>("pages.admin.nav.members");
-  return <RequireRole roles={["admin"]}><ListPage collection="members" title={title} nav={nav} /></RequireRole>;
-}
+/** The management table of members: its address, its collection and the menu word that titles it. AdminTable draws every table. */
+export const spec: TableSpec = { slug: "members", collection: "members", word: "members" };

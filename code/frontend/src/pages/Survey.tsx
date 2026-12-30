@@ -3,7 +3,6 @@ import { useSearchParams } from "react-router-dom";
 import { T } from "../editable";
 import { useCollection } from "../data";
 import { usePageMeta } from "../seo";
-import AppShell from "../components/AppShell";
 import PageTitle from "../components/PageTitle";
 import ChartCard from "../components/ChartCard";
 import Select from "../components/Select";
@@ -28,12 +27,12 @@ export default function Survey() {
   // A ?m= the server answers 404 for behaves as if it were absent (SURV-006.7).
   const dropAsked = () => setParams({}, { replace: true });
   return (
-    <AppShell>
+    <>
       <PageTitle k="pages.survey.title" testid="survey-title">
         {meetup && <Select value={meetup.id} onChange={choose} aria-label={w("pick")} className="w-64 max-w-full" options={meetups.map((m) => ({ value: m.id, label: m.name }))} />}
       </PageTitle>
       {meetup ? <SurveyBody key={meetup.id} meetup={meetup} onMissing={asked ? dropAsked : undefined} /> : error ? <LoadFailed /> : <NoMeetup />}
-    </AppShell>
+    </>
   );
 }
 
